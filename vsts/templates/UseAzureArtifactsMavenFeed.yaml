@@ -1,0 +1,15 @@
+# Makes Maven in the current job download dependencies and plugins from the AzureIotSdksRelease Azure Artifacts feed
+# instead of directly from Maven Central, so that pipeline builds only consume dependencies from approved sources.
+# Add these steps before the first mvn call in a job.
+steps:
+- pwsh: |
+    $m2 = Join-Path $HOME '.m2'
+    New-Item -ItemType Directory -Force -Path $m2 | Out-Null
+    Copy-Item -Force -Path '$(Build.SourcesDirectory)/vsts/maven-settings.xml' -Destination (Join-Path $m2 'settings.xml')
+  displayName: Use the Azure Artifacts Maven feed
+
+# Must run after the copy above, because it adds the feed credentials to ~/.m2/settings.xml.
+- task: MavenAuthenticate@0
+  displayName: Authenticate to the Azure Artifacts Maven feed
+  inputs:
+    artifactsFeeds: AzureIotSdksRelease

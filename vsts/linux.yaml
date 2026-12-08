@@ -56,6 +56,8 @@ jobs:
           jdkArchitectureOption: 'x64'
           jdkSourceOption: 'PreInstalled'
 
+      - template: templates/UseAzureArtifactsMavenFeed.yaml
+
       - powershell: ./vsts/echo_versions.ps1
         displayName: 'Echo Versions'
         env:

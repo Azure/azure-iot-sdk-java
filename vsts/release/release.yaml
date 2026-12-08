@@ -69,6 +69,8 @@ jobs:
         jdkArchitectureOption: 'x64'
         jdkSourceOption: 'PreInstalled'
 
+    - template: ../templates/UseAzureArtifactsMavenFeed.yaml
+
     - task: PowerShell@2
       displayName: Mvn install
       inputs:
