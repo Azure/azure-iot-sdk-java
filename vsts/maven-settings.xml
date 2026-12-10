@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maven user settings for the Azure DevOps pipelines only (see vsts/templates/UseAzureArtifactsMavenFeed.yaml).
+  Routes every repository, including Maven Central, through the AzureIotSdksRelease Azure Artifacts feed, which has
+  Maven Central as its upstream. The pom.xml files keep the default Maven Central repository so that external
+  contributors can build this repo without access to the feed.
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 https://maven.apache.org/xsd/settings-1.0.0.xsd">
+  <mirrors>
+    <mirror>
+      <!-- Must match artifactsFeeds in the MavenAuthenticate@0 task, which adds a <server> with this id. -->
+      <id>AzureIotSdksRelease</id>
+      <name>AzureIotSdksRelease (Azure Artifacts, Maven Central upstream)</name>
+      <url>https://pkgs.dev.azure.com/azure-iot-sdks/azure-iot-sdks/_packaging/AzureIotSdksRelease/maven/v1</url>
+      <mirrorOf>*</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>

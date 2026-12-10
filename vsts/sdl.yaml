@@ -27,6 +27,8 @@ jobs:
       versionSpec: 11
       jdkArchitectureOption: 'x64'
       jdkSourceOption: 'PreInstalled'
+
+  - template: templates/UseAzureArtifactsMavenFeed.yaml
       
   - task: CodeQL3000Init@0
     displayName: 'Initialize CodeQL'
