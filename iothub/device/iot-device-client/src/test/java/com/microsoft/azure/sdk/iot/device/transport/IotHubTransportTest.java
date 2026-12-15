@@ -680,6 +680,59 @@ public class IotHubTransportTest
         };
     }
 
+    @Test
+    public void mqttLossDuringReopenDoesNotCancelRetry() throws TransportException
+    {
+        new Expectations()
+        {
+            {
+                mockedConfig.getDeviceId(); result = "device";
+                mockedConfig.getProtocol(); result = IotHubClientProtocol.MQTT;
+            }
+        };
+        final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
+        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedMqttIotHubConnection);
+        Deencapsulation.setField(transport, "connectionStatus", DISCONNECTED_RETRYING);
+        final String id = "reopened-connection";
+        new Expectations()
+        {
+            {
+                mockedMqttIotHubConnection.getConnectionId(); result = id;
+                mockedMqttIotHubConnection.open(); result = new Delegate<Void>()
+                {
+                    void open(Invocation invocation)
+                    {
+                        if (invocation.getInvocationCount() == 1)
+                        {
+                            transport.onConnectionLost(mockedTransportException, id);
+                            transport.onConnectionEstablished(id);
+                        }
+                        else
+                        {
+                            transport.onConnectionEstablished(id);
+                            transport.onConnectionLost(mockedTransportException, id);
+                        }
+                    }
+                };
+                times = 2;
+            }
+        };
+
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            try
+            {
+                Deencapsulation.invoke(transport, "openConnection");
+                fail("A connection lost during reopen must not report a successful open");
+            }
+            catch (Exception e)
+            {
+                assertSame(mockedTransportException, e);
+            }
+            assertTrue(transport.needsReconnect());
+        }
+    }
+
     //Tests_SRS_IOTHUBTRANSPORT_34_036: [If the default config's protocol is MQTT or MQTT_WS, this function shall set this object's iotHubTransportConnection to a new MqttIotHubConnection object.]
     @Test
     public void openConnectionWithMqtt() throws TransportException
