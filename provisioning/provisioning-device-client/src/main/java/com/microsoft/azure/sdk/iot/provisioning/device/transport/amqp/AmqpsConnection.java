@@ -330,7 +330,7 @@ public class AmqpsConnection extends ErrorLoggingBaseHandlerWithCleanup
     private SslDomain makeDomain()
     {
         SslDomain domain = Proton.sslDomain();
-        domain.setPeerAuthentication(SslDomain.VerifyMode.VERIFY_PEER_NAME);
+        domain.setPeerAuthentication(SslDomain.VerifyMode.VERIFY_PEER);
         domain.init(SslDomain.Mode.CLIENT);
         domain.setSslContext(this.sslContext);
 
