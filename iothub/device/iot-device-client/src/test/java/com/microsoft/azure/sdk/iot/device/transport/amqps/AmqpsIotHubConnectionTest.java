@@ -1003,6 +1003,39 @@ public class AmqpsIotHubConnectionTest {
     }
 
     @Test
+    public void onConnectionBoundVerifiesServerHostName() throws TransportException
+    {
+        baseExpectations();
+        new NonStrictExpectations()
+        {
+            {
+                mockEvent.getTransport();
+                result = mockTransportInternal;
+                mockConfig.getProxySettings();
+                result = null;
+                Proton.sslDomain();
+                result = mockSslDomain;
+            }
+        };
+
+        final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
+
+        connection.onConnectionBound(mockEvent);
+
+        new Verifications()
+        {
+            {
+                Proton.sslPeerDetails(hostName, 5671);
+                times = 1;
+                mockSslDomain.setPeerAuthentication(SslDomain.VerifyMode.VERIFY_PEER_NAME);
+                times = 1;
+                mockSslDomain.setPeerAuthentication(SslDomain.VerifyMode.VERIFY_PEER);
+                times = 0;
+            }
+        };
+    }
+
+    @Test
     public void onConnectionBoundWebSocketsWithProxy(@Mocked final ProxyHandlerImpl mockProxyHandlerImpl, @Mocked final ProxyImpl mockProxyImpl, @Mocked final ProxySettings mockProxySettings) throws TransportException, IOException
     {
         baseExpectations();

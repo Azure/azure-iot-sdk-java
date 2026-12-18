@@ -6,6 +6,7 @@
 package com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp;
 
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.ObjectLock;
+import com.microsoft.azure.proton.transport.ws.impl.WebSocketImpl;
 import mockit.Deencapsulation;
 import mockit.Verifications;
 import org.apache.qpid.proton.Proton;
@@ -16,6 +17,7 @@ import mockit.integration.junit4.JMockit;
 import org.apache.qpid.proton.amqp.messaging.Released;
 import org.apache.qpid.proton.amqp.transport.DeliveryState;
 import org.apache.qpid.proton.engine.*;
+import org.apache.qpid.proton.engine.impl.TransportInternal;
 import org.apache.qpid.proton.reactor.*;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -320,7 +322,7 @@ public class AmqpConnectionTest
                 Proton.sslDomain();
                 result = domain;
 
-                mockedTransport.ssl(domain);
+                mockedTransport.ssl(domain, (SslPeerDetails) any);
             }
         };
 
@@ -328,6 +330,48 @@ public class AmqpConnectionTest
         amqpsConnection.onConnectionBound(mockedEvent);
 
         //assert
+        verifyServerHostNameIsChecked(5671);
+    }
+
+    @Test
+    public void onConnectionBoundWithWebSocketsVerifiesServerHostName(@Mocked final TransportInternal mockedTransportInternal, @Mocked final WebSocketImpl mockedWebSocket) throws IOException
+    {
+        AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null, true);
+
+        new NonStrictExpectations()
+        {
+            {
+                mockedEvent.getConnection();
+                result = mockedConnection;
+
+                mockedConnection.getTransport();
+                result = mockedTransportInternal;
+
+                Proton.sslDomain();
+                result = domain;
+            }
+        };
+
+        // Act
+        amqpsConnection.onConnectionBound(mockedEvent);
+
+        //assert
+        verifyServerHostNameIsChecked(443);
+    }
+
+    private void verifyServerHostNameIsChecked(final int port)
+    {
+        new Verifications()
+        {
+            {
+                Proton.sslPeerDetails(TEST_HOST_NAME, port);
+                times = 1;
+                domain.setPeerAuthentication(SslDomain.VerifyMode.VERIFY_PEER_NAME);
+                times = 1;
+                domain.setPeerAuthentication(SslDomain.VerifyMode.VERIFY_PEER);
+                times = 0;
+            }
+        };
     }
 
     @Test
