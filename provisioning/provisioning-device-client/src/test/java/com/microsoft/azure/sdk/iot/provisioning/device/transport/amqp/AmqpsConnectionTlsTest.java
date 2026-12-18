@@ -34,6 +34,7 @@ import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.util.Date;
+import java.util.Set;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
@@ -53,6 +54,7 @@ public class AmqpsConnectionTlsTest
     private static final int CLIENT_TIMEOUT_SECONDS = 2;
     private static final int BIND_TIMEOUT_MILLISECONDS = 60000;
     private static final int BIND_RETRY_MILLISECONDS = 500;
+    private static final String REACTOR_THREAD_NAME = "azure-iot-sdk-ReactorRunner";
     private static final String SYMMETRIC_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
     private static final X500Name ISSUER = new X500Name("CN=Test CA");
     private static KeyPair issuerKeys;
@@ -90,6 +92,7 @@ public class AmqpsConnectionTlsTest
     {
         try (SSLServerSocket server = listen(dnsName))
         {
+            Set<Thread> existingThreads = Thread.getAllStackTraces().keySet();
             SecurityProviderSymmetricKey securityProvider = new SecurityProviderSymmetricKey(SYMMETRIC_KEY, SYMMETRIC_KEY, "registration")
             {
                 @Override
@@ -121,6 +124,8 @@ public class AmqpsConnectionTlsTest
             if (!accepted)
             {
                 assertNotNull("The client must report a failed TLS handshake", clientError);
+                // A rejected handshake fails the registration, which must release the AMQP reactor thread.
+                assertReactorThreadsStop(existingThreads);
             }
 
             return accepted;
@@ -153,6 +158,19 @@ public class AmqpsConnectionTlsTest
                 }
 
                 Thread.sleep(BIND_RETRY_MILLISECONDS);
+            }
+        }
+    }
+
+    private static void assertReactorThreadsStop(Set<Thread> existingThreads) throws InterruptedException
+    {
+        long deadline = System.currentTimeMillis() + TIMEOUT_MILLISECONDS;
+        for (Thread thread : Thread.getAllStackTraces().keySet())
+        {
+            if (!existingThreads.contains(thread) && thread.getName().contains(REACTOR_THREAD_NAME))
+            {
+                thread.join(Math.max(1, deadline - System.currentTimeMillis()));
+                assertFalse("AMQP reactor thread still running after close: " + thread.getName(), thread.isAlive());
             }
         }
     }

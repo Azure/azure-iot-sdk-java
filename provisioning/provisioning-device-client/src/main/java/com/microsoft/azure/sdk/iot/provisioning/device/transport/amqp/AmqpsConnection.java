@@ -284,6 +284,11 @@ public class AmqpsConnection extends ErrorLoggingBaseHandlerWithCleanup
             }
             this.isOpen = false;
         }
+        else if (this.executorService != null)
+        {
+            // The connection never opened; let the worker thread exit once the reactor stops on its own.
+            this.executorService.shutdown();
+        }
     }
 
     /**

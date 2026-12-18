@@ -249,6 +249,27 @@ public class AmqpConnectionTest
     }
 
     @Test
+    public void closeShutsDownExecutorWhenConnectionNeverOpened() throws IOException
+    {
+        AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
+        Deencapsulation.setField(amqpsConnection, "executorService", mockedExecutorService);
+
+        // Act
+        amqpsConnection.close();
+
+        //assert
+        new Verifications()
+        {
+            {
+                mockedExecutorService.shutdown();
+                times = 1;
+                mockedProvisionOperations.closeLinks();
+                times = 0;
+            }
+        };
+    }
+
+    @Test
     public void onReactorInitSucceeds() throws IOException, InterruptedException
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
