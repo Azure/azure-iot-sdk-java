@@ -8,9 +8,13 @@ package com.microsoft.azure.sdk.iot.provisioning.service.auth;
 import com.microsoft.azure.sdk.iot.provisioning.service.auth.AuthenticationMethod;
 import com.microsoft.azure.sdk.iot.provisioning.service.auth.ProvisioningConnectionString;
 import com.microsoft.azure.sdk.iot.provisioning.service.auth.ProvisioningConnectionStringBuilder;
-import mockit.Deencapsulation;
-import mockit.Expectations;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -78,8 +82,7 @@ public class ProvisioningConnectionStringBuilderTest
     public void createConnectionStringThrowsOnNullHostName() throws Exception
     {
         // arrange
-        AuthenticationMethod authenticationMethod = Deencapsulation.newInstance(
-                "com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyKey",
+        AuthenticationMethod authenticationMethod = TestReflection.newInstance(com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyKey.class,
                 "myPolicy", "<key>");
 
         // act
@@ -91,8 +94,7 @@ public class ProvisioningConnectionStringBuilderTest
     public void createConnectionStringThrowsOnEmptyHostName() throws Exception
     {
         // arrange
-        AuthenticationMethod authenticationMethod = Deencapsulation.newInstance(
-                "com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyKey",
+        AuthenticationMethod authenticationMethod = TestReflection.newInstance(com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyKey.class,
                 "myPolicy", "<key>");
 
         // act
@@ -115,8 +117,7 @@ public class ProvisioningConnectionStringBuilderTest
     public void createConnectionStringWithPolicyKeySucceeded() throws Exception
     {
         // arrange
-        AuthenticationMethod auth = Deencapsulation.newInstance(
-                "com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyKey",
+        AuthenticationMethod auth = TestReflection.newInstance(com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyKey.class,
                 "myPolicy", "<key>");
 
         // act
@@ -132,8 +133,7 @@ public class ProvisioningConnectionStringBuilderTest
     public void createConnectionStringWithPolicyTokenSucceeded() throws Exception
     {
         // arrange
-        AuthenticationMethod auth = Deencapsulation.newInstance(
-                "com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyToken",
+        AuthenticationMethod auth = TestReflection.newInstance(com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyToken.class,
                 "myPolicy", "<token>");
 
         // act
@@ -158,7 +158,7 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "parse", String.class, provisioningConnectionString);
+        TestReflection.invoke(provisioningConnectionString, "parse", String.class, provisioningConnectionString);
     }
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_006: [The function shall throw IllegalArgumentException if the input string is empty or null.] */
@@ -175,7 +175,7 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "parse", "" , provisioningConnectionString);
+        TestReflection.invoke(provisioningConnectionString, "parse", "" , provisioningConnectionString);
     }
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_007: [The function shall throw IllegalArgumentException if the input target itoHubConnectionString is null.] */
@@ -192,7 +192,7 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "parse", connectionString, ProvisioningConnectionString.class);
+        TestReflection.invoke(provisioningConnectionString, "parse", connectionString, ProvisioningConnectionString.class);
     }
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_008: [The function shall throw exception if tokenizing or parsing failed.] */
@@ -279,7 +279,7 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "parse", connectionString, provisioningConnectionString);
+        TestReflection.invoke(provisioningConnectionString, "parse", connectionString, provisioningConnectionString);
 
         // assert
         assertEquals("Parser error: HostName mismatch!", deviceProvisioningServiceName + "." + iotHubHostName, provisioningConnectionString.getHostName());
@@ -303,16 +303,30 @@ public class ProvisioningConnectionStringBuilderTest
         String connectionString = "HostName=" + hostName + ";SharedAccessKeyName=" + sharedAccessKeyName + ";" + policyName + "=" + sharedAccessSignature;
 
         // assert
-        new Expectations()
+
+        java.util.List<MockedConstruction.Context> constructedServiceAuthenticationWithSharedAccessPolicyTokenContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyToken> constructedServiceAuthenticationWithSharedAccessPolicyToken = mockConstruction(com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyToken.class, (created, context) -> constructedServiceAuthenticationWithSharedAccessPolicyTokenContexts.add(context)))
         {
-            {
-                Deencapsulation.newInstance("com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyToken", policyName, sharedAccessSignature);
-            }
-        };
+
+
+
+        try
+        {
+
 
         // act
         ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
-    }
+
+        }
+        finally
+        {
+            assertEquals(1, constructedServiceAuthenticationWithSharedAccessPolicyToken.constructed().size());
+            assertEquals(java.util.Arrays.asList(sharedAccessKeyName, sharedAccessSignature),
+                    constructedServiceAuthenticationWithSharedAccessPolicyTokenContexts.get(0).arguments());
+        }
+
+        }
+}
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_011: [The function shall create a new ServiceAuthenticationWithSharedAccessPolicyKey and set the authenticationMethod if the sharedAccessSignature is not defined.] */
     @Test
@@ -327,16 +341,30 @@ public class ProvisioningConnectionStringBuilderTest
         String connectionString = "HostName=" + hostName + ";SharedAccessKeyName=" + sharedAccessKeyName + ";" + policyName + "=" + sharedAccessKey;
 
         // assert
-        new Expectations()
+
+        java.util.List<MockedConstruction.Context> constructedServiceAuthenticationWithSharedAccessPolicyKeyContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyKey> constructedServiceAuthenticationWithSharedAccessPolicyKey = mockConstruction(com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyKey.class, (created, context) -> constructedServiceAuthenticationWithSharedAccessPolicyKeyContexts.add(context)))
         {
-            {
-                Deencapsulation.newInstance("com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyKey", policyName, sharedAccessKey);
-            }
-        };
+
+
+
+        try
+        {
+
 
         // act
         ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
-    }
+
+        }
+        finally
+        {
+            assertEquals(1, constructedServiceAuthenticationWithSharedAccessPolicyKey.constructed().size());
+            assertEquals(java.util.Arrays.asList(sharedAccessKeyName, sharedAccessKey),
+                    constructedServiceAuthenticationWithSharedAccessPolicyKeyContexts.get(0).arguments());
+        }
+
+        }
+}
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_012: [The function shall validate the connection string object.] */
     @Test
@@ -352,16 +380,23 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // assert
-        new Expectations()
+
+
+
+        try
         {
-            {
-                Deencapsulation.invoke(provisioningConnectionString, "validate", provisioningConnectionString);
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "parse", connectionString, provisioningConnectionString);
-    }
+        TestReflection.invoke(provisioningConnectionString, "parse", connectionString, provisioningConnectionString);
+
+        }
+        finally
+        {
+            assertThrows(IllegalArgumentException.class, () -> TestReflection.invoke(
+                    provisioningConnectionString, "parse", connectionString.replace(hostName, "+++"), provisioningConnectionString));
+        }
+}
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_013: [The function shall return the substring of the host name until the first `.` character.] */
     @Test
@@ -378,7 +413,7 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // act
-        String actual = Deencapsulation.invoke(provisioningConnectionString, "parseDeviceProvisioningServiceName", provisioningConnectionString);
+        String actual = TestReflection.invoke(provisioningConnectionString, "parseDeviceProvisioningServiceName", provisioningConnectionString);
 
         // assert
         assertEquals("Parser error: DeviceProvisioningServiceName mismatch!", deviceProvisioningServiceName, actual);
@@ -399,7 +434,7 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // act
-        String actual = Deencapsulation.invoke(provisioningConnectionString, "parseDeviceProvisioningServiceName", provisioningConnectionString);
+        String actual = TestReflection.invoke(provisioningConnectionString, "parseDeviceProvisioningServiceName", provisioningConnectionString);
 
         // assert
         assertEquals("Parser error: DeviceProvisioningServiceName mismatch!", deviceProvisioningServiceName, actual);
@@ -419,7 +454,7 @@ public class ProvisioningConnectionStringBuilderTest
         String expected = "";
 
         // act
-        String actual = Deencapsulation.invoke(provisioningConnectionString, "parseDeviceProvisioningServiceName", provisioningConnectionString);
+        String actual = TestReflection.invoke(provisioningConnectionString, "parseDeviceProvisioningServiceName", provisioningConnectionString);
 
         // assert
         assertEquals("Parser error: DeviceProvisioningServiceName mismatch!", expected, actual);
@@ -430,15 +465,15 @@ public class ProvisioningConnectionStringBuilderTest
     public void validateThrowsOnEmptySharedAccessKeyName() throws Exception
     {
         // arrange
-        ProvisioningConnectionString provisioningConnectionString = Deencapsulation.newInstance(ProvisioningConnectionString.class);
-        Deencapsulation.setField(provisioningConnectionString, "hostName", "PROVISIONINGNAME.azure.net");
-        Deencapsulation.setField(provisioningConnectionString, "sharedAccessKeyName", "");
-        Deencapsulation.setField(provisioningConnectionString, "sharedAccessKey", "SharedAccessKey");
-        Deencapsulation.setField(provisioningConnectionString, "sharedAccessSignature", "1234567890abcdefghijklmnopqrstvwxyz=");
-        Deencapsulation.setField(provisioningConnectionString, "deviceProvisioningServiceName", "PROVISIONINGNAME");
+        ProvisioningConnectionString provisioningConnectionString = TestReflection.newInstance(ProvisioningConnectionString.class);
+        TestReflection.setField(provisioningConnectionString, "hostName", "PROVISIONINGNAME.azure.net");
+        TestReflection.setField(provisioningConnectionString, "sharedAccessKeyName", "");
+        TestReflection.setField(provisioningConnectionString, "sharedAccessKey", "SharedAccessKey");
+        TestReflection.setField(provisioningConnectionString, "sharedAccessSignature", "1234567890abcdefghijklmnopqrstvwxyz=");
+        TestReflection.setField(provisioningConnectionString, "deviceProvisioningServiceName", "PROVISIONINGNAME");
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "validate", provisioningConnectionString);
+        TestReflection.invoke(provisioningConnectionString, "validate", provisioningConnectionString);
     }
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_016: [The function shall throw IllegalArgumentException if either of the sharedAccessKey or the sharedAccessSignature of the input itoHubConnectionString is null or empty.] */
@@ -446,15 +481,15 @@ public class ProvisioningConnectionStringBuilderTest
     public void validateThrowsOnEmptySharedAccessKeyAndSignature() throws Exception
     {
         // arrange
-        ProvisioningConnectionString provisioningConnectionString = Deencapsulation.newInstance(ProvisioningConnectionString.class);
-        Deencapsulation.setField(provisioningConnectionString, "hostName", "PROVISIONINGNAME.azure.net");
-        Deencapsulation.setField(provisioningConnectionString, "sharedAccessKeyName", "ACCESSKEYNAME");
-        Deencapsulation.setField(provisioningConnectionString, "sharedAccessKey", "");
-        Deencapsulation.setField(provisioningConnectionString, "sharedAccessSignature", "");
-        Deencapsulation.setField(provisioningConnectionString, "deviceProvisioningServiceName", "PROVISIONINGNAME");
+        ProvisioningConnectionString provisioningConnectionString = TestReflection.newInstance(ProvisioningConnectionString.class);
+        TestReflection.setField(provisioningConnectionString, "hostName", "PROVISIONINGNAME.azure.net");
+        TestReflection.setField(provisioningConnectionString, "sharedAccessKeyName", "ACCESSKEYNAME");
+        TestReflection.setField(provisioningConnectionString, "sharedAccessKey", "");
+        TestReflection.setField(provisioningConnectionString, "sharedAccessSignature", "");
+        TestReflection.setField(provisioningConnectionString, "deviceProvisioningServiceName", "PROVISIONINGNAME");
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "validate", provisioningConnectionString);
+        TestReflection.invoke(provisioningConnectionString, "validate", provisioningConnectionString);
     }
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_017: [The function shall call property validation functions for hostname, sharedAccessKeyName, sharedAccessKey, sharedAccessSignature.] */
@@ -471,19 +506,29 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // assert
-        new Expectations()
+
+
+
+        try
         {
-            {
-                Deencapsulation.invoke(provisioningConnectionString, "validateFormat", anyString, HOST_NAME_PROPERTY_NAME, anyString);
-                Deencapsulation.invoke(provisioningConnectionString, "validateFormatIfSpecified", anyString, SHARED_ACCESS_KEY_NAME_PROPERTY_NAME, anyString);
-                Deencapsulation.invoke(provisioningConnectionString, "validateFormatIfSpecified", anyString, SHARED_ACCESS_KEY_PROPERTY_NAME, anyString);
-                Deencapsulation.invoke(provisioningConnectionString, "validateFormatIfSpecified", anyString, SHARED_ACCESS_SIGNATURE_PROPERTY_NAME, anyString);
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "validate", provisioningConnectionString);
-    }
+        TestReflection.invoke(provisioningConnectionString, "validate", provisioningConnectionString);
+
+        }
+        finally
+        {
+            for (String field : new String[]{"hostName", "sharedAccessKeyName", "sharedAccessKey", "sharedAccessSignature"})
+            {
+                Object saved = TestReflection.getField(provisioningConnectionString, field);
+                TestReflection.setField(provisioningConnectionString, field, "\n\n");
+                assertThrows(IllegalArgumentException.class, () -> TestReflection.invoke(
+                        provisioningConnectionString, "validate", provisioningConnectionString));
+                TestReflection.setField(provisioningConnectionString, field, saved);
+            }
+        }
+}
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_018: [The function shall validate the property value against the given regex.] */
     @Test
@@ -500,7 +545,7 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // act - assert
-        Deencapsulation.invoke(provisioningConnectionString, "validateFormat", hostName, "hostName", regex);
+        TestReflection.invoke(provisioningConnectionString, "validateFormat", hostName, "hostName", regex);
     }
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_019: [The function shall throw IllegalArgumentException if the value did not match with the pattern.] */
@@ -518,7 +563,7 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // act - assert
-        Deencapsulation.invoke(provisioningConnectionString, "validateFormat", "+++", "hostName", regex);
+        TestReflection.invoke(provisioningConnectionString, "validateFormat", "+++", "hostName", regex);
     }
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_020: [The function shall validate the property value against the given regex if the value is not null or empty.] */
@@ -536,16 +581,23 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // assert
-        new Expectations()
+
+
+
+        try
         {
-            {
-                Deencapsulation.invoke(provisioningConnectionString, "validateFormat", anyString, HOST_NAME_PROPERTY_NAME, anyString);
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "validateFormatIfSpecified", hostName, "hostName", regex);
-    }
+        TestReflection.invoke(provisioningConnectionString, "validateFormatIfSpecified", hostName, "hostName", regex);
+
+        }
+        finally
+        {
+            assertThrows(IllegalArgumentException.class, () -> TestReflection.invoke(
+                    provisioningConnectionString, "validateFormatIfSpecified", "+++", "HostName", "[a-zA-Z0-9_\\\\-\\\\.]+$"));
+        }
+}
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_020: [The function shall validate the property value against the given regex if the value is not null or empty.] */
     @Test
@@ -562,7 +614,7 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
 
         // act - assert
-        Deencapsulation.invoke(provisioningConnectionString, "validateFormatIfSpecified", "", "hostName", regex);
+        TestReflection.invoke(provisioningConnectionString, "validateFormatIfSpecified", "", "hostName", regex);
     }
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_021: [The function shall validate the given hostName.] */
@@ -579,20 +631,27 @@ public class ProvisioningConnectionStringBuilderTest
         String sharedAccessKey = "1234567890abcdefghijklmnopqrstvwxyz=";
         String connectionString = "HostName=" + hostName + ";SharedAccessKeyName=" + sharedAccessKeyName + ";" + policyName + "=" + sharedAccessKey;
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
-        new Expectations()
+
+
+
+        try
         {
-            {
-                Deencapsulation.invoke(provisioningConnectionString, "validateFormat", hostName, HOST_NAME_PROPERTY_NAME, regex);
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "setHostName", hostName, provisioningConnectionString);
+        TestReflection.invoke(provisioningConnectionString, "setHostName", hostName, provisioningConnectionString);
 
         // assert
-        String actualHostName = Deencapsulation.getField(provisioningConnectionString, "hostName");
+        String actualHostName = TestReflection.getField(provisioningConnectionString, "hostName");
         assertEquals(hostName, actualHostName);
-    }
+
+        }
+        finally
+        {
+            assertThrows(IllegalArgumentException.class, () -> TestReflection.invoke(
+                    provisioningConnectionString, "setHostName", "+++", provisioningConnectionString));
+        }
+}
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_023: [The function shall populate and set the authenticationMethod on the given target provisioningConnectionString object.] */
     @Test
@@ -609,23 +668,29 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
         String newPolicyName = "XXX";
         String newPolicyKey = "YYY";
-        AuthenticationMethod auth = Deencapsulation.newInstance(
-                "com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyKey", newPolicyName, newPolicyKey);
-        new Expectations()
+        AuthenticationMethod auth = TestReflection.newInstance(com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyKey.class, newPolicyName, newPolicyKey);
+
+
+
+        try
         {
-            {
-                Deencapsulation.invoke(provisioningConnectionString, "validateFormat", hostName, HOST_NAME_PROPERTY_NAME, regex);
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "setAuthenticationMethod", auth, provisioningConnectionString);
+        TestReflection.invoke(provisioningConnectionString, "setAuthenticationMethod", auth, provisioningConnectionString);
 
         // assert
         assertEquals(newPolicyName, provisioningConnectionString.getSharedAccessKeyName());
         assertEquals(newPolicyKey, provisioningConnectionString.getSharedAccessKey());
         assertNull(provisioningConnectionString.getSharedAccessSignature());
-    }
+
+        }
+        finally
+        {
+            assertThrows(IllegalArgumentException.class, () -> TestReflection.invoke(
+                    provisioningConnectionString, "setHostName", "+++", provisioningConnectionString));
+        }
+}
 
     /* Tests_SRS_PROVISIONINGCONNECTIONSTRING_BUILDER_21_023: [The function shall populate and set the authenticationMethod on the given target provisioningConnectionString object.] */
     @Test
@@ -642,21 +707,28 @@ public class ProvisioningConnectionStringBuilderTest
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
         String newPolicyName = "XXX";
         String newPolicyKey = "YYY";
-        AuthenticationMethod auth = Deencapsulation.newInstance("com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyToken", newPolicyName, newPolicyKey);
-        new Expectations()
+        AuthenticationMethod auth = TestReflection.newInstance(com.microsoft.azure.sdk.iot.provisioning.service.auth.ServiceAuthenticationWithSharedAccessPolicyToken.class, newPolicyName, newPolicyKey);
+
+
+
+        try
         {
-            {
-                Deencapsulation.invoke(provisioningConnectionString, "validateFormat", hostName, HOST_NAME_PROPERTY_NAME, regex);
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(provisioningConnectionString, "setAuthenticationMethod", auth, provisioningConnectionString);
+        TestReflection.invoke(provisioningConnectionString, "setAuthenticationMethod", auth, provisioningConnectionString);
 
         // assert
         assertEquals(auth, provisioningConnectionString.getAuthenticationMethod());
         assertEquals(newPolicyName, provisioningConnectionString.getSharedAccessKeyName());
         assertEquals(newPolicyKey, provisioningConnectionString.getSharedAccessSignature());
         assertNull(provisioningConnectionString.getSharedAccessKey());
-    }
+
+        }
+        finally
+        {
+            assertThrows(IllegalArgumentException.class, () -> TestReflection.invoke(
+                    provisioningConnectionString, "setHostName", "+++", provisioningConnectionString));
+        }
+}
 }

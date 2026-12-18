@@ -5,14 +5,14 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.service.transport.https;
 
-import mockit.Mock;
-import mockit.MockUp;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
 import org.hamcrest.CoreMatchers;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import org.junit.runner.RunWith;
 
 import java.io.IOException;
@@ -28,413 +28,282 @@ import static org.junit.Assert.assertThat;
 /** Unit tests for HttpRequest.
  * Coverage 66% method, 75% line */
 @SuppressWarnings("EmptyMethod")
-@RunWith(JMockit.class)
 public class HttpsRequestTest
 {
     // Tests_SRS_HTTPSREQUEST_25_001: [The function shall open a connection with the given URL as the endpoint.]
     @Test
-    public void constructorOpensConnection(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void constructorOpensConnection() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
         // Arrange
         final HttpMethod httpsMethod = HttpMethod.GET;
         final byte[] body = new byte[0];
-        new NonStrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedHttpConnectionContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<HttpConnection> constructedHttpConnection = mockConstruction(HttpConnection.class, (created, context) -> constructedHttpConnectionContexts.add(context)))
         {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+
+
         // Act
         new HttpRequest(mockUrl, httpsMethod, body);
         // Assert
-        new Verifications()
-        {
-            {
-                new HttpConnection(mockUrl, (HttpMethod) any);
-            }
-        };
-    }
+
+        assertEquals(1L, constructedHttpConnectionContexts.stream().filter(context -> context.arguments().size() == 2 && java.util.Objects.deepEquals(context.arguments().get(0), mockUrl)).count());
+
+        }
+}
 
     // Tests_SRS_HTTPSREQUEST_25_002: [The function shall write the body to the connection.]
     @Test
-    public void constructorWritesBodyToConnection(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void constructorWritesBodyToConnection() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                withSettings().defaultAnswer(delegatesTo(mockConn))))
+        {
         // Arrange
         final HttpMethod httpsMethod = HttpMethod.GET;
         final byte[] body = { 1, 2, 3 };
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+
+
         // Act
         new HttpRequest(mockUrl, httpsMethod, body);
         // Assert
-        new Verifications()
-        {
-            {
-                new HttpConnection(mockUrl, (HttpMethod) any)
-                        .writeOutput(body);
-            }
-        };
-    }
+
+        verify(mockConn, atLeastOnce()).writeOutput(body);
+
+        }
+}
 
     // Tests_SRS_HTTPSREQUEST_25_003: [The function shall use the given HTTPS method (i.e. GET) as the request method.]
     @Test
-    public void constructorSetsHttpsMethodCorrectly(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void constructorSetsHttpsMethodCorrectly() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
         // Arrange
         final HttpMethod httpsMethod = HttpMethod.GET;
         final byte[] body = new byte[0];
-        new NonStrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedHttpConnectionContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<HttpConnection> constructedHttpConnection = mockConstruction(HttpConnection.class, (created, context) -> constructedHttpConnectionContexts.add(context)))
         {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+
+
         // Act
         new HttpRequest(mockUrl, httpsMethod, body);
         // Assert
-        new Verifications()
-        {
-            {
-                new HttpConnection((URL) any, httpsMethod);
-            }
-        };
-    }
+
+        assertEquals(1L, constructedHttpConnectionContexts.stream().filter(context -> context.arguments().size() == 2 && java.util.Objects.deepEquals(context.arguments().get(1), httpsMethod)).count());
+
+        }
+}
 
     // Tests_SRS_HTTPSREQUEST_25_004: [If an IOException occurs in setting up the HTTPS connection, the function shall throw an IOException.]
     // Assert
     @Test(expected = IOException.class)
-    public void constructorThrowsIoExceptionIfCannotSetupConnection(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void constructorThrowsIoExceptionIfCannotSetupConnection() throws Exception
     {
-        // Arrange
-        final HttpMethod httpsMethod = HttpMethod.GET;
-        final byte[] body = new byte[0];
-        new NonStrictExpectations()
+        URL url = mock(URL.class);
+        when(url.getProtocol()).thenReturn("https");
+        when(url.openConnection()).thenThrow(new IOException());
+        try
         {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-                new HttpConnection(mockUrl, httpsMethod);
-                result = new IOException();
-            }
-        };
-        // Act
-        new HttpRequest(mockUrl, httpsMethod, body);
+            new HttpRequest(url, HttpMethod.GET, new byte[0]);
+        }
+        finally
+        {
+            verify(url).openConnection();
+        }
     }
 
     // Tests_SRS_HTTPSREQUEST_25_005: [The function shall send an HTTPS request as formatted in the constructor.]
     @Test
-    public void sendHasCorrectHttpsMethod() throws IOException
+    public void sendHasCorrectHttpsMethod() throws Exception
     {
-        // Arrange
         final HttpMethod expectedMethod = HttpMethod.GET;
-        final byte[] body = new byte[0];
-        new MockUp<HttpConnection>()
+        final byte[] expectedBody = new byte[0];
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                (connection, context) -> {
+                    assertEquals(expectedMethod, context.arguments().get(1));
+                    when(connection.readInput()).thenReturn(new byte[0]);
+                    when(connection.readError()).thenReturn(new byte[0]);
+                    when(connection.getResponseHeaders()).thenReturn(new HashMap<>());
+                }))
         {
-            HttpMethod testMethod;
-
-            @Mock
-            public void $init(URL url, HttpMethod method)
-            {
-                this.testMethod = method;
-            }
-
-            @Mock
-            public void connect() throws IOException
-            {
-                assertThat(testMethod, CoreMatchers.is(expectedMethod));
-            }
-
-            @Mock
-            public void setRequestMethod(HttpMethod method)
-            {
-                this.testMethod = method;
-            }
-
-            // every method that is used must be manually mocked.
-            @Mock
-            public void setRequestHeader(String field, String value)
-            {
-
-            }
-
-            @Mock
-            public void writeOutput(byte[] body)
-            {
-
-            }
-
-            @Mock
-            public byte[] readInput() throws IOException
-            {
-                return new byte[0];
-            }
-
-            @Mock
-            public byte[] readError() throws IOException
-            {
-                return new byte[0];
-            }
-
-            @Mock
-            public int getResponseStatus() throws IOException
-            {
-                return 0;
-            }
-
-            @Mock
-            public Map<String, List<String>> getResponseHeaders()
-                    throws IOException
-            {
-                return new HashMap<>();
-            }
-        };
-        // Assert
-        HttpRequest request = new HttpRequest(new URL("http://www.microsoft.com"), expectedMethod, body);
-        // Act
-        request.send();
+            HttpRequest request = new HttpRequest(new URL("http://www.microsoft.com"), expectedMethod, expectedBody);
+            request.send();
+            assertEquals(1, connections.constructed().size());
+            HttpConnection connection = connections.constructed().get(0);
+            org.mockito.InOrder order = inOrder(connection);
+            order.verify(connection).writeOutput(expectedBody);
+            order.verify(connection).connect();
+        }
     }
 
     // Tests_SRS_HTTPSREQUEST_25_005: [The function shall send an HTTPS request as formatted in the constructor.]
     @Test
-    public void sendSetsHeaderFieldsCorrectly() throws IOException
+    public void sendSetsHeaderFieldsCorrectly() throws Exception
     {
-        // Arrange
         final HttpMethod expectedMethod = HttpMethod.GET;
-        final byte[] body = new byte[0];
-        final String field0 = "test-field0";
-        final String value0 = "test-value0";
-        final String field1 = "test-field1";
-        final String value1 = "test-value1";
-        new MockUp<HttpConnection>()
+        final byte[] expectedBody = new byte[0];
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                (connection, context) -> {
+                    assertEquals(expectedMethod, context.arguments().get(1));
+                    when(connection.readInput()).thenReturn(new byte[0]);
+                    when(connection.readError()).thenReturn(new byte[0]);
+                    when(connection.getResponseHeaders()).thenReturn(new HashMap<>());
+                }))
         {
-            final Map<String, String> testHeaderFields = new HashMap<>();
-
-            @Mock
-            void $init(URL url, HttpMethod method)
-            {
-            }
-
-            @Mock
-            void connect() throws IOException
-            {
-                assertThat(testHeaderFields.size(), is(2));
-                assertThat(testHeaderFields.get(field0), is(value0));
-                assertThat(testHeaderFields.get(field1), is(value1));
-            }
-
-            @Mock
-            public void setRequestHeader(String field, String value)
-            {
-                testHeaderFields.put(field, value);
-            }
-
-            // every method that is used must be manually mocked.
-            @Mock
-            public void setRequestMethod(HttpMethod method)
-            {
-
-            }
-
-            @Mock
-            public void writeOutput(byte[] body)
-            {
-
-            }
-
-            @Mock
-            public byte[] readInput() throws IOException
-            {
-                return new byte[0];
-            }
-
-            @Mock
-            public byte[] readError() throws IOException
-            {
-                return new byte[0];
-            }
-
-            @Mock
-            public int getResponseStatus() throws IOException
-            {
-                return 0;
-            }
-
-            @Mock
-            public Map<String, List<String>> getResponseHeaders()
-                    throws IOException
-            {
-                return new HashMap<>();
-            }
-        };
-        // Assert
-        // Act
-        HttpRequest request = new HttpRequest(new URL("http://www.microsoft.com"), expectedMethod, body);
-        request.setHeaderField(field0, value0);
-        request.setHeaderField(field1, value1);
-        request.send();
+            HttpRequest request = new HttpRequest(new URL("http://www.microsoft.com"), expectedMethod, expectedBody);
+            request.setHeaderField("test-field0", "test-value0");
+            request.setHeaderField("test-field1", "test-value1");
+            request.send();
+            assertEquals(1, connections.constructed().size());
+            HttpConnection connection = connections.constructed().get(0);
+            org.mockito.InOrder order = inOrder(connection);
+            order.verify(connection).writeOutput(expectedBody);
+            order.verify(connection).setRequestHeader("test-field0", "test-value0");
+            order.verify(connection).setRequestHeader("test-field1", "test-value1");
+            order.verify(connection).connect();
+        }
     }
 
     // Tests_SRS_HTTPSREQUEST_25_005: [The function shall send an HTTPS request as formatted in the constructor.]
     @Test
-    public void sendWritesBodyToOutputStream() throws IOException
+    public void sendWritesBodyToOutputStream() throws Exception
     {
-        // Arrange
-        final HttpMethod httpsMethod = HttpMethod.POST;
-        final byte[] expectedBody = { 1, 2, 3 };
-        new MockUp<HttpConnection>()
+        final HttpMethod expectedMethod = HttpMethod.POST;
+        final byte[] expectedBody = {1, 2, 3};
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                (connection, context) -> {
+                    assertEquals(expectedMethod, context.arguments().get(1));
+                    when(connection.readInput()).thenReturn(new byte[0]);
+                    when(connection.readError()).thenReturn(new byte[0]);
+                    when(connection.getResponseHeaders()).thenReturn(new HashMap<>());
+                }))
         {
-            byte[] testBody;
-
-            @Mock
-            public void $init(URL url, HttpMethod method)
-            {
-            }
-
-            @Mock
-            public void connect() throws IOException
-            {
-                assertThat(testBody, is(expectedBody));
-            }
-
-            @Mock
-            public void writeOutput(byte[] body)
-            {
-                this.testBody = body;
-            }
-
-            // every method that is used must be manually mocked.
-            @Mock
-            public void setRequestHeader(String field, String value)
-            {
-
-            }
-
-            @Mock
-            public void setRequestMethod(HttpMethod method)
-            {
-
-            }
-
-            @Mock
-            public byte[] readInput() throws IOException
-            {
-                return new byte[0];
-            }
-
-            @Mock
-            public byte[] readError() throws IOException
-            {
-                return new byte[0];
-            }
-
-            @Mock
-            public int getResponseStatus() throws IOException
-            {
-                return 0;
-            }
-
-            @Mock
-            public Map<String, List<String>> getResponseHeaders()
-                    throws IOException
-            {
-                return new HashMap<>();
-            }
-        };
-        // Assert
-        // Act
-        HttpRequest request = new HttpRequest(new URL("http://www.microsoft.com"), httpsMethod, expectedBody);
-        request.send();
+            HttpRequest request = new HttpRequest(new URL("http://www.microsoft.com"), expectedMethod, expectedBody);
+            request.send();
+            assertEquals(1, connections.constructed().size());
+            HttpConnection connection = connections.constructed().get(0);
+            org.mockito.InOrder order = inOrder(connection);
+            order.verify(connection).writeOutput(expectedBody);
+            order.verify(connection).connect();
+        }
     }
 
     // Tests_SRS_HTTPSREQUEST_25_006: [The function shall return the HTTPS response received, including the status code, body, header fields, and error reason (if any).]
     @Test
-    public void sendReadsStatusCode(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void sendReadsStatusCode() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                withSettings().defaultAnswer(delegatesTo(mockConn))))
+        {
         // Arrange
         final HttpMethod httpsMethod = HttpMethod.GET;
         final byte[] body = new byte[0];
         final int status = 204;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-                mockConn.getResponseStatus();
-                result = status;
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+        when(mockConn.getResponseStatus()).thenReturn(status);
+        when(mockConn.readInput()).thenReturn(new byte[0]);
+
+
         // Act
         HttpRequest request = new HttpRequest(mockUrl, httpsMethod, body);
         HttpResponse response = request.send();
         int testStatus = response.getStatus();
         // Assert
         assertThat(testStatus, is(status));
-    }
+
+        }
+}
 
     // Tests_SRS_HTTPSREQUEST_25_006: [The function shall return the HTTPS response received, including the status code, body, header fields, and error reason (if any).]
     @Test
-    public void sendReturnsBody(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void sendReturnsBody() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                withSettings().defaultAnswer(delegatesTo(mockConn))))
+        {
         // Arrange
         final HttpMethod httpsMethod = HttpMethod.GET;
         final byte[] requestBody = new byte[0];
         final byte[] responseBody = { 1, 2, 3, 0, 4 };
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-                mockConn.readInput();
-                result = responseBody;
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+        when(mockConn.readInput()).thenReturn(responseBody);
+
+
         HttpRequest request = new HttpRequest(mockUrl, httpsMethod, requestBody);
         // Act
         HttpResponse response = request.send();
         byte[] testBody = response.getBody();
         // Assert
         assertThat(testBody, is(responseBody));
-    }
+
+        }
+}
 
     // Tests_SRS_HTTPSREQUEST_25_006: [The function shall return the HTTPS response received, including the status code, body, header fields, and error reason (if any).]
     // Tests_SRS_HTTPSREQUEST_25_008: [If an I/O exception occurs because of a bad response status code, the function shall attempt to flush or read the error stream so that the underlying HTTPS connection can be reused.]
     @Test
-    public void sendReturnsError(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void sendReturnsError() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                withSettings().defaultAnswer(delegatesTo(mockConn))))
+        {
         // Arrange
         final HttpMethod httpsMethod = HttpMethod.GET;
         final byte[] body = new byte[0];
         final byte[] error = { 5, 6, 7, 0, 1 };
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-                mockConn.connect();
-                result = new IOException();
-                mockConn.readError();
-                result = error;
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+        doThrow(new IOException()).when(mockConn).connect();
+        when(mockConn.readError()).thenReturn(error);
+
+
         // Act
         HttpRequest request = new HttpRequest(mockUrl, httpsMethod, body);
         HttpResponse response = request.send();
         byte[] testError = response.getErrorReason();
         // Assert
         assertThat(testError, is(error));
-    }
+
+        }
+}
 
     // Tests_SRS_HTTPSREQUEST_25_006: [The function shall return the HTTPS response received, including the status code, body, header fields, and error reason (if any).]
     @Test
-    public void sendReturnsHeaderFields(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void sendReturnsHeaderFields() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                withSettings().defaultAnswer(delegatesTo(mockConn))))
+        {
         // Arrange
         final Map<String, List<String>> headerFields = new HashMap<>();
         final String field = "test-field";
@@ -447,84 +316,91 @@ public class HttpsRequestTest
         final String expectedValues = value0 + "," + value1;
         final HttpMethod httpsMethod = HttpMethod.POST;
         final byte[] body = new byte[0];
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-                mockConn.getResponseHeaders();
-                result = headerFields;
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+        when(mockConn.getResponseHeaders()).thenReturn(headerFields);
+        when(mockConn.readInput()).thenReturn(new byte[0]);
+
+
         HttpRequest request = new HttpRequest(mockUrl, httpsMethod, body);
         // Act
         HttpResponse response = request.send();
         String testValues = response.getHeaderField(field);
         // Assert
         assertThat(testValues, is(expectedValues));
-    }
+
+        }
+}
 
     // Tests_SRS_HTTPSREQUEST_25_006: [The function shall return the HTTPS response received, including the status code, body, header fields, and error reason (if any).]
     @Test
-    public void sendReturnsStatusCodeOnBadStatusException(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void sendReturnsStatusCodeOnBadStatusException() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                withSettings().defaultAnswer(delegatesTo(mockConn))))
+        {
         // Arrange
         final HttpMethod httpsMethod = HttpMethod.POST;
         final byte[] body = new byte[0];
         final int badStatus = 404;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-                mockConn.connect();
-                result = new IOException();
-                mockConn.getResponseStatus();
-                result = badStatus;
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+        doThrow(new IOException()).when(mockConn).connect();
+        when(mockConn.getResponseStatus()).thenReturn(badStatus);
+
+
         HttpRequest request = new HttpRequest(mockUrl, httpsMethod, body);
         // Act
         HttpResponse response = request.send();
         int testStatus = response.getStatus();
         // Assert
         assertThat(testStatus, is(badStatus));
-    }
+
+        }
+}
 
     // Tests_SRS_HTTPSREQUEST_25_007: [If the client cannot connect to the server, the function shall throw an IOException.]
     // Assert
     @Test(expected = IOException.class)
-    public void sendThrowsIoExceptionIfCannotConnect(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void sendThrowsIoExceptionIfCannotConnect() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                withSettings().defaultAnswer(delegatesTo(mockConn))))
+        {
         // Arrange
         final HttpMethod httpsMethod = HttpMethod.POST;
         final byte[] body = new byte[0];
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-                mockConn.connect();
-                result = new IOException();
-                mockConn.getResponseHeaders();
-                result = new IOException();
-                mockConn.getResponseStatus();
-                result = new IOException();
-                mockConn.readInput();
-                result = new IOException();
-                mockConn.readError();
-                result = new IOException();
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+        doThrow(new IOException()).when(mockConn).connect();
+        doThrow(new IOException()).when(mockConn).getResponseStatus();
+        doThrow(new IOException()).when(mockConn).readInput();
+        doThrow(new IOException()).when(mockConn).readError();
+
+
         HttpRequest request = new HttpRequest(mockUrl, httpsMethod, body);
         // Act
         request.send();
-    }
+
+        }
+}
 
     // Tests_SRS_HTTPSREQUEST_25_008: [If an I/O exception occurs because of a bad response status code, the function shall attempt to flush or read the error stream so that the underlying HTTPS connection can be reused.]
     @Test
-    public void sendReturnsHeaderFieldsOnBadStatusException(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void sendReturnsHeaderFieldsOnBadStatusException() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                withSettings().defaultAnswer(delegatesTo(mockConn))))
+        {
         // Arrange
         final Map<String, List<String>> headerFields = new HashMap<>();
         final String field = "test-field";
@@ -534,77 +410,76 @@ public class HttpsRequestTest
         headerFields.put(field, values);
         final HttpMethod httpsMethod = HttpMethod.POST;
         final byte[] body = new byte[0];
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-                mockConn.connect();
-                result = new IOException();
-                mockConn.getResponseHeaders();
-                result = headerFields;
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+        doThrow(new IOException()).when(mockConn).connect();
+        when(mockConn.getResponseHeaders()).thenReturn(headerFields);
+
+
         HttpRequest request = new HttpRequest(mockUrl, httpsMethod, body);
         // Act
         HttpResponse response = request.send();
         String testValues = response.getHeaderField(field);
         // Assert
         assertThat(testValues, is(value));
-    }
+
+        }
+}
 
     // Tests_SRS_HTTPSREQUEST_25_009: [The function shall set the header field with the given name to the given value.]
     @Test
-    public void setHeaderFieldSetsHeaderField(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void setHeaderFieldSetsHeaderField() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                withSettings().defaultAnswer(delegatesTo(mockConn))))
+        {
         // Arrange
         final HttpMethod httpsMethod = HttpMethod.POST;
         final byte[] body = new byte[0];
         final String field = "test-field";
         final String value = "test-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+
+
         HttpRequest request = new HttpRequest(mockUrl, httpsMethod, body);
         // Act
         request.setHeaderField(field, value);
         // Assert
-        new Verifications()
-        {
-            {
-                mockConn.setRequestHeader(field, value);
-            }
-        };
-    }
+
+        verify(mockConn, atLeastOnce()).setRequestHeader(field, value);
+
+        }
+}
 
     // Tests_SRS_HTTPSREQUEST_25_010: [The function shall set the read timeout for the request to the given value.]
     @Test
-    public void setReadTimeoutSetsReadTimeout(@Mocked final HttpConnection mockConn, @Mocked final URL mockUrl) throws IOException
+    public void setReadTimeoutSetsReadTimeout() throws Exception
     {
+        final HttpConnection mockConn = mock(HttpConnection.class);
+        final URL mockUrl = mock(URL.class);
+
+        try (MockedConstruction<HttpConnection> connections = mockConstruction(HttpConnection.class,
+                withSettings().defaultAnswer(delegatesTo(mockConn))))
+        {
         // Arrange
         final HttpMethod httpsMethod = HttpMethod.POST;
         final byte[] body = new byte[0];
         final int readTimeout = 1;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-            }
-        };
+
+        when(mockUrl.getProtocol()).thenReturn("http");
+
+
         HttpRequest request = new HttpRequest(mockUrl, httpsMethod, body);
         // Act
         request.setReadTimeoutMillis(readTimeout);
         // Assert
-        new Verifications()
-        {
-            {
-                mockConn.setReadTimeoutMillis(readTimeout);
-            }
-        };
-    }
+
+        verify(mockConn, atLeastOnce()).setReadTimeoutMillis(readTimeout);
+
+        }
+}
 }

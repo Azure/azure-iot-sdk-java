@@ -4,8 +4,9 @@
  */
 package com.microsoft.azure.sdk.iot.device.transport.amqps;
 
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.nio.charset.StandardCharsets;
 
@@ -25,9 +26,9 @@ public class AmqpsSendResultTest
         byte[] expectedDeliveryTag = "-1".getBytes(StandardCharsets.UTF_8);
 
         //act
-        AmqpsSendResult amqpsSendResult = Deencapsulation.newInstance(AmqpsSendResult.class);
-        boolean actualIsDeliverySuccessful = Deencapsulation.getField(amqpsSendResult, "deliverySuccessful");
-        int actualDeliveryTag = Deencapsulation.getField(amqpsSendResult, "deliveryTag");
+        AmqpsSendResult amqpsSendResult = TestReflection.newInstance(AmqpsSendResult.class);
+        boolean actualIsDeliverySuccessful = TestReflection.getField(amqpsSendResult, "deliverySuccessful");
+        int actualDeliveryTag = TestReflection.getField(amqpsSendResult, "deliveryTag");
 
         //assert
         assertFalse(actualIsDeliverySuccessful);
@@ -41,9 +42,9 @@ public class AmqpsSendResultTest
         byte[] deliveryTag = String.valueOf(expectedDeliveryTag).getBytes(StandardCharsets.UTF_8);
 
         //act
-        AmqpsSendResult amqpsSendResult = Deencapsulation.newInstance(AmqpsSendResult.class, (Object) deliveryTag);
-        boolean actualIsDeliverySuccessful = Deencapsulation.getField(amqpsSendResult, "deliverySuccessful");
-        int actualDeliveryTag = Deencapsulation.getField(amqpsSendResult, "deliveryTag");
+        AmqpsSendResult amqpsSendResult = TestReflection.newInstance(AmqpsSendResult.class, (Object) deliveryTag);
+        boolean actualIsDeliverySuccessful = TestReflection.getField(amqpsSendResult, "deliverySuccessful");
+        int actualDeliveryTag = TestReflection.getField(amqpsSendResult, "deliveryTag");
 
         //assert
         assertTrue(actualIsDeliverySuccessful);
@@ -56,7 +57,7 @@ public class AmqpsSendResultTest
         //arrange
         byte[] deliveryTag = String.valueOf(24).getBytes(StandardCharsets.UTF_8);
         int deliveryTagInt = Integer.parseInt(new String(deliveryTag, StandardCharsets.UTF_8));
-        AmqpsSendResult amqpsSendResult = Deencapsulation.newInstance(AmqpsSendResult.class, (Object) deliveryTag);
+        AmqpsSendResult amqpsSendResult = TestReflection.newInstance(AmqpsSendResult.class, (Object) deliveryTag);
 
         //act
         int actualDeliveryTag = amqpsSendResult.getDeliveryTag();

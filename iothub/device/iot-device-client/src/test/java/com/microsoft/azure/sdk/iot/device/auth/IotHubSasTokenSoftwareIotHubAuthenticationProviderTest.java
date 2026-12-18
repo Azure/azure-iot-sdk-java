@@ -5,26 +5,17 @@
 
 package com.microsoft.azure.sdk.iot.device.auth;
 
-import com.microsoft.azure.sdk.iot.device.transport.TransportException;
-import mockit.*;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
+import org.mockito.MockedConstruction;
 
 import javax.net.ssl.SSLContext;
-import java.io.IOException;
-import java.security.KeyManagementException;
-import java.security.KeyStoreException;
-import java.security.NoSuchAlgorithmException;
-import java.security.cert.CertificateException;
+import java.util.Arrays;
 
-import static junit.framework.TestCase.assertTrue;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for IotHubSasTokenSoftwareAuthenticationProvider.java
- * Methods: 100%
- * Lines: 100%
- */
+/** Unit tests for IotHubSasTokenSoftwareAuthenticationProvider. */
 public class IotHubSasTokenSoftwareIotHubAuthenticationProviderTest
 {
     private static final String expectedDeviceId = "deviceId";
@@ -32,108 +23,53 @@ public class IotHubSasTokenSoftwareIotHubAuthenticationProviderTest
     private static final String expectedGatewayHostname = "gateway";
     private static final String expectedModuleId = "moduleId";
     private static final String expectedDeviceKey = "deviceKey";
-    private static final String expectedSasToken = "sasToken";
-    private static final long expectedExpiryTime = 3601;
-    private static final long expectedBufferPercent = 20;
+    private static final String expectedSasToken = "SharedAccessSignature sr=scope&sig=signature&se=" + Long.MAX_VALUE;
 
-    @Mocked IotHubSasToken mockSasToken;
-    @Mocked IotHubSSLContext mockIotHubSSLContext;
-    @Mocked SSLContext mockSSLContext;
-
-    //Tests_SRS_IOTHUBSASTOKENSOFTWAREAUTHENTICATION_34_002: [This constructor shall save the provided hostname, device id, module id, deviceKey, and sharedAccessToken.]
     @Test
     public void constructorSavesArguments()
     {
-        //arrange
-        new NonStrictExpectations()
+        try (MockedConstruction<IotHubSasToken> tokens = mockConstruction(IotHubSasToken.class,
+            (mock, context) -> when(mock.toString()).thenReturn(expectedSasToken)))
         {
-            {
-                Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class}, anyString, anyString, anyString, anyString, anyString, anyLong);
-                result = mockSasToken;
-
-                mockSasToken.toString();
-                result = expectedSasToken;
-            }
-        };
-
-        //act
-        IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
-
-        //assert
-        String actualDeviceId = sasAuth.getDeviceId();
-        String actualModuleId = sasAuth.getModuleId();
-        String actualHostName = sasAuth.getHostname();
-        String actualDeviceKey = Deencapsulation.getField(sasAuth, "deviceKey");
-        IotHubSasToken actualSasToken = Deencapsulation.getField(sasAuth, "sasToken");
-
-        assertEquals(expectedDeviceId, actualDeviceId);
-        assertEquals(expectedModuleId, actualModuleId);
-        assertEquals(expectedHostname, actualHostName);
-        assertEquals(expectedDeviceKey, actualDeviceKey);
-        assertEquals(expectedSasToken, actualSasToken.toString());
+            IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
+            assertSavedArguments(sasAuth);
+            assertEquals(1, tokens.constructed().size());
+        }
     }
 
     @Test
     public void constructorSavesArgumentsWithSSLContext()
     {
-        //arrange
-        new Expectations()
+        SSLContext sslContext = mock(SSLContext.class);
+        try (MockedConstruction<IotHubSasToken> tokens = mockConstruction(IotHubSasToken.class,
+            (mock, context) -> when(mock.toString()).thenReturn(expectedSasToken)))
         {
-            {
-                Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class}, anyString, anyString, anyString, anyString, anyString, anyLong);
-                result = mockSasToken;
-
-                mockSasToken.toString();
-                result = expectedSasToken;
-
-                new IotHubSSLContext(mockSSLContext);
-                result = mockIotHubSSLContext;
-            }
-        };
-
-        //act
-        IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken, mockSSLContext);
-
-        //assert
-        String actualDeviceId = sasAuth.getDeviceId();
-        String actualModuleId = sasAuth.getModuleId();
-        String actualHostName = sasAuth.getHostname();
-        String actualDeviceKey = Deencapsulation.getField(sasAuth, "deviceKey");
-        IotHubSasToken actualSasToken = Deencapsulation.getField(sasAuth, "sasToken");
-
-        assertEquals(expectedDeviceId, actualDeviceId);
-        assertEquals(expectedModuleId, actualModuleId);
-        assertEquals(expectedHostname, actualHostName);
-        assertEquals(expectedDeviceKey, actualDeviceKey);
-        assertEquals(expectedSasToken, actualSasToken.toString());
+            IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken, sslContext);
+            assertSavedArguments(sasAuth);
+            assertEquals(1, tokens.constructed().size());
+            assertSame(sslContext, TestReflection.<IotHubSSLContext>getField(sasAuth, "iotHubSSLContext").getSSLContext());
+        }
     }
 
-    //Tests_SRS_IOTHUBSASTOKENSOFTWAREAUTHENTICATION_34_003: [This constructor shall save the provided hostname, device id, module id, deviceKey, and sharedAccessToken.]
     @Test
     public void overloadedConstructorSavesArguments()
     {
-        //arrange
-        new NonStrictExpectations()
+        try (MockedConstruction<IotHubSasToken> tokens = mockConstruction(IotHubSasToken.class,
+            (mock, context) -> when(mock.toString()).thenReturn(expectedSasToken)))
         {
-            {
-                Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class}, anyString, anyString, anyString, anyString, anyString, anyLong);
-                result = mockSasToken;
+            IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken, 10, 10);
+            assertSavedArguments(sasAuth);
+            assertEquals(1, tokens.constructed().size());
+        }
+    }
 
-                mockSasToken.toString();
-                result = expectedSasToken;
-            }
-        };
-
-        //act
-        IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken, 10, 10);
-
-        //assert
+    private void assertSavedArguments(IotHubSasTokenSoftwareAuthenticationProvider sasAuth)
+    {
         String actualDeviceId = sasAuth.getDeviceId();
         String actualModuleId = sasAuth.getModuleId();
         String actualHostName = sasAuth.getHostname();
-        String actualDeviceKey = Deencapsulation.getField(sasAuth, "deviceKey");
-        IotHubSasToken actualSasToken = Deencapsulation.getField(sasAuth, "sasToken");
-
+        String actualDeviceKey = TestReflection.getField(sasAuth, "deviceKey");
+        IotHubSasToken actualSasToken = TestReflection.getField(sasAuth, "sasToken");
         assertEquals(expectedDeviceId, actualDeviceId);
         assertEquals(expectedModuleId, actualModuleId);
         assertEquals(expectedHostname, actualHostName);
@@ -141,255 +77,148 @@ public class IotHubSasTokenSoftwareIotHubAuthenticationProviderTest
         assertEquals(expectedSasToken, actualSasToken.toString());
     }
 
-    //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_004: [If the saved sas token has expired and there is a device key present, the saved sas token shall be renewed.]
     @Test
-    public void getRenewedSasTokenAutoRenews(@Mocked final System mockSystem) throws IOException, TransportException
+    public void getRenewedSasTokenAutoRenews()
     {
-        //assert
-        new Expectations()
+        IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
+        TestReflection.setField(sasAuth, "sasToken", new IotHubSasToken(expectedHostname, expectedDeviceId, null, "SharedAccessSignature sr=scope&sig=signature&se=1", expectedModuleId, 0));
+        long before = System.currentTimeMillis() / 1000;
+        try (MockedConstruction<IotHubSasToken> tokens = mockConstruction(IotHubSasToken.class,
+            (mock, context) -> {
+                assertEquals(Arrays.asList(expectedHostname, expectedDeviceId, expectedDeviceKey, null, expectedModuleId),
+                    context.arguments().subList(0, 5));
+                long expiry = (Long) context.arguments().get(5);
+                assertTrue(expiry >= before + 3601);
+                assertTrue(expiry <= System.currentTimeMillis() / 1000 + 3601);
+                when(mock.toString()).thenReturn(expectedSasToken);
+            }))
         {
-            {
-                System.currentTimeMillis();
-                result = 0;
-                System.currentTimeMillis();
-                result = 0;
-                Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class}, expectedHostname, expectedDeviceId, expectedDeviceKey, null, expectedModuleId, expectedExpiryTime);
-                result = mockSasToken;
-            }
-        };
-
-        //arrange
-        IotHubSasTokenAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
-
-        //act
-        sasAuth.getSasToken();
-
-    }
-
-    //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_006: [If the saved sas token has not expired and there is a device key present, but this method is called to proactively renew and the token should renew, the saved sas token shall be renewed.]
-    @Test
-    public void getRenewedSasTokenProactivelyRenews(@Mocked final System mockSystem) throws IOException, TransportException
-    {
-        new MockUp<IotHubSasTokenAuthenticationProvider>()
-        {
-            @Mock public boolean shouldRefreshToken(boolean proactivelyRenew)
-            {
-                return true;
-            }
-        };
-
-        //assert
-        new Expectations()
-        {
-            {
-                System.currentTimeMillis();
-                result = 0;
-                System.currentTimeMillis();
-                result = 0;
-                Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class}, expectedHostname, expectedDeviceId, expectedDeviceKey, null, expectedModuleId, expectedExpiryTime);
-                result = mockSasToken;
-            }
-        };
-
-        //arrange
-        IotHubSasTokenAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
-
-        //act
-        sasAuth.getSasToken();
+            sasAuth.getSasToken();
+            assertEquals(1, tokens.constructed().size());
+        }
     }
 
     @Test
-    public void getRenewedSasTokenForciblyRenews(@Mocked final System mockSystem) throws IOException, TransportException
+    public void getRenewedSasTokenProactivelyRenews()
     {
-        new MockUp<IotHubSasTokenAuthenticationProvider>()
+        IotHubSasTokenSoftwareAuthenticationProvider sasAuth = spy(new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken));
+        doReturn(true).when(sasAuth).shouldRefreshToken(anyBoolean());
+        long before = System.currentTimeMillis() / 1000;
+        try (MockedConstruction<IotHubSasToken> tokens = mockConstruction(IotHubSasToken.class,
+            (mock, context) -> {
+                assertEquals(Arrays.asList(expectedHostname, expectedDeviceId, expectedDeviceKey, null, expectedModuleId),
+                    context.arguments().subList(0, 5));
+                long expiry = (Long) context.arguments().get(5);
+                assertTrue(expiry >= before + 3601);
+                assertTrue(expiry <= System.currentTimeMillis() / 1000 + 3601);
+                when(mock.toString()).thenReturn(expectedSasToken);
+            }))
         {
-            @Mock public boolean shouldRefreshToken(boolean proactivelyRenew)
-            {
-                return false;
-            }
-        };
-
-        //assert
-        new Expectations()
-        {
-            {
-                System.currentTimeMillis();
-                result = 0;
-                times = 2;
-                new IotHubSasToken(expectedHostname, expectedDeviceId, expectedDeviceKey, null, expectedModuleId, anyLong);
-                result = mockSasToken;
-                times = 2;
-            }
-        };
-
-        //arrange
-        IotHubSasTokenAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
-
-        //act
-        sasAuth.getSasToken();
+            sasAuth.getSasToken();
+            assertEquals(1, tokens.constructed().size());
+        }
     }
 
-    //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_006: [If the saved sas token has not expired and there is a device key present, but this method is called to proactively renew and the token should renew, the saved sas token shall be renewed.]
     @Test
-    public void getRenewedSasTokenDoesntProactivelyRenewIfShouldntRefreshToken(@Mocked final System mockSystem) throws IOException, TransportException
+    public void getRenewedSasTokenForciblyRenews()
     {
-        new MockUp<IotHubSasTokenAuthenticationProvider>()
+        long before = System.currentTimeMillis() / 1000;
+        try (MockedConstruction<IotHubSasToken> tokens = mockConstruction(IotHubSasToken.class,
+            (mock, context) -> {
+                assertEquals(Arrays.asList(expectedHostname, expectedDeviceId, expectedDeviceKey, context.getCount() == 1 ? expectedSasToken : null, expectedModuleId),
+                    context.arguments().subList(0, 5));
+                long expiry = (Long) context.arguments().get(5);
+                assertTrue(expiry >= before + 3601);
+                assertTrue(expiry <= System.currentTimeMillis() / 1000 + 3601);
+                when(mock.toString()).thenReturn(expectedSasToken);
+            }))
         {
-            @Mock public boolean shouldRefreshToken(boolean proactivelyRenew)
-            {
-                return false;
-            }
-        };
-
-        //assert
-        new Expectations()
-        {
-            {
-                System.currentTimeMillis();
-                result = 0;
-                System.currentTimeMillis();
-                result = 0;
-            }
-        };
-
-        //arrange
-        IotHubSasTokenAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
-
-        //act
-        sasAuth.getSasToken();
+            IotHubSasTokenSoftwareAuthenticationProvider sasAuth = spy(new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken));
+            doReturn(false).when(sasAuth).shouldRefreshToken(anyBoolean());
+            sasAuth.getSasToken();
+            assertEquals(2, tokens.constructed().size());
+        }
     }
 
-    //Tests_SRS_IOTHUBSASTOKENSOFTWAREAUTHENTICATION_34_005: [This function shall return the saved sas token.]
     @Test
-    public void getSasTokenReturnsSavedValue() throws CertificateException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException, TransportException {
-        //arrange
-        new Expectations()
-        {
-            {
-                Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class}, anyString, anyString, anyString, anyString, anyString, anyLong);
-                result = mockSasToken;
-                mockSasToken.toString();
-                result = "some token";
-            }
-        };
-
-        IotHubSasTokenAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
-
-        //act
-        char[] actualSasToken = sasAuth.getSasToken();
-
-        //assert
-        assertEquals(mockSasToken.toString(), String.valueOf(actualSasToken));
+    public void getRenewedSasTokenDoesntProactivelyRenewIfShouldntRefreshToken()
+    {
+        IotHubSasTokenSoftwareAuthenticationProvider sasAuth = spy(new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken));
+        doReturn(false).when(sasAuth).shouldRefreshToken(anyBoolean());
+        long before = System.currentTimeMillis() / 1000;
+        long expiry = IotHubSasToken.getExpiryTimeFromToken(String.valueOf(sasAuth.getSasToken()));
+        assertTrue(expiry >= before + 3601);
+        assertTrue(expiry <= System.currentTimeMillis() / 1000 + 3601);
     }
 
-    //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_017: [If the saved sas token has expired and cannot be renewed, this function shall return true.]
     @Test
-    public void isRenewalNecessaryReturnsTrueWhenTokenHasExpiredAndNoDeviceKeyIsPresent() throws CertificateException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException
+    public void getSasTokenReturnsSavedValue()
     {
-        //arrange
-        new NonStrictExpectations()
+        try (MockedConstruction<IotHubSasToken> tokens = mockConstruction(IotHubSasToken.class,
+            (mock, context) -> when(mock.toString()).thenReturn("some token")))
         {
-            {
-                Deencapsulation.invoke(mockSasToken, "isExpired");
-                result = true;
-            }
-        };
+            IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
+            char[] actualSasToken = sasAuth.getSasToken();
+            assertEquals(tokens.constructed().get(1).toString(), String.valueOf(actualSasToken));
+        }
+    }
 
-        IotHubSasTokenAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, null, expectedSasToken);
-
-        //act
-        boolean needsToRenew = Deencapsulation.invoke(sasAuth, "isAuthenticationProviderRenewalNecessary");
-
-        //assert
+    @Test
+    public void isRenewalNecessaryReturnsTrueWhenTokenHasExpiredAndNoDeviceKeyIsPresent()
+    {
+        IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, null, "SharedAccessSignature sr=scope&sig=signature&se=1");
+        boolean needsToRenew = TestReflection.invoke(sasAuth, "isAuthenticationProviderRenewalNecessary");
         assertTrue(needsToRenew);
     }
 
-    //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_017: [If the saved sas token has expired and cannot be renewed, this function shall return true.]
     @Test
-    public void isRenewalNecessaryReturnsFalseDeviceKeyPresent() throws CertificateException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException
+    public void isRenewalNecessaryReturnsFalseDeviceKeyPresent()
     {
-        //arrange
-        new StrictExpectations()
+        try (MockedConstruction<IotHubSasToken> tokens = mockConstruction(IotHubSasToken.class,
+            (mock, context) -> {
+                assertEquals(Arrays.asList(expectedHostname, expectedDeviceId, expectedDeviceKey, expectedSasToken, expectedModuleId),
+                    context.arguments().subList(0, 5));
+                when(mock.isExpired()).thenReturn(true);
+            }))
         {
-            {
-                Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class}, anyString, anyString, anyString, anyString, anyString, anyLong);
-                result = mockSasToken;
-                Deencapsulation.invoke(mockSasToken, "isExpired");
-                result = true;
-            }
-        };
+            IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
+            boolean needsToRenew = TestReflection.invoke(sasAuth, "isAuthenticationProviderRenewalNecessary");
+            assertFalse(needsToRenew);
+            assertEquals(1, tokens.constructed().size());
+            verify(tokens.constructed().get(0)).isExpired();
+            verifyNoMoreInteractions(tokens.constructed().get(0));
+        }
+    }
 
-        IotHubSasTokenAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
-
-        //act
-        boolean needsToRenew = Deencapsulation.invoke(sasAuth, "isAuthenticationProviderRenewalNecessary");
-
-        //assert
+    @Test
+    public void isRenewalNecessaryReturnsFalseWhenTokenHasNotExpired()
+    {
+        IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
+        boolean needsToRenew = TestReflection.invoke(sasAuth, "isAuthenticationProviderRenewalNecessary");
         assertFalse(needsToRenew);
     }
 
-    //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_017: [If the saved sas token has expired and cannot be renewed, this function shall return true.]
-    @Test
-    public void isRenewalNecessaryReturnsFalseWhenTokenHasNotExpired() throws CertificateException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException
-    {
-        //arrange
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.invoke(mockSasToken, "isExpired");
-                result = false;
-            }
-        };
-
-        IotHubSasTokenAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
-
-        //act
-        boolean needsToRenew = Deencapsulation.invoke(sasAuth, "isAuthenticationProviderRenewalNecessary");
-
-        //assert
-        assertFalse(needsToRenew);
-    }
-
-    // Tests_SRS_IOTHUBSASTOKENSOFTWAREAUTHENTICATION_34_018: [This function shall return true if a deviceKey is present and if super.isAuthenticationProviderRenewalNecessary returns true.]
     @Test
     public void isRenewalNecessaryReturnsTrueIfDeviceKeyPresent()
     {
-        //arrange
-        IotHubSasTokenAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
-
-        //act
+        IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
         boolean result = sasAuth.isAuthenticationProviderRenewalNecessary();
-
-        //assert
         assertFalse(result);
     }
 
-    // Tests_SRS_IOTHUBSASTOKENSOFTWAREAUTHENTICATION_34_017: [This function shall return true if a deviceKey is present.]
     @Test
     public void canRefreshTokenReturnsTrueIfDeviceKeyPresent()
     {
-        //arrange
-        IotHubSasTokenAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
-
-        //act
+        IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedDeviceKey, expectedSasToken);
         boolean result = sasAuth.canRefreshToken();
-
-        //assert
         assertTrue(result);
     }
 
-    // Tests_SRS_IOTHUBSASTOKENSOFTWAREAUTHENTICATION_34_017: [This function shall return true if a deviceKey is present.]
     @Test
     public void canRefreshTokenReturnsFalseIfDeviceKeyAbsent()
     {
-        //arrange
-        IotHubSasTokenAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, null, expectedSasToken);
-
-        //act
+        IotHubSasTokenSoftwareAuthenticationProvider sasAuth = new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, null, expectedSasToken);
         boolean result = sasAuth.canRefreshToken();
-
-        //assert
         assertFalse(result);
     }
-
 }

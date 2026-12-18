@@ -6,10 +6,13 @@ package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.Verifications;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import com.microsoft.azure.sdk.iot.provisioning.service.Helpers;
 
 import java.util.HashMap;
@@ -101,7 +104,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_001: [The constructor shall create a new instance of the super class.] */
     @Test
-    public void constructorCreatesSuperSucceed()
+    public void constructorCreatesSuperSucceed() throws Exception
     {
         // arrange
         // act
@@ -114,7 +117,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_002: [If the Map is null or empty, the constructor shall create a new empty instance.] */
     @Test
-    public void constructorMapCreatesEmptySuperOnNullSucceed()
+    public void constructorMapCreatesEmptySuperOnNullSucceed() throws Exception
     {
         // arrange
         // act
@@ -127,7 +130,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_002: [If the Map is null or empty, the constructor shall create a new empty instance.] */
     @Test
-    public void constructorMapCreatesEmptySuperOnEmptySucceed()
+    public void constructorMapCreatesEmptySuperOnEmptySucceed() throws Exception
     {
         // arrange
         // act
@@ -140,7 +143,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_003: [The constructor shall create a new instance of the super class and add the provided Map by calling putAll.] */
     @Test
-    public void constructorWithMapSucceed()
+    public void constructorWithMapSucceed() throws Exception
     {
         // arrange
         final class MockedTwinCollection extends TwinCollection
@@ -169,7 +172,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_004: [The putAll shall throw IllegalArgumentException if the provided Map is null, empty or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void putAllThrowsOnNull()
+    public void putAllThrowsOnNull() throws Exception
     {
         // arrange
         TwinCollection twinCollection = new TwinCollection();
@@ -182,7 +185,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_004: [The putAll shall throw IllegalArgumentException if the provided Map is null, empty or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void putAllThrowsOnEmptyMap()
+    public void putAllThrowsOnEmptyMap() throws Exception
     {
         // arrange
         TwinCollection twinCollection = new TwinCollection();
@@ -195,7 +198,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_005: [The putAll shall copy all entries in the provided Map to the TwinCollection.] */
     @Test
-    public void putAllSucceedOn5InnerMaps()
+    public void putAllSucceedOn5InnerMaps() throws Exception
     {
         // arrange
         final Map<String, Object> rawMap = new HashMap<String, Object>()
@@ -238,7 +241,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_006: [The put shall return the previous value of the key.] */
     @Test
-    public void putReturnsPreviousValueSucceed()
+    public void putReturnsPreviousValueSucceed() throws Exception
     {
         // arrange
         final Map<String, Object> rawMap = new HashMap<String, Object>()
@@ -258,7 +261,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_006: [The put shall return the previous value of the key.] */
     @Test
-    public void putNoPreviousValueSucceed()
+    public void putNoPreviousValueSucceed() throws Exception
     {
         // arrange
         TwinCollection twinCollection = new TwinCollection();
@@ -272,7 +275,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_007: [The put shall add the new pair key value to the TwinCollection.] */
     @Test
-    public void putAddNewPairSucceed()
+    public void putAddNewPairSucceed() throws Exception
     {
         // arrange
         TwinCollection twinCollection = new TwinCollection();
@@ -286,7 +289,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_008: [If the value contains a Map, the put shall convert this map in inner TwinCollection.] */
     @Test
-    public void putSucceedOn5InnerMaps()
+    public void putSucceedOn5InnerMaps() throws Exception
     {
         // arrange
         final Map<String, Object> rawMap = new HashMap<String, Object>()
@@ -324,7 +327,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_010: [The put shall throw IllegalArgumentException if the provided key is null, empty, or invalid, or if the value is invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void putThrowsOnValueInvalidArray()
+    public void putThrowsOnValueInvalidArray() throws Exception
     {
         // arrange
         TwinCollection twinCollection = new TwinCollection();
@@ -337,7 +340,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_010: [The put shall throw IllegalArgumentException if the provided key is null, empty, or invalid, or if the value is invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void putThrowsOnValueInvalidType()
+    public void putThrowsOnValueInvalidType() throws Exception
     {
         // arrange
         final class UserType
@@ -356,11 +359,11 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_011: [The constructor shall convert the provided rawCollection in a valid TwinCollection.] */
     @Test
-    public void constructor2LevelsWithoutMetadataSucceed()
+    public void constructor2LevelsWithoutMetadataSucceed() throws Exception
     {
         // arrange
         // act
-        TwinCollection twinCollection = Deencapsulation.invoke(TwinCollection.class, "createFromRawCollection", PROPERTIES_SAMPLE);
+        TwinCollection twinCollection = TestReflection.invoke(TwinCollection.class, "createFromRawCollection", PROPERTIES_SAMPLE);
 
         // assert
         Helpers.assertMap(twinCollection, PROPERTIES_SAMPLE);
@@ -368,29 +371,29 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_012: [If the entity contains the key `$version`, the constructor shall set the version with the value of this entity.] */
     @Test
-    public void constructor2LevelsWithVersionSucceed()
+    public void constructor2LevelsWithVersionSucceed() throws Exception
     {
         // arrange
         Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().disableHtmlEscaping().create();
         TwinCollection rawMap = gson.fromJson(JSON_FULL_SAMPLE, TwinCollection.class);
 
         // act
-        TwinCollection twinCollection = Deencapsulation.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
+        TwinCollection twinCollection = TestReflection.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
 
         // assert
-        assertEquals(Deencapsulation.getField(twinCollection, "version") ,VERSION);
+        assertEquals(TestReflection.getField(twinCollection, "version") ,VERSION);
     }
 
     /* SRS_TWIN_COLLECTION_21_013: [The constructor shall throw IllegalArgumentException if the entity contains the key `$version` and its value is not a integer.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructor2LevelsWithInvalidVersionFailed()
+    public void constructor2LevelsWithInvalidVersionFailed() throws Exception
     {
         // arrange
         final Map<String, Object> property = new HashMap<>(PROPERTIES_SAMPLE);
         property.put("$version", "invalidString");
 
         // act
-        Deencapsulation.invoke(TwinCollection.class, "createFromRawCollection", property);
+        TestReflection.invoke(TwinCollection.class, "createFromRawCollection", property);
 
         // assert
     }
@@ -400,14 +403,14 @@ public class TwinCollectionTest
     /* SRS_TWIN_COLLECTION_21_022: [The getTwinMetadata shall return the metadata of the whole TwinCollection.] */
     /* SRS_TWIN_COLLECTION_21_023: [The getTwinMetadata shall return the metadata of the entry that correspond to the provided key.] */
     @Test
-    public void constructor2LevelsWithMetadataSucceed()
+    public void constructor2LevelsWithMetadataSucceed() throws Exception
     {
         // arrange
         Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().disableHtmlEscaping().create();
         TwinCollection rawMap = gson.fromJson(JSON_FULL_SAMPLE, TwinCollection.class);
 
         // act
-        TwinCollection twinCollection = Deencapsulation.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
+        TwinCollection twinCollection = TestReflection.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
 
         // act(getters) - assert
         assertEquals(VERSION, twinCollection.getVersion());
@@ -430,7 +433,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_014: [If the entity contains the key `$metadata`, the constructor shall create a TwinMetadata with the value of this entity.] */
     @Test
-    public void constructorTwinCollectionWithoutBaseMetadataSucceed()
+    public void constructorTwinCollectionWithoutBaseMetadataSucceed() throws Exception
     {
         // arrange
         final String inconsistentJson =
@@ -448,7 +451,7 @@ public class TwinCollectionTest
         TwinCollection rawMap = gson.fromJson(inconsistentJson, TwinCollection.class);
 
         // act
-        TwinCollection twinCollection = Deencapsulation.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
+        TwinCollection twinCollection = TestReflection.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
 
         // act(getters) - assert
         assertEquals(VERSION, twinCollection.getVersion());
@@ -461,7 +464,7 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_024: [The constructor shall throw IllegalArgumentException if the metadata is inconsistent with the TwinCollection.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorInconsistentMetadataFailed()
+    public void constructorInconsistentMetadataFailed() throws Exception
     {
         // arrange
         final String inconsistentJson =
@@ -508,14 +511,14 @@ public class TwinCollectionTest
         TwinCollection rawMap = gson.fromJson(inconsistentJson, TwinCollection.class);
 
         // act
-        Deencapsulation.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
+        TestReflection.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
 
         // assert
     }
 
     /* SRS_TWIN_COLLECTION_21_016: [The toJsonElement shall return a JsonElement with the information in this class in a JSON format.] */
     @Test
-    public void toJsonElementSerializeSucceed()
+    public void toJsonElementSerializeSucceed() throws Exception
     {
         // arrange
         final TwinCollection twinCollection = new TwinCollection()
@@ -547,12 +550,12 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_017: [The toJsonElement shall not include any metadata in the returned JsonElement.] */
     @Test
-    public void toJsonElementNotIncludeMetadataOrVersion()
+    public void toJsonElementNotIncludeMetadataOrVersion() throws Exception
     {
         // arrange
         Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().disableHtmlEscaping().create();
         TwinCollection rawMap = gson.fromJson(JSON_FULL_SAMPLE, TwinCollection.class);
-        TwinCollection twinCollection = Deencapsulation.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
+        TwinCollection twinCollection = TestReflection.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
 
         // act
         JsonElement jsonElement = twinCollection.toJsonElement();
@@ -563,15 +566,15 @@ public class TwinCollectionTest
 
     /* SRS_TWIN_COLLECTION_21_018: [The toJsonElementWithMetadata shall return a JsonElement with the information in this class in a JSON format.] */
     @Test
-    public void toJsonElementWithMetadataIncludeMetadataOrVersion()
+    public void toJsonElementWithMetadataIncludeMetadataOrVersion() throws Exception
     {
         // arrange
         Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().disableHtmlEscaping().create();
         TwinCollection rawMap = gson.fromJson(JSON_FULL_SAMPLE, TwinCollection.class);
-        TwinCollection twinCollection = Deencapsulation.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
+        TwinCollection twinCollection = TestReflection.invoke(TwinCollection.class, "createFromRawCollection", rawMap);
 
         // act
-        JsonElement jsonElement = Deencapsulation.invoke(twinCollection, "toJsonElementWithMetadata");
+        JsonElement jsonElement = TestReflection.invoke(twinCollection, "toJsonElementWithMetadata");
 
         // assert
         Helpers.assertJson(jsonElement.toString(), JSON_FULL_SAMPLE);
@@ -580,13 +583,13 @@ public class TwinCollectionTest
     /* SRS_TWIN_COLLECTION_21_019: [If version is not null, the toJsonElementWithMetadata shall include the $version in the returned jsonElement.] */
     /* SRS_TWIN_COLLECTION_21_020: [If twinMetadata is not null, the toJsonElementWithMetadata shall include the $metadata in the returned jsonElement.] */
     @Test
-    public void toJsonElementWithMetadataIgnoreEmptyMetadataAndVersion()
+    public void toJsonElementWithMetadataIgnoreEmptyMetadataAndVersion() throws Exception
     {
         // arrange
         TwinCollection twinCollection = new TwinCollection(PROPERTIES_SAMPLE);
 
         // act
-        JsonElement jsonElement = Deencapsulation.invoke(twinCollection, "toJsonElementWithMetadata");
+        JsonElement jsonElement = TestReflection.invoke(twinCollection, "toJsonElementWithMetadata");
 
         // assert
         Helpers.assertJson(jsonElement.toString(), JSON_SAMPLE);
@@ -594,9 +597,11 @@ public class TwinCollectionTest
 
     /* Tests_SRS_TWIN_COLLECTION_34_028: [The put shall not validate the map if the provided key is a metadata tag, or a version tag.] */
     @Test
-    public void putDoesNotThrowOn6InnerMapsIfHighestLevelIsMetaData(@Mocked final ParserUtility mockedParserUtility,
-                                                                    @Mocked final JsonElement mockedJsonElement)
+    public void putDoesNotThrowOn6InnerMapsIfHighestLevelIsMetaData() throws Exception
     {
+        final ParserUtility mockedParserUtility = mock(ParserUtility.class);
+        final JsonElement mockedJsonElement = mock(JsonElement.class);
+
         // arrange
         final Map<String, Object> rawMap = new HashMap<String, Object>()
         {
@@ -635,23 +640,26 @@ public class TwinCollectionTest
         final TwinCollection twinCollection = new TwinCollection();
 
         // act
-        twinCollection.put(Deencapsulation.getField(TwinCollection.class, "METADATA_TAG").toString(), rawMap);
+        twinCollection.put(TestReflection.getField(TwinCollection.class, "METADATA_TAG").toString(), rawMap);
 
         // assert
-        new Verifications()
+
+
+        try (MockedStatic<ParserUtility> staticParserUtility = mockStatic(ParserUtility.class))
         {
-            {
-                ParserUtility.validateMap(twinCollection);
-                times = 0;
-            }
-        };
-    }
+
+        staticParserUtility.verify(() -> ParserUtility.validateMap(twinCollection), times(0));
+
+        }
+}
 
     /* Tests_SRS_TWIN_COLLECTION_34_028: [The put shall not validate the map if the provided key is a metadata tag, or a version tag.] */
     @Test
-    public void putDoesNotThrowOn6InnerMapsIfHighestLevelIsVersion(@Mocked final ParserUtility mockedParserUtility,
-                                                                    @Mocked final JsonElement mockedJsonElement)
+    public void putDoesNotThrowOn6InnerMapsIfHighestLevelIsVersion() throws Exception
     {
+        final ParserUtility mockedParserUtility = mock(ParserUtility.class);
+        final JsonElement mockedJsonElement = mock(JsonElement.class);
+
         // arrange
         final Map<String, Object> rawMap = new HashMap<String, Object>()
         {
@@ -690,15 +698,16 @@ public class TwinCollectionTest
         final TwinCollection twinCollection = new TwinCollection();
 
         // act
-        twinCollection.put(Deencapsulation.getField(TwinCollection.class, "VERSION_TAG").toString(), rawMap);
+        twinCollection.put(TestReflection.getField(TwinCollection.class, "VERSION_TAG").toString(), rawMap);
 
         // assert
-        new Verifications()
+
+
+        try (MockedStatic<ParserUtility> staticParserUtility = mockStatic(ParserUtility.class))
         {
-            {
-                ParserUtility.validateMap(twinCollection);
-                times = 0;
-            }
-        };
-    }
+
+        staticParserUtility.verify(() -> ParserUtility.validateMap(twinCollection), times(0));
+
+        }
+}
 }

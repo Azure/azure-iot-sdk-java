@@ -4,8 +4,13 @@
 package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 
 import com.google.gson.JsonElement;
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import com.microsoft.azure.sdk.iot.provisioning.service.Helpers;
 
 import static org.junit.Assert.assertEquals;
@@ -74,7 +79,7 @@ public class TwinStateTest
 
     /* SRS_TWIN_STATE_21_001: [The constructor shall store the provided tags and desiredProperty.] */
     @Test
-    public void constructorStoreTagsAndProperties()
+    public void constructorStoreTagsAndProperties() throws Exception
     {
         // arrange
 
@@ -82,15 +87,15 @@ public class TwinStateTest
         TwinState twinState = new TwinState(TAGS, PROPERTIES);
 
         // assert
-        assertEquals(TAGS, Deencapsulation.getField(twinState, "tags"));
-        TwinProperties propertiesResult = Deencapsulation.getField(twinState, "properties");
+        assertEquals(TAGS, TestReflection.getField(twinState, "tags"));
+        TwinProperties propertiesResult = TestReflection.getField(twinState, "properties");
         assertNotNull(propertiesResult);
         assertEquals(PROPERTIES, propertiesResult.getDesired());
     }
 
     /* SRS_TWIN_STATE_21_001: [The constructor shall store the provided tags and desiredProperty.] */
     @Test
-    public void constructorSucceedOnNullTags()
+    public void constructorSucceedOnNullTags() throws Exception
     {
         // arrange
 
@@ -98,12 +103,12 @@ public class TwinStateTest
         TwinState twinState = new TwinState(null, PROPERTIES);
 
         // assert
-        assertNull(Deencapsulation.getField(twinState, "tags"));
+        assertNull(TestReflection.getField(twinState, "tags"));
     }
 
     /* SRS_TWIN_STATE_21_001: [The constructor shall store the provided tags and desiredProperty.] */
     @Test
-    public void constructorSucceedOnNullDesiredProperty()
+    public void constructorSucceedOnNullDesiredProperty() throws Exception
     {
         // arrange
 
@@ -111,18 +116,18 @@ public class TwinStateTest
         TwinState twinState = new TwinState(TAGS, null);
 
         // assert
-        assertNull(Deencapsulation.getField(twinState, "properties"));
+        assertNull(TestReflection.getField(twinState, "properties"));
     }
 
     /* SRS_TWIN_STATE_21_002: [The toJsonElement shall return a JsonElement with the information in this class in a JSON format.] */
     @Test
-    public void toJsonElementReturnsTagsAndProperties()
+    public void toJsonElementReturnsTagsAndProperties() throws Exception
     {
         // arrange
         TwinState twinState = new TwinState(TAGS, PROPERTIES);
 
         // act
-        JsonElement jsonElement = Deencapsulation.invoke(twinState, "toJsonElement");
+        JsonElement jsonElement = TestReflection.invoke(twinState, "toJsonElement");
 
         // assert
         Helpers.assertJson(jsonElement.toString(), JSON);
@@ -130,13 +135,13 @@ public class TwinStateTest
 
     /* SRS_TWIN_STATE_21_003: [If the tags is null, the toJsonElement shall not include the `tags` in the final JSON.] */
     @Test
-    public void toJsonElementReturnsProperties()
+    public void toJsonElementReturnsProperties() throws Exception
     {
         // arrange
         TwinState twinState = new TwinState(null, PROPERTIES);
 
         // act
-        JsonElement jsonElement = Deencapsulation.invoke(twinState, "toJsonElement");
+        JsonElement jsonElement = TestReflection.invoke(twinState, "toJsonElement");
 
         // assert
         Helpers.assertJson(jsonElement.toString(), JSON_ONLY_PROPERTIES);
@@ -144,13 +149,13 @@ public class TwinStateTest
 
     /* SRS_TWIN_STATE_21_004: [If the properties is null, the toJsonElement shall not include the `properties` in the final JSON.] */
     @Test
-    public void toJsonElementReturnsTags()
+    public void toJsonElementReturnsTags() throws Exception
     {
         // arrange
         TwinState twinState = new TwinState(TAGS, null);
 
         // act
-        JsonElement jsonElement = Deencapsulation.invoke(twinState, "toJsonElement");
+        JsonElement jsonElement = TestReflection.invoke(twinState, "toJsonElement");
 
         // assert
         Helpers.assertJson(jsonElement.toString(), JSON_ONLY_TAGS);
@@ -159,13 +164,13 @@ public class TwinStateTest
     /* SRS_TWIN_STATE_21_003: [If the tags is null, the toJsonElement shall not include the `tags` in the final JSON.] */
     /* SRS_TWIN_STATE_21_004: [If the properties is null, the toJsonElement shall not include the `properties` in the final JSON.] */
     @Test
-    public void toJsonElementReturnsEmptyJson()
+    public void toJsonElementReturnsEmptyJson() throws Exception
     {
         // arrange
         TwinState twinState = new TwinState(null, null);
 
         // act
-        JsonElement jsonElement = Deencapsulation.invoke(twinState, "toJsonElement");
+        JsonElement jsonElement = TestReflection.invoke(twinState, "toJsonElement");
 
         // assert
         Helpers.assertJson(jsonElement.toString(), "{}");
@@ -174,7 +179,7 @@ public class TwinStateTest
     /* SRS_TWIN_STATE_21_005: [The getTags shall return a TwinCollection with the stored tags.] */
     /* SRS_TWIN_STATE_21_006: [The getDesiredProperty shall return a TwinCollection with the stored desired property.] */
     @Test
-    public void gettersSucceed()
+    public void gettersSucceed() throws Exception
     {
         // arrange
         TwinState twinState = new TwinState(TAGS, PROPERTIES);
@@ -186,7 +191,7 @@ public class TwinStateTest
 
     /* SRS_TWIN_STATE_21_007: [The toString shall return a String with the information in this class in a pretty print JSON.] */
     @Test
-    public void toStringSucceed()
+    public void toStringSucceed() throws Exception
     {
         // arrange
         TwinState twinState = new TwinState(TAGS, PROPERTIES);
@@ -200,7 +205,7 @@ public class TwinStateTest
 
     /* SRS_TWIN_STATE_21_008: [If the tags is null, the JSON shall not include the `tags`.] */
     @Test
-    public void toStringSucceedOnTagsNull()
+    public void toStringSucceedOnTagsNull() throws Exception
     {
         // arrange
         TwinState twinState = new TwinState(null, PROPERTIES);
@@ -214,7 +219,7 @@ public class TwinStateTest
 
     /* SRS_TWIN_STATE_21_009: [If the property is null, the JSON shall not include the `properties`.] */
     @Test
-    public void toStringSucceedOnDesiredPropertyNull()
+    public void toStringSucceedOnDesiredPropertyNull() throws Exception
     {
         // arrange
         TwinState twinState = new TwinState(TAGS, null);
@@ -228,10 +233,10 @@ public class TwinStateTest
 
     /* SRS_TWIN_STATE_21_010: [The TwinState shall provide an empty constructor to make GSON happy.] */
     @Test
-    public void constructorSucceed()
+    public void constructorSucceed() throws Exception
     {
         // act
-        TwinState twinState = Deencapsulation.newInstance(TwinState.class);
+        TwinState twinState = TestReflection.newInstance(TwinState.class);
 
         // assert
         assertNotNull(twinState);

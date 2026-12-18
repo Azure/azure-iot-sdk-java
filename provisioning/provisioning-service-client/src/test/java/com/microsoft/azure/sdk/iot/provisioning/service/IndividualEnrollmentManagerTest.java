@@ -8,8 +8,13 @@ import com.microsoft.azure.sdk.iot.provisioning.service.transport.https.HttpResp
 import com.microsoft.azure.sdk.iot.provisioning.service.configs.*;
 import com.microsoft.azure.sdk.iot.provisioning.service.contract.ContractApiHttp;
 import com.microsoft.azure.sdk.iot.provisioning.service.exceptions.*;
-import mockit.*;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
@@ -25,15 +30,13 @@ import static org.junit.Assert.*;
  */
 public class IndividualEnrollmentManagerTest
 {
-    @Mocked
-    private ContractApiHttp mockedContractApiHttp;
+    private ContractApiHttp mockedContractApiHttp = mock(ContractApiHttp.class);
     
-    @Mocked
-    private HttpResponse mockedHttpResponse;
+    private HttpResponse mockedHttpResponse = mock(HttpResponse.class);
 
     IndividualEnrollmentManager createIndividualEnrollmentManager()
     {
-        return Deencapsulation.invoke(
+        return TestReflection.invoke(
                 IndividualEnrollmentManager.class, "createFromContractApiHttp",
                 new Class[]{ContractApiHttp.class}, mockedContractApiHttp);
 
@@ -41,22 +44,22 @@ public class IndividualEnrollmentManagerTest
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_001: [The constructor shall throw IllegalArgumentException if the provided ContractApiHttp is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnNull()
+    public void constructorThrowsOnNull() throws Exception
     {
         // arrange
         // act
-        Deencapsulation.newInstance(IndividualEnrollmentManager.class, new Class[]{ContractApiHttp.class}, (ContractApiHttp)null);
+        TestReflection.newInstance(IndividualEnrollmentManager.class, new Class[]{ContractApiHttp.class}, (ContractApiHttp)null);
 
         // assert
     }
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_004: [The factory shall create a new instance of this.] */
     @Test
-    public void factoryCreatesNewInstanceSucceed()
+    public void factoryCreatesNewInstanceSucceed() throws Exception
     {
         // arrange
         // act
-        IndividualEnrollmentManager individualEnrollmentManager = Deencapsulation.invoke(
+        IndividualEnrollmentManager individualEnrollmentManager = TestReflection.invoke(
                 IndividualEnrollmentManager.class, "createFromContractApiHttp",
                 new Class[]{ContractApiHttp.class}, mockedContractApiHttp);
 
@@ -66,13 +69,13 @@ public class IndividualEnrollmentManagerTest
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_005: [The createOrUpdate shall throw IllegalArgumentException if the provided enrollment is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void createOrUpdateThrowsOnNullEnrollment() throws ProvisioningServiceClientException
+    public void createOrUpdateThrowsOnNullEnrollment() throws Exception
     {
         // arrange
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, (IndividualEnrollment)null);
+        TestReflection.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, (IndividualEnrollment)null);
 
         // assert
     }
@@ -83,55 +86,60 @@ public class IndividualEnrollmentManagerTest
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_011: [The createOrUpdate shall return an IndividualEnrollment object created from the body of the response for the Http request .] */
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_045: [If the individualEnrollment contains eTag, the createOrUpdate shall send a Http request with `If-Match` the eTag in the header.] */
     @Test
-    public void createOrUpdateRequestSucceed(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment,
-            @Mocked final IndividualEnrollment mockedIndividualEnrollmentResponse)
-            throws ProvisioningServiceClientException
+    public void createOrUpdateRequestSucceed() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+        final IndividualEnrollment mockedIndividualEnrollmentResponse = mock(IndividualEnrollment.class);
+
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
         final String enrollmentPayload = "validJson";
         final String resultPayload = "validJson";
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedIndividualEnrollmentContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<IndividualEnrollment> constructedIndividualEnrollment = mockConstruction(IndividualEnrollment.class, withSettings().defaultAnswer(delegatesTo(mockedIndividualEnrollmentResponse)), (created, context) -> constructedIndividualEnrollmentContexts.add(context)))
         {
-            {
-                mockedIndividualEnrollment.getRegistrationId();
-                result = registrationId;
-                times = 1;
-                mockedIndividualEnrollment.toJson();
-                result = enrollmentPayload;
-                times = 1;
-                mockedIndividualEnrollment.getEtag();
-                result = null;
-                times = 1;
-                mockedContractApiHttp.request(HttpMethod.PUT, enrollmentPath, (Map)any, enrollmentPayload);
-                result = mockedHttpResponse;
-                times = 1;
-                mockedHttpResponse.getBody();
-                result = resultPayload.getBytes(StandardCharsets.UTF_8);
-                times = 1;
-                Deencapsulation.newInstance(IndividualEnrollment.class, resultPayload);
-                result = mockedIndividualEnrollmentResponse;
-                times = 1;
-            }
-        };
+
+        when(mockedIndividualEnrollment.getRegistrationId()).thenReturn(registrationId);
+        when(mockedIndividualEnrollment.toJson()).thenReturn(enrollmentPayload);
+        when(mockedIndividualEnrollment.getEtag()).thenReturn(null);
+        when(mockedContractApiHttp.request(eq(HttpMethod.PUT), eq(enrollmentPath), any(Map.class), eq(enrollmentPayload))).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getBody()).thenReturn(resultPayload.getBytes(StandardCharsets.UTF_8));
+
+        try
+        {
+
 
         // act
-        IndividualEnrollment response = Deencapsulation.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
+        IndividualEnrollment response = TestReflection.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
 
         // assert
         assertNotNull(response);
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedIndividualEnrollment, mockedContractApiHttp, mockedHttpResponse);
+            order1.verify(mockedIndividualEnrollment, times(1)).getRegistrationId();
+            order1.verify(mockedIndividualEnrollment, times(1)).toJson();
+            order1.verify(mockedIndividualEnrollment, times(1)).getEtag();
+            order1.verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.PUT), eq(enrollmentPath), any(Map.class), eq(enrollmentPayload));
+            order1.verify(mockedHttpResponse, times(1)).getBody();
+            assertEquals(1L, constructedIndividualEnrollmentContexts.stream().filter(context -> context.arguments().size() == 1 && java.util.Objects.deepEquals(context.arguments().get(0), resultPayload)).count());
+        }
+
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_045: [If the individualEnrollment contains eTag, the createOrUpdate shall send a Http request with `If-Match` the eTag in the header.] */
     @Test
-    public void createOrUpdateRequestWithEtagSucceed(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment,
-            @Mocked final IndividualEnrollment mockedIndividualEnrollmentResponse)
-            throws ProvisioningServiceClientException
+    public void createOrUpdateRequestWithEtagSucceed() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+        final IndividualEnrollment mockedIndividualEnrollmentResponse = mock(IndividualEnrollment.class);
+
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
@@ -145,174 +153,187 @@ public class IndividualEnrollmentManagerTest
             }
         };
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedIndividualEnrollmentContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<IndividualEnrollment> constructedIndividualEnrollment = mockConstruction(IndividualEnrollment.class, withSettings().defaultAnswer(delegatesTo(mockedIndividualEnrollmentResponse)), (created, context) -> constructedIndividualEnrollmentContexts.add(context)))
         {
-            {
-                mockedIndividualEnrollment.getRegistrationId();
-                result = registrationId;
-                mockedIndividualEnrollment.toJson();
-                result = enrollmentPayload;
-                mockedIndividualEnrollment.getEtag();
-                result = eTag;
-                times = 2;
-                mockedContractApiHttp.request(HttpMethod.PUT, enrollmentPath, headerParameters, enrollmentPayload);
-                result = mockedHttpResponse;
-                times = 1;
-                mockedHttpResponse.getBody();
-                result = resultPayload.getBytes(StandardCharsets.UTF_8);
-                Deencapsulation.newInstance(IndividualEnrollment.class, resultPayload);
-                result = mockedIndividualEnrollmentResponse;
-            }
-        };
+
+        when(mockedIndividualEnrollment.getRegistrationId()).thenReturn(registrationId);
+        when(mockedIndividualEnrollment.toJson()).thenReturn(enrollmentPayload);
+        when(mockedIndividualEnrollment.getEtag()).thenReturn(eTag);
+        when(mockedContractApiHttp.request(HttpMethod.PUT, enrollmentPath, headerParameters, enrollmentPayload)).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getBody()).thenReturn(resultPayload.getBytes(StandardCharsets.UTF_8));
+
+        try
+        {
+
 
         // act
-        IndividualEnrollment response = Deencapsulation.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
+        IndividualEnrollment response = TestReflection.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
 
         // assert
         assertNotNull(response);
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedIndividualEnrollment, mockedContractApiHttp, mockedHttpResponse);
+            order1.verify(mockedIndividualEnrollment, times(1)).getRegistrationId();
+            order1.verify(mockedIndividualEnrollment, times(1)).toJson();
+            order1.verify(mockedIndividualEnrollment, times(2)).getEtag();
+            order1.verify(mockedContractApiHttp, times(1)).request(HttpMethod.PUT, enrollmentPath, headerParameters, enrollmentPayload);
+            order1.verify(mockedHttpResponse, times(1)).getBody();
+            assertEquals(1L, constructedIndividualEnrollmentContexts.stream().filter(context -> context.arguments().size() == 1 && java.util.Objects.deepEquals(context.arguments().get(0), resultPayload)).count());
+        }
+
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_042: [The createOrUpdate shall throw ProvisioningServiceClientServiceException if the heepResponse contains a null body.] */
     @Test (expected = ProvisioningServiceClientServiceException.class)
-    public void createOrUpdateRequestThrowsOnNullBody(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment)
-            throws ProvisioningServiceClientException
+    public void createOrUpdateRequestThrowsOnNullBody() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
         final String enrollmentPayload = "validJson";
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        when(mockedIndividualEnrollment.getRegistrationId()).thenReturn(registrationId);
+        when(mockedIndividualEnrollment.toJson()).thenReturn(enrollmentPayload);
+        when(mockedIndividualEnrollment.getEtag()).thenReturn(null);
+        when(mockedContractApiHttp.request(eq(HttpMethod.PUT), eq(enrollmentPath), any(Map.class), eq(enrollmentPayload))).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getBody()).thenReturn(null);
+
+        try
         {
-            {
-                mockedIndividualEnrollment.getRegistrationId();
-                result = registrationId;
-                times = 1;
-                mockedIndividualEnrollment.toJson();
-                result = enrollmentPayload;
-                times = 1;
-                mockedIndividualEnrollment.getEtag();
-                result = null;
-                times = 1;
-                mockedContractApiHttp.request(HttpMethod.PUT, enrollmentPath, (Map)any, enrollmentPayload);
-                result = mockedHttpResponse;
-                times = 1;
-                mockedHttpResponse.getBody();
-                result = null;
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
+        TestReflection.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedIndividualEnrollment, mockedContractApiHttp, mockedHttpResponse);
+            order1.verify(mockedIndividualEnrollment, times(1)).getRegistrationId();
+            order1.verify(mockedIndividualEnrollment, times(1)).toJson();
+            order1.verify(mockedIndividualEnrollment, times(1)).getEtag();
+            order1.verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.PUT), eq(enrollmentPath), any(Map.class), eq(enrollmentPayload));
+            order1.verify(mockedHttpResponse, times(1)).getBody();
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_009: [The createOrUpdate shall throw ProvisioningServiceClientTransportException if the request failed. Threw by the callee.] */
     @Test (expected = ProvisioningServiceClientTransportException.class)
-    public void createOrUpdateRequestTransportFailed(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment)
-            throws ProvisioningServiceClientException
+    public void createOrUpdateRequestTransportFailed() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
         final String enrollmentPayload = "validJson";
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new NonStrictExpectations()
+
+        when(mockedIndividualEnrollment.getRegistrationId()).thenReturn(registrationId);
+        when(mockedIndividualEnrollment.toJson()).thenReturn(enrollmentPayload);
+        when(mockedIndividualEnrollment.getEtag()).thenReturn(null);
+        doThrow(new ProvisioningServiceClientTransportException()).when(mockedContractApiHttp).request(eq(HttpMethod.PUT), eq(enrollmentPath), any(Map.class), eq(enrollmentPayload));
+
+        try
         {
-            {
-                mockedIndividualEnrollment.getRegistrationId();
-                result = registrationId;
-                mockedIndividualEnrollment.toJson();
-                result = enrollmentPayload;
-                mockedIndividualEnrollment.getEtag();
-                result = null;
-                mockedContractApiHttp.request(HttpMethod.PUT, enrollmentPath, (Map)any, enrollmentPayload);
-                result = new ProvisioningServiceClientTransportException();
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
+        TestReflection.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.PUT), eq(enrollmentPath), any(Map.class), eq(enrollmentPayload));
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_010: [The createOrUpdate shall throw ProvisioningServiceClientException if the Device Provisioning Service could not successfully execute the request. Threw by the callee.] */
     @Test (expected = ProvisioningServiceClientInternalServerErrorException.class)
-    public void createOrUpdateServiceReportedFail(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment)
-            throws ProvisioningServiceClientException
+    public void createOrUpdateServiceReportedFail() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
         final String enrollmentPayload = "validJson";
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new NonStrictExpectations()
+
+        when(mockedIndividualEnrollment.getRegistrationId()).thenReturn(registrationId);
+        when(mockedIndividualEnrollment.toJson()).thenReturn(enrollmentPayload);
+        when(mockedIndividualEnrollment.getEtag()).thenReturn(null);
+        doThrow(new ProvisioningServiceClientInternalServerErrorException()).when(mockedContractApiHttp).request(eq(HttpMethod.PUT), eq(enrollmentPath), any(Map.class), eq(enrollmentPayload));
+
+        try
         {
-            {
-                mockedIndividualEnrollment.getRegistrationId();
-                result = registrationId;
-                mockedIndividualEnrollment.toJson();
-                result = enrollmentPayload;
-                mockedIndividualEnrollment.getEtag();
-                result = null;
-                mockedContractApiHttp.request(HttpMethod.PUT, enrollmentPath, (Map)any, enrollmentPayload);
-                result = new ProvisioningServiceClientInternalServerErrorException();
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
+        TestReflection.invoke(individualEnrollmentManager, "createOrUpdate", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.PUT), eq(enrollmentPath), any(Map.class), eq(enrollmentPayload));
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_012: [The bulkOperation shall throw IllegalArgumentException if the provided bulkOperationMode is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void bulkOperationThrowsOnNullbulkOperationMode(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment) throws ProvisioningServiceClientException
+    public void bulkOperationThrowsOnNullbulkOperationMode() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+
         // arrange
         final Collection<IndividualEnrollment> individualEnrollments = new LinkedList<>();
         individualEnrollments.add(mockedIndividualEnrollment);
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "bulkOperation", new Class[] {BulkOperationMode.class, Collection.class}, (BulkOperationMode)null, individualEnrollments);
+        TestReflection.invoke(individualEnrollmentManager, "bulkOperation", new Class[] {BulkOperationMode.class, Collection.class}, (BulkOperationMode)null, individualEnrollments);
 
         // assert
     }
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_013: [The bulkOperation shall throw IllegalArgumentException if the provided enrollments is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void bulkOperationThrowsOnNullEnrollments() throws ProvisioningServiceClientException
+    public void bulkOperationThrowsOnNullEnrollments() throws Exception
     {
         // arrange
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "bulkOperation", new Class[] {BulkOperationMode.class, Collection.class}, BulkOperationMode.CREATE, null);
+        TestReflection.invoke(individualEnrollmentManager, "bulkOperation", new Class[] {BulkOperationMode.class, Collection.class}, BulkOperationMode.CREATE, null);
 
         // assert
     }
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_013: [The bulkOperation shall throw IllegalArgumentException if the provided enrollments is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void bulkOperationThrowsOnEmptyEnrollments() throws ProvisioningServiceClientException
+    public void bulkOperationThrowsOnEmptyEnrollments() throws Exception
     {
         // arrange
         final Collection<IndividualEnrollment> individualEnrollments = new LinkedList<>();
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "bulkOperation", new Class[] {BulkOperationMode.class, Collection.class}, BulkOperationMode.CREATE, individualEnrollments);
+        TestReflection.invoke(individualEnrollmentManager, "bulkOperation", new Class[] {BulkOperationMode.class, Collection.class}, BulkOperationMode.CREATE, individualEnrollments);
 
         // assert
     }
@@ -322,11 +343,12 @@ public class IndividualEnrollmentManagerTest
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_016: [The bulkOperation shall send a Http request with a Http verb `POST`.] */
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_019: [The bulkOperation shall return a BulkEnrollmentOperationResult object created from the body of the response for the Http request .] */
     @Test
-    public void bulkOperationRequestSucceed(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment,
-            @Mocked final BulkEnrollmentOperation mockedBulkOperation,
-            @Mocked final BulkEnrollmentOperationResult mockedBulkEnrollmentOperationResult) throws ProvisioningServiceClientException
+    public void bulkOperationRequestSucceed() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+        final BulkEnrollmentOperation mockedBulkOperation = mock(BulkEnrollmentOperation.class);
+        final BulkEnrollmentOperationResult mockedBulkEnrollmentOperationResult = mock(BulkEnrollmentOperationResult.class);
+
         // arrange
         final String bulkEnrollmentPath = "enrollments";
         final String bulkEnrollmentPayload = "validJson";
@@ -334,152 +356,194 @@ public class IndividualEnrollmentManagerTest
         final Collection<IndividualEnrollment> individualEnrollments = new LinkedList<>();
         individualEnrollments.add(mockedIndividualEnrollment);
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedBulkEnrollmentOperationResultContexts = new java.util.ArrayList<>();
+        try (MockedStatic<BulkEnrollmentOperation> staticBulkEnrollmentOperation = mockStatic(BulkEnrollmentOperation.class);
+             MockedConstruction<BulkEnrollmentOperationResult> constructedBulkEnrollmentOperationResult = mockConstruction(BulkEnrollmentOperationResult.class, withSettings().defaultAnswer(delegatesTo(mockedBulkEnrollmentOperationResult)), (created, context) -> constructedBulkEnrollmentOperationResultContexts.add(context)))
         {
-            {
-                BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments);
-                result = bulkEnrollmentPayload;
-                times = 1;
-                mockedContractApiHttp.request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload);
-                result = mockedHttpResponse;
-                times = 1;
-                mockedHttpResponse.getBody();
-                result = resultPayload.getBytes(StandardCharsets.UTF_8);
-                times = 1;
-                Deencapsulation.newInstance(BulkEnrollmentOperationResult.class, resultPayload);
-                result = mockedBulkEnrollmentOperationResult;
-                times = 1;
-            }
-        };
+
+        staticBulkEnrollmentOperation.when(() -> BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments)).thenReturn(bulkEnrollmentPayload);
+        when(mockedContractApiHttp.request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload)).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getBody()).thenReturn(resultPayload.getBytes(StandardCharsets.UTF_8));
+
+        try
+        {
+
 
         // act
-        BulkEnrollmentOperationResult bulkEnrollmentOperationResult = Deencapsulation.invoke(
+        BulkEnrollmentOperationResult bulkEnrollmentOperationResult = TestReflection.invoke(
                 individualEnrollmentManager, "bulkOperation", 
                 new Class[] {BulkOperationMode.class, Collection.class}, BulkOperationMode.CREATE, individualEnrollments);
 
         // assert
         assertNotNull(bulkEnrollmentOperationResult);
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp, mockedHttpResponse);
+            staticBulkEnrollmentOperation.verify(() -> BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments), times(1));
+            order1.verify(mockedContractApiHttp, times(1)).request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload);
+            order1.verify(mockedHttpResponse, times(1)).getBody();
+            assertEquals(1L, constructedBulkEnrollmentOperationResultContexts.stream().filter(context -> context.arguments().size() == 1 && java.util.Objects.deepEquals(context.arguments().get(0), resultPayload)).count());
+        }
+
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_043: [The bulkOperation shall throw ProvisioningServiceClientServiceException if the heepResponse contains a null body.] */
     @Test (expected = ProvisioningServiceClientServiceException.class)
-    public void bulkOperationRequestThrowsOnNullBody(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment,
-            @Mocked final BulkEnrollmentOperation mockedBulkOperation) throws ProvisioningServiceClientException
+    public void bulkOperationRequestThrowsOnNullBody() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+        final BulkEnrollmentOperation mockedBulkOperation = mock(BulkEnrollmentOperation.class);
+
         // arrange
         final String bulkEnrollmentPath = "enrollments";
         final String bulkEnrollmentPayload = "validJson";
         final Collection<IndividualEnrollment> individualEnrollments = new LinkedList<>();
         individualEnrollments.add(mockedIndividualEnrollment);
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+
+        try (MockedStatic<BulkEnrollmentOperation> staticBulkEnrollmentOperation = mockStatic(BulkEnrollmentOperation.class))
         {
-            {
-                BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments);
-                result = bulkEnrollmentPayload;
-                times = 1;
-                mockedContractApiHttp.request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload);
-                result = mockedHttpResponse;
-                times = 1;
-                mockedHttpResponse.getBody();
-                result = null;
-                times = 1;
-            }
-        };
+
+        staticBulkEnrollmentOperation.when(() -> BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments)).thenReturn(bulkEnrollmentPayload);
+        when(mockedContractApiHttp.request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload)).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getBody()).thenReturn(null);
+
+        try
+        {
+
 
         // act
-        Deencapsulation.invoke(
+        TestReflection.invoke(
                 individualEnrollmentManager, "bulkOperation",
                 new Class[] {BulkOperationMode.class, Collection.class}, BulkOperationMode.CREATE, individualEnrollments);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp, mockedHttpResponse);
+            staticBulkEnrollmentOperation.verify(() -> BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments), times(1));
+            order1.verify(mockedContractApiHttp, times(1)).request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload);
+            order1.verify(mockedHttpResponse, times(1)).getBody();
+        }
+
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_017: [The bulkOperation shall throw ProvisioningServiceClientTransportException if the request failed. Threw by the callee.] */
     @Test (expected = ProvisioningServiceClientTransportException.class)
-    public void bulkOperationRequestTransportFailed(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment,
-            @Mocked final BulkEnrollmentOperation mockedBulkOperation) throws ProvisioningServiceClientException
+    public void bulkOperationRequestTransportFailed() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+        final BulkEnrollmentOperation mockedBulkOperation = mock(BulkEnrollmentOperation.class);
+
         // arrange
         final String bulkEnrollmentPath = "enrollments";
         final String bulkEnrollmentPayload = "validJson";
         final Collection<IndividualEnrollment> individualEnrollments = new LinkedList<>();
         individualEnrollments.add(mockedIndividualEnrollment);
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+
+        try (MockedStatic<BulkEnrollmentOperation> staticBulkEnrollmentOperation = mockStatic(BulkEnrollmentOperation.class))
         {
-            {
-                BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments);
-                result = bulkEnrollmentPayload;
-                mockedContractApiHttp.request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload);
-                result = new ProvisioningServiceClientTransportException();
-                times = 1;
-            }
-        };
+
+        staticBulkEnrollmentOperation.when(() -> BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments)).thenReturn(bulkEnrollmentPayload);
+        doThrow(new ProvisioningServiceClientTransportException()).when(mockedContractApiHttp).request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload);
+
+        try
+        {
+
 
         // act
-        Deencapsulation.invoke(
+        TestReflection.invoke(
                 individualEnrollmentManager, "bulkOperation",
                 new Class[] {BulkOperationMode.class, Collection.class}, BulkOperationMode.CREATE, individualEnrollments);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp);
+            staticBulkEnrollmentOperation.verify(() -> BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments), times(1));
+            order1.verify(mockedContractApiHttp, times(1)).request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload);
+        }
+
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_018: [The bulkOperation shall throw ProvisioningServiceClientException if the Device Provisioning Service could not successfully execute the request. Threw by the callee.] */
     @Test (expected = ProvisioningServiceClientException.class)
-    public void bulkOperationServiceReportedFail(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment,
-            @Mocked final BulkEnrollmentOperation mockedBulkOperation) throws ProvisioningServiceClientException
+    public void bulkOperationServiceReportedFail() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+        final BulkEnrollmentOperation mockedBulkOperation = mock(BulkEnrollmentOperation.class);
+
         // arrange
         final String bulkEnrollmentPath = "enrollments";
         final String bulkEnrollmentPayload = "validJson";
         final Collection<IndividualEnrollment> individualEnrollments = new LinkedList<>();
         individualEnrollments.add(mockedIndividualEnrollment);
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+
+        try (MockedStatic<BulkEnrollmentOperation> staticBulkEnrollmentOperation = mockStatic(BulkEnrollmentOperation.class))
         {
-            {
-                BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments);
-                result = bulkEnrollmentPayload;
-                mockedContractApiHttp.request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload);
-                result = new ProvisioningServiceClientBadFormatException();
-                times = 1;
-            }
-        };
+
+        staticBulkEnrollmentOperation.when(() -> BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments)).thenReturn(bulkEnrollmentPayload);
+        doThrow(new ProvisioningServiceClientBadFormatException()).when(mockedContractApiHttp).request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload);
+
+        try
+        {
+
 
         // act
-        Deencapsulation.invoke(
+        TestReflection.invoke(
                 individualEnrollmentManager, "bulkOperation",
                 new Class[] {BulkOperationMode.class, Collection.class}, BulkOperationMode.CREATE, individualEnrollments);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp);
+            staticBulkEnrollmentOperation.verify(() -> BulkEnrollmentOperation.toJson(BulkOperationMode.CREATE, individualEnrollments), times(1));
+            order1.verify(mockedContractApiHttp, times(1)).request(HttpMethod.POST, bulkEnrollmentPath, null, bulkEnrollmentPayload);
+        }
+
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_020: [The get shall throw IllegalArgumentException if the provided registrationId is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void getThrowsOnNullRegistrationId() throws ProvisioningServiceClientException
+    public void getThrowsOnNullRegistrationId() throws Exception
     {
         // arrange
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, (String)null);
+        TestReflection.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, (String)null);
 
         // assert
     }
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_020: [The get shall throw IllegalArgumentException if the provided registrationId is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void getThrowsOnEmptyRegistrationId() throws ProvisioningServiceClientException
+    public void getThrowsOnEmptyRegistrationId() throws Exception
     {
         // arrange
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, (String)"");
+        TestReflection.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, (String)"");
 
         // assert
     }
@@ -488,121 +552,140 @@ public class IndividualEnrollmentManagerTest
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_022: [The get shall send a Http request with a Http verb `GET`.] */
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_025: [The get shall return an IndividualEnrollment object created from the body of the response for the Http request .] */
     @Test
-    public void getRequestSucceed(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollmentResponse)
-            throws ProvisioningServiceClientException
+    public void getRequestSucceed() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollmentResponse = mock(IndividualEnrollment.class);
+
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
         final String resultPayload = "validJson";
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedIndividualEnrollmentContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<IndividualEnrollment> constructedIndividualEnrollment = mockConstruction(IndividualEnrollment.class, withSettings().defaultAnswer(delegatesTo(mockedIndividualEnrollmentResponse)), (created, context) -> constructedIndividualEnrollmentContexts.add(context)))
         {
-            {
-                mockedContractApiHttp.request(HttpMethod.GET, enrollmentPath, null, "");
-                result = mockedHttpResponse;
-                times = 1;
-                mockedHttpResponse.getBody();
-                result = resultPayload.getBytes(StandardCharsets.UTF_8);
-                times = 1;
-                Deencapsulation.newInstance(IndividualEnrollment.class, resultPayload);
-                result = mockedIndividualEnrollmentResponse;
-                times = 1;
-            }
-        };
+
+        when(mockedContractApiHttp.request(HttpMethod.GET, enrollmentPath, null, "")).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getBody()).thenReturn(resultPayload.getBytes(StandardCharsets.UTF_8));
+
+        try
+        {
+
 
         // act
-        IndividualEnrollment response = Deencapsulation.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, registrationId);
+        IndividualEnrollment response = TestReflection.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, registrationId);
 
         // assert
         assertNotNull(response);
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp, mockedHttpResponse);
+            order1.verify(mockedContractApiHttp, times(1)).request(HttpMethod.GET, enrollmentPath, null, "");
+            order1.verify(mockedHttpResponse, times(1)).getBody();
+            assertEquals(1L, constructedIndividualEnrollmentContexts.stream().filter(context -> context.arguments().size() == 1 && java.util.Objects.deepEquals(context.arguments().get(0), resultPayload)).count());
+        }
+
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_044: [The get shall throw ProvisioningServiceClientServiceException if the heepResponse contains a null body.] */
     @Test (expected = ProvisioningServiceClientServiceException.class)
-    public void getRequestThrowsOnNullBody()
-            throws ProvisioningServiceClientException
+    public void getRequestThrowsOnNullBody() throws Exception
     {
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        when(mockedContractApiHttp.request(HttpMethod.GET, enrollmentPath, null, "")).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getBody()).thenReturn(null);
+
+        try
         {
-            {
-                mockedContractApiHttp.request(HttpMethod.GET, enrollmentPath, null, "");
-                result = mockedHttpResponse;
-                times = 1;
-                mockedHttpResponse.getBody();
-                result = null;
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, registrationId);
+        TestReflection.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, registrationId);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp, mockedHttpResponse);
+            order1.verify(mockedContractApiHttp, times(1)).request(HttpMethod.GET, enrollmentPath, null, "");
+            order1.verify(mockedHttpResponse, times(1)).getBody();
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_023: [The get shall throw ProvisioningServiceClientTransportException if the request failed. Threw by the callee.] */
     @Test (expected = ProvisioningServiceClientTransportException.class)
-    public void getRequestTransportFailed()
-            throws ProvisioningServiceClientException
+    public void getRequestTransportFailed() throws Exception
     {
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        doThrow(new ProvisioningServiceClientTransportException()).when(mockedContractApiHttp).request(HttpMethod.GET, enrollmentPath, null, "");
+
+        try
         {
-            {
-                mockedContractApiHttp.request(HttpMethod.GET, enrollmentPath, null, "");
-                result = new ProvisioningServiceClientTransportException();
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, registrationId);
+        TestReflection.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, registrationId);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp);
+            order1.verify(mockedContractApiHttp, times(1)).request(HttpMethod.GET, enrollmentPath, null, "");
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_024: [The get shall throw ProvisioningServiceClientException if the Device Provisioning Service could not successfully execute the request. Threw by the callee.] */
     @Test (expected = ProvisioningServiceClientException.class)
-    public void getRequestServiceReportedFail()
-            throws ProvisioningServiceClientException
+    public void getRequestServiceReportedFail() throws Exception
     {
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        doThrow(new ProvisioningServiceClientBadFormatException()).when(mockedContractApiHttp).request(HttpMethod.GET, enrollmentPath, null, "");
+
+        try
         {
-            {
-                mockedContractApiHttp.request(HttpMethod.GET, enrollmentPath, null, "");
-                result = new ProvisioningServiceClientBadFormatException();
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, registrationId);
+        TestReflection.invoke(individualEnrollmentManager, "get", new Class[] {String.class}, registrationId);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp);
+            order1.verify(mockedContractApiHttp, times(1)).request(HttpMethod.GET, enrollmentPath, null, "");
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_026: [The delete shall throw IllegalArgumentException if the provided enrollment is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void deleteEnrollmentThrowsOnNullEnrollment() throws ProvisioningServiceClientException
+    public void deleteEnrollmentThrowsOnNullEnrollment() throws Exception
     {
         // arrange
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {IndividualEnrollment.class}, (IndividualEnrollment)null);
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {IndividualEnrollment.class}, (IndividualEnrollment)null);
 
         // assert
     }
@@ -611,10 +694,10 @@ public class IndividualEnrollmentManagerTest
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_028: [If the enrollment contains eTag, the delete shall send a Http request with `If-Match` the eTag in the header.] */
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_029: [The delete shall send a Http request with a Http verb `DELETE`.] */
     @Test
-    public void deleteEnrollmentRequestWithEtagSucceed(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment)
-            throws ProvisioningServiceClientException
+    public void deleteEnrollmentRequestWithEtagSucceed() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+
         // arrange
         final String registrationId = "registrationId-1";
         final String eTag = "validETag";
@@ -626,142 +709,152 @@ public class IndividualEnrollmentManagerTest
             }
         };
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        when(mockedIndividualEnrollment.getRegistrationId()).thenReturn(registrationId);
+        when(mockedIndividualEnrollment.getEtag()).thenReturn(eTag);
+        when(mockedContractApiHttp.request(HttpMethod.DELETE, enrollmentPath, headerParameters, "")).thenReturn(mockedHttpResponse);
+
+        try
         {
-            {
-                mockedIndividualEnrollment.getRegistrationId();
-                result = registrationId;
-                times = 1;
-                mockedIndividualEnrollment.getEtag();
-                result = eTag;
-                times = 2;
-                mockedContractApiHttp.request(HttpMethod.DELETE, enrollmentPath, headerParameters, "");
-                result = mockedHttpResponse;
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedIndividualEnrollment, mockedContractApiHttp);
+            order1.verify(mockedIndividualEnrollment, times(1)).getRegistrationId();
+            order1.verify(mockedIndividualEnrollment, times(2)).getEtag();
+            order1.verify(mockedContractApiHttp, times(1)).request(HttpMethod.DELETE, enrollmentPath, headerParameters, "");
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_028: [If the enrollment contains eTag, the delete shall send a Http request with `If-Match` the eTag in the header.] */
     @Test
-    public void deleteEnrollmentRequestWithoutEtagSucceed(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment)
-            throws ProvisioningServiceClientException
+    public void deleteEnrollmentRequestWithoutEtagSucceed() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        when(mockedIndividualEnrollment.getRegistrationId()).thenReturn(registrationId);
+        when(mockedIndividualEnrollment.getEtag()).thenReturn(null);
+        when(mockedContractApiHttp.request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""))).thenReturn(mockedHttpResponse);
+
+        try
         {
-            {
-                mockedIndividualEnrollment.getRegistrationId();
-                result = registrationId;
-                times = 1;
-                mockedIndividualEnrollment.getEtag();
-                result = null;
-                times = 1;
-                mockedContractApiHttp.request(HttpMethod.DELETE, enrollmentPath, (Map)any, "");
-                result = mockedHttpResponse;
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedIndividualEnrollment, mockedContractApiHttp);
+            order1.verify(mockedIndividualEnrollment, times(1)).getRegistrationId();
+            order1.verify(mockedIndividualEnrollment, times(1)).getEtag();
+            order1.verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_030: [The delete shall throw ProvisioningServiceClientTransportException if the request failed. Threw by the callee.] */
     @Test (expected = ProvisioningServiceClientTransportException.class)
-    public void deleteEnrollmentRequestTransportFailed(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment)
-            throws ProvisioningServiceClientException
+    public void deleteEnrollmentRequestTransportFailed() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+
         // arrange
         final String registrationId = "registrationId-1";
         final String eTag = "validETag";
         final String enrollmentPath = "enrollments/" + registrationId;
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new NonStrictExpectations()
+
+        when(mockedIndividualEnrollment.getRegistrationId()).thenReturn(registrationId);
+        when(mockedIndividualEnrollment.getEtag()).thenReturn(eTag);
+        doThrow(new ProvisioningServiceClientTransportException()).when(mockedContractApiHttp).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+
+        try
         {
-            {
-                mockedIndividualEnrollment.getRegistrationId();
-                result = registrationId;
-                mockedIndividualEnrollment.getEtag();
-                result = eTag;
-                mockedContractApiHttp.request(HttpMethod.DELETE, enrollmentPath, (Map)any, "");
-                result = new ProvisioningServiceClientTransportException();
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_031: [The delete shall throw ProvisioningServiceClientException if the Device Provisioning Service could not successfully execute the request. Threw by the callee.] */
     @Test (expected = ProvisioningServiceClientException.class)
-    public void deleteEnrollmentServiceReportedFail(
-            @Mocked final IndividualEnrollment mockedIndividualEnrollment)
-            throws ProvisioningServiceClientException
+    public void deleteEnrollmentServiceReportedFail() throws Exception
     {
+        final IndividualEnrollment mockedIndividualEnrollment = mock(IndividualEnrollment.class);
+
         // arrange
         final String registrationId = "registrationId-1";
         final String eTag = "validETag";
         final String enrollmentPath = "enrollments/" + registrationId;
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new NonStrictExpectations()
+
+        when(mockedIndividualEnrollment.getRegistrationId()).thenReturn(registrationId);
+        when(mockedIndividualEnrollment.getEtag()).thenReturn(eTag);
+        doThrow(new ProvisioningServiceClientBadFormatException()).when(mockedContractApiHttp).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+
+        try
         {
-            {
-                mockedIndividualEnrollment.getRegistrationId();
-                result = registrationId;
-                mockedIndividualEnrollment.getEtag();
-                result = eTag;
-                mockedContractApiHttp.request(HttpMethod.DELETE, enrollmentPath, (Map)any, "");
-                result = new ProvisioningServiceClientBadFormatException();
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {IndividualEnrollment.class}, mockedIndividualEnrollment);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_032: [The delete shall throw IllegalArgumentException if the provided registrationId is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void deleteRegistrationIdAndETagThrowsOnNullRegistrationId() throws ProvisioningServiceClientException
+    public void deleteRegistrationIdAndETagThrowsOnNullRegistrationId() throws Exception
     {
         // arrange
         final String eTag = "validEtag";
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, (String)null, eTag);
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, (String)null, eTag);
 
         // assert
     }
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_032: [The delete shall throw IllegalArgumentException if the provided registrationId is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void deleteRegistrationIdAndETagThrowsOnEmptyRegistrationId() throws ProvisioningServiceClientException
+    public void deleteRegistrationIdAndETagThrowsOnEmptyRegistrationId() throws Exception
     {
         // arrange
         final String eTag = "validEtag";
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, (String)"", eTag);
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, (String)"", eTag);
 
         // assert
     }
@@ -770,136 +863,156 @@ public class IndividualEnrollmentManagerTest
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_034: [If the eTag is not null or empty, the delete shall send a Http request with `If-Match` the eTag in the header.] */
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_035: [The delete shall send a Http request with a Http verb `DELETE`.] */
     @Test
-    public void deleteRegistrationIdAndETagRequestWithEtagSucceed()
-            throws ProvisioningServiceClientException
+    public void deleteRegistrationIdAndETagRequestWithEtagSucceed() throws Exception
     {
         // arrange
         final String registrationId = "registrationId-1";
         final String eTag = "validETag";
         final String enrollmentPath = "enrollments/" + registrationId;
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        when(mockedContractApiHttp.request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""))).thenReturn(mockedHttpResponse);
+
+        try
         {
-            {
-                mockedContractApiHttp.request(HttpMethod.DELETE, enrollmentPath, (Map)any, "");
-                result = mockedHttpResponse;
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, registrationId, eTag);
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, registrationId, eTag);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp);
+            order1.verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_034: [If the eTag is not null or empty, the delete shall send a Http request with `If-Match` the eTag in the header.] */
     @Test
-    public void deleteRegistrationIdAndETagRequestWithNullEtagSucceed()
-            throws ProvisioningServiceClientException
+    public void deleteRegistrationIdAndETagRequestWithNullEtagSucceed() throws Exception
     {
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        when(mockedContractApiHttp.request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""))).thenReturn(mockedHttpResponse);
+
+        try
         {
-            {
-                mockedContractApiHttp.request(HttpMethod.DELETE, enrollmentPath, (Map)any, "");
-                result = mockedHttpResponse;
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, registrationId, null);
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, registrationId, null);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp);
+            order1.verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_034: [If the eTag is not null or empty, the delete shall send a Http request with `If-Match` the eTag in the header.] */
     @Test
-    public void deleteRegistrationIdAndETagRequestWithEmptyEtagSucceed()
-            throws ProvisioningServiceClientException
+    public void deleteRegistrationIdAndETagRequestWithEmptyEtagSucceed() throws Exception
     {
         // arrange
         final String registrationId = "registrationId-1";
         final String enrollmentPath = "enrollments/" + registrationId;
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        when(mockedContractApiHttp.request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""))).thenReturn(mockedHttpResponse);
+
+        try
         {
-            {
-                mockedContractApiHttp.request(HttpMethod.DELETE, enrollmentPath, (Map)any, "");
-                result = mockedHttpResponse;
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, registrationId, "");
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, registrationId, "");
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp);
+            order1.verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_036: [The delete shall throw ProvisioningServiceClientTransportException if the request failed. Threw by the callee.] */
     @Test (expected = ProvisioningServiceClientTransportException.class)
-    public void deleteRegistrationIdAndETagRequestTransportFailed()
-            throws ProvisioningServiceClientException
+    public void deleteRegistrationIdAndETagRequestTransportFailed() throws Exception
     {
         // arrange
         final String registrationId = "registrationId-1";
         final String eTag = "validETag";
         final String enrollmentPath = "enrollments/" + registrationId;
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        doThrow(new ProvisioningServiceClientTransportException()).when(mockedContractApiHttp).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+
+        try
         {
-            {
-                mockedContractApiHttp.request(HttpMethod.DELETE, enrollmentPath, (Map)any, "");
-                result = new ProvisioningServiceClientTransportException();
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, registrationId, eTag);
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, registrationId, eTag);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp);
+            order1.verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_037: [The delete shall throw ProvisioningServiceClientException if the Device Provisioning Service could not successfully execute the request. Threw by the callee.] */
     @Test (expected = ProvisioningServiceClientException.class)
-    public void deleteRegistrationIdAndETagRequestServiceReportedFail()
-            throws ProvisioningServiceClientException
+    public void deleteRegistrationIdAndETagRequestServiceReportedFail() throws Exception
     {
         // arrange
         final String registrationId = "registrationId-1";
         final String eTag = "validETag";
         final String enrollmentPath = "enrollments/" + registrationId;
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new StrictExpectations()
+
+        doThrow(new ProvisioningServiceClientBadFormatException()).when(mockedContractApiHttp).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+
+        try
         {
-            {
-                mockedContractApiHttp.request(HttpMethod.DELETE, enrollmentPath, (Map)any, "");
-                result = new ProvisioningServiceClientBadFormatException();
-                times = 1;
-            }
-        };
+
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, registrationId, eTag);
+        TestReflection.invoke(individualEnrollmentManager, "delete", new Class[] {String.class, String.class}, registrationId, eTag);
 
         // assert
-    }
+
+        }
+        finally
+        {
+            org.mockito.InOrder order1 = inOrder(mockedContractApiHttp);
+            order1.verify(mockedContractApiHttp, times(1)).request(eq(HttpMethod.DELETE), eq(enrollmentPath), any(Map.class), eq(""));
+        }
+}
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_038: [The createQuery shall throw IllegalArgumentException if the provided querySpecification is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void createQueryThrowsOnNullQuerySpecification() throws ProvisioningServiceClientException
+    public void createQueryThrowsOnNullQuerySpecification() throws Exception
     {
         // arrange
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "createQuery", new Class[] {QuerySpecification.class, Integer.class},
+        TestReflection.invoke(individualEnrollmentManager, "createQuery", new Class[] {QuerySpecification.class, Integer.class},
                 null, 0);
 
         // assert
@@ -907,13 +1020,15 @@ public class IndividualEnrollmentManagerTest
 
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_039: [The createQuery shall throw IllegalArgumentException if the provided pageSize is negative.] */
     @Test (expected = IllegalArgumentException.class)
-    public void createQueryThrowsOnNegativePageSize(@Mocked final QuerySpecification mockedQuerySpecification) throws ProvisioningServiceClientException
+    public void createQueryThrowsOnNegativePageSize() throws Exception
     {
+        final QuerySpecification mockedQuerySpecification = mock(QuerySpecification.class);
+
         // arrange
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
 
         // act
-        Deencapsulation.invoke(individualEnrollmentManager, "createQuery", new Class[] {QuerySpecification.class, Integer.class},
+        TestReflection.invoke(individualEnrollmentManager, "createQuery", new Class[] {QuerySpecification.class, Integer.class},
                 mockedQuerySpecification, -10);
 
         // assert
@@ -922,28 +1037,38 @@ public class IndividualEnrollmentManagerTest
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_040: [The createQuery shall create Query iterator with a Http path `enrollments`.] */
     /* SRS_INDIVIDUAL_ENROLLMENT_MANAGER_21_041: [The createQuery shall create and return a new instance of the Query iterator.] */
     @Test
-    public void createQuerySucceed(
-            @Mocked final QuerySpecification mockedQuerySpecification,
-            @Mocked final Query mockedQuery) throws ProvisioningServiceClientException
+    public void createQuerySucceed() throws Exception
     {
+        final QuerySpecification mockedQuerySpecification = mock(QuerySpecification.class);
+        final Query mockedQuery = mock(Query.class);
+
         // arrange
         final String enrollmentPath = "enrollments";
         IndividualEnrollmentManager individualEnrollmentManager = createIndividualEnrollmentManager();
-        new NonStrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedQueryContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<Query> constructedQuery = mockConstruction(Query.class, withSettings().defaultAnswer(delegatesTo(mockedQuery)), (created, context) -> constructedQueryContexts.add(context)))
         {
-            {
-                Deencapsulation.newInstance(Query.class, new Class[]{ContractApiHttp.class, String.class, QuerySpecification.class, Integer.class},
-                        mockedContractApiHttp, enrollmentPath, mockedQuerySpecification, 0);
-                result = mockedQuery;
-                times = 1;
-            }
-        };
+
+
+
+        try
+        {
+
 
         // act
-        Query query = Deencapsulation.invoke(individualEnrollmentManager, "createQuery", new Class[] {QuerySpecification.class, Integer.class},
+        Query query = TestReflection.invoke(individualEnrollmentManager, "createQuery", new Class[] {QuerySpecification.class, Integer.class},
                 mockedQuerySpecification, 0);
 
         // assert
         assertNotNull(query);
-    }
+
+        }
+        finally
+        {
+            assertEquals(1L, constructedQueryContexts.stream().filter(context -> context.arguments().size() == 4 && java.util.Objects.deepEquals(context.arguments().get(0), mockedContractApiHttp) && java.util.Objects.deepEquals(context.arguments().get(1), enrollmentPath) && java.util.Objects.deepEquals(context.arguments().get(2), mockedQuerySpecification) && java.util.Objects.deepEquals(context.arguments().get(3), 0)).count());
+        }
+
+        }
+}
 }

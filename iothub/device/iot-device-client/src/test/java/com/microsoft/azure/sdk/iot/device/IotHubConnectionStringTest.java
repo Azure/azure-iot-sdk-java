@@ -3,8 +3,8 @@
 
 package com.microsoft.azure.sdk.iot.device;
 
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import java.net.URISyntaxException;
 
@@ -33,11 +33,11 @@ public class IotHubConnectionStringTest
     {
         assertNotNull(iotHubConnectionString);
 
-        String hostName = Deencapsulation.getField(iotHubConnectionString, "hostName");
-        String hubName = Deencapsulation.getField(iotHubConnectionString, "hubName");
-        String deviceId = Deencapsulation.getField(iotHubConnectionString, "deviceId");
-        String sharedAccessKey = Deencapsulation.getField(iotHubConnectionString, "sharedAccessKey");
-        String sharedAccessToken = Deencapsulation.getField(iotHubConnectionString, "sharedAccessToken");
+        String hostName = TestReflection.getField(iotHubConnectionString, "hostName");
+        String hubName = TestReflection.getField(iotHubConnectionString, "hubName");
+        String deviceId = TestReflection.getField(iotHubConnectionString, "deviceId");
+        String sharedAccessKey = TestReflection.getField(iotHubConnectionString, "sharedAccessKey");
+        String sharedAccessToken = TestReflection.getField(iotHubConnectionString, "sharedAccessToken");
 
         int iotHubNameEndIdx = expectedHostName.indexOf(".");
         String expectedHubName = expectedHostName.substring(0, iotHubNameEndIdx);
@@ -63,7 +63,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessKey=" + VALID_SHARED_ACCESS_KEY + ";";
 
         // act
-        Object iotHubConnectionString = Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        Object iotHubConnectionString = TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
 
         // assert
@@ -117,7 +117,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersSharedAccessKeySuccess() throws ClassNotFoundException
     {
         // act
-        Object iotHubConnectionString = Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        Object iotHubConnectionString = TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 VALID_HOSTNAME, VALID_DEVICEID, VALID_SHARED_ACCESS_KEY, null);
 
@@ -136,7 +136,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessSignature=" + VALID_SHARED_ACCESS_TOKEN + ";";
 
         // act
-        Object iotHubConnectionString = Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        Object iotHubConnectionString = TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
 
         // assert
@@ -148,7 +148,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersSharedAccessTokenSuccess() throws ClassNotFoundException
     {
         // act
-        Object iotHubConnectionString = Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        Object iotHubConnectionString = TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 VALID_HOSTNAME, VALID_DEVICEID, null, VALID_SHARED_ACCESS_TOKEN);
 
@@ -166,7 +166,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=test%3Bdevice;SharedAccessKey=" + VALID_SHARED_ACCESS_KEY + ";";
 
         // act
-        Object iotHubConnectionString = Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        Object iotHubConnectionString = TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
 
         // assert
@@ -178,7 +178,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersDeviceIdSuccess() throws ClassNotFoundException
     {
         // act
-        Object iotHubConnectionString = Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        Object iotHubConnectionString = TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 VALID_HOSTNAME, "test;device", VALID_SHARED_ACCESS_KEY, null);
 
@@ -194,7 +194,7 @@ public class IotHubConnectionStringTest
         final String connString = null;
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -206,7 +206,7 @@ public class IotHubConnectionStringTest
         final String connString = "";
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -221,7 +221,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessKey=" + VALID_SHARED_ACCESS_KEY + ";";
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -236,7 +236,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessKey=" + VALID_SHARED_ACCESS_KEY + ";";
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -246,7 +246,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersNullHostNameThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 null, VALID_DEVICEID, VALID_SHARED_ACCESS_KEY, null);
     }
@@ -257,7 +257,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersEmptyHostNameThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 "", VALID_DEVICEID, VALID_SHARED_ACCESS_KEY, null);
     }
@@ -273,7 +273,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessKey=" + VALID_SHARED_ACCESS_KEY + ";SharedAccessSignature=" + VALID_SHARED_ACCESS_TOKEN;
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -283,7 +283,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersHostNameNotURIThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 "iot hub.azure.net", VALID_DEVICEID, VALID_SHARED_ACCESS_KEY, null);
     }
@@ -299,7 +299,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessKey=" + VALID_SHARED_ACCESS_KEY + ";SharedAccessSignature=" + VALID_SHARED_ACCESS_TOKEN;
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -309,7 +309,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersNoHubNameThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 "iothub", VALID_DEVICEID, VALID_SHARED_ACCESS_KEY, null);
     }
@@ -325,7 +325,7 @@ public class IotHubConnectionStringTest
                         ";SharedAccessKey=" + VALID_SHARED_ACCESS_KEY + ";";
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -340,7 +340,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=;SharedAccessKey=" + VALID_SHARED_ACCESS_KEY + ";";
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -350,7 +350,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersNullDeviceIdThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 VALID_HOSTNAME, null, VALID_SHARED_ACCESS_KEY, null);
     }
@@ -361,7 +361,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersEmptyDeviceIdThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 VALID_HOSTNAME, "", VALID_SHARED_ACCESS_KEY, null);
     }
@@ -377,7 +377,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID;
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -392,7 +392,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessSignature=";
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -407,7 +407,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessKey=";
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -418,7 +418,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersEmptyAccessKeyThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 VALID_HOSTNAME, VALID_DEVICEID, "", null);
     }
@@ -430,7 +430,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersEmptyAccessTokenThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 VALID_HOSTNAME, VALID_DEVICEID, null, "");
     }
@@ -442,7 +442,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersBothEmptyAccessKeyAndTokenThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 VALID_HOSTNAME, VALID_DEVICEID, "", "");
     }
@@ -458,7 +458,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessKey=" + VALID_SHARED_ACCESS_KEY + ";SharedAccessSignature=";
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -473,7 +473,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessKey=;SharedAccessSignature=" + VALID_SHARED_ACCESS_TOKEN;
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -488,7 +488,7 @@ public class IotHubConnectionStringTest
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessKey=" + VALID_SHARED_ACCESS_KEY + ";SharedAccessSignature=" + VALID_SHARED_ACCESS_TOKEN;
 
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
     }
 
@@ -498,7 +498,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersBothValidKeyEmptyTokenThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 VALID_HOSTNAME, VALID_DEVICEID, VALID_SHARED_ACCESS_KEY, "");
     }
@@ -509,7 +509,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersBothEmptyKeyValidTokenThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 VALID_HOSTNAME, VALID_DEVICEID, "", VALID_SHARED_ACCESS_TOKEN);
     }
@@ -520,7 +520,7 @@ public class IotHubConnectionStringTest
     public void IotHubConnectionStringParametersBothValidKeyValidTokenThrows() throws ClassNotFoundException
     {
         // act
-        Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[]{String.class, String.class, String.class, String.class},
                 VALID_HOSTNAME, VALID_DEVICEID, VALID_SHARED_ACCESS_KEY, VALID_SHARED_ACCESS_TOKEN);
     }
@@ -536,16 +536,16 @@ public class IotHubConnectionStringTest
         final String connString =
                 "HostName=" + VALID_HOSTNAME + ";CredentialType=SharedAccessKey;CredentialScope=Device;" +
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessKey=" + VALID_SHARED_ACCESS_KEY;
-        Object iotHubConnectionString = Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        Object iotHubConnectionString = TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
         assertConnectionString(iotHubConnectionString, VALID_HOSTNAME, VALID_DEVICEID, VALID_SHARED_ACCESS_KEY, null);
 
         // act
         // assert
-        assertEquals(VALID_HOSTNAME, Deencapsulation.invoke(iotHubConnectionString, "getHostName"));
-        assertEquals(VALID_HUBNAME, Deencapsulation.invoke(iotHubConnectionString, "getHubName"));
-        assertEquals(VALID_DEVICEID, Deencapsulation.invoke(iotHubConnectionString, "getDeviceId"));
-        assertEquals(VALID_SHARED_ACCESS_KEY, Deencapsulation.invoke(iotHubConnectionString, "getSharedAccessKey"));
+        assertEquals(VALID_HOSTNAME, TestReflection.invoke(iotHubConnectionString, "getHostName"));
+        assertEquals(VALID_HUBNAME, TestReflection.invoke(iotHubConnectionString, "getHubName"));
+        assertEquals(VALID_DEVICEID, TestReflection.invoke(iotHubConnectionString, "getDeviceId"));
+        assertEquals(VALID_SHARED_ACCESS_KEY, TestReflection.invoke(iotHubConnectionString, "getSharedAccessKey"));
     }
 
     /* Tests_SRS_IOTHUB_CONNECTIONSTRING_21_030: [The getHostName shall return the stored host name.] */
@@ -559,16 +559,16 @@ public class IotHubConnectionStringTest
         final String connString =
                 "HostName=" + VALID_HOSTNAME + ";CredentialType=SharedAccessKey;CredentialScope=Device;" +
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessSignature=" + VALID_SHARED_ACCESS_TOKEN + ";";
-        Object iotHubConnectionString = Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        Object iotHubConnectionString = TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
         assertConnectionString(iotHubConnectionString, VALID_HOSTNAME, VALID_DEVICEID, null, VALID_SHARED_ACCESS_TOKEN);
 
         // act
         // assert
-        assertEquals(VALID_HOSTNAME, Deencapsulation.invoke(iotHubConnectionString, "getHostName"));
-        assertEquals(VALID_HUBNAME, Deencapsulation.invoke(iotHubConnectionString, "getHubName"));
-        assertEquals(VALID_DEVICEID, Deencapsulation.invoke(iotHubConnectionString, "getDeviceId"));
-        assertEquals(VALID_SHARED_ACCESS_TOKEN, Deencapsulation.invoke(iotHubConnectionString, "getSharedAccessToken"));
+        assertEquals(VALID_HOSTNAME, TestReflection.invoke(iotHubConnectionString, "getHostName"));
+        assertEquals(VALID_HUBNAME, TestReflection.invoke(iotHubConnectionString, "getHubName"));
+        assertEquals(VALID_DEVICEID, TestReflection.invoke(iotHubConnectionString, "getDeviceId"));
+        assertEquals(VALID_SHARED_ACCESS_TOKEN, TestReflection.invoke(iotHubConnectionString, "getSharedAccessToken"));
     }
 
     //Tests_SRS_IOTHUB_CONNECTIONSTRING_34_038: [This function shall set the value of this object's shared access token to the provided value.]
@@ -581,14 +581,14 @@ public class IotHubConnectionStringTest
                 "HostName=" + VALID_HOSTNAME + ";CredentialType=SharedAccessKey;CredentialScope=Device;" +
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessSignature=" + VALID_SHARED_ACCESS_TOKEN + ";";
 
-        Object iotHubConnectionString = Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        Object iotHubConnectionString = TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
 
         //act
-        Deencapsulation.invoke(iotHubConnectionString, "setSharedAccessToken", expectedToken);
+        TestReflection.invoke(iotHubConnectionString, "setSharedAccessToken", expectedToken);
 
         //assert
-        String actualToken = Deencapsulation.getField(iotHubConnectionString, "sharedAccessToken");
+        String actualToken = TestReflection.getField(iotHubConnectionString, "sharedAccessToken");
         assertEquals(expectedToken, actualToken);
     }
 
@@ -601,11 +601,11 @@ public class IotHubConnectionStringTest
                 "HostName=" + VALID_HOSTNAME + ";CredentialType=SharedAccessKey;CredentialScope=Device;" +
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessSignature=" + VALID_SHARED_ACCESS_TOKEN + ";";
 
-        Object iotHubConnectionString = Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        Object iotHubConnectionString = TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
 
         //act
-        Deencapsulation.invoke(iotHubConnectionString, "setSharedAccessToken", "");
+        TestReflection.invoke(iotHubConnectionString, "setSharedAccessToken", "");
     }
 
     // Tests_SRS_IOTHUB_CONNECTIONSTRING_21_005: [A valid connectionString shall contain a `sharedAccessToken` or a `sharedAccessKey` unless using x509 Authentication.]
@@ -617,7 +617,7 @@ public class IotHubConnectionStringTest
                 "HostName=" + VALID_HOSTNAME + ";DeviceId=" + VALID_DEVICEID + ";x509=true;";
 
         //act
-        Object iotHubConnectionString = Deencapsulation.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
+        Object iotHubConnectionString = TestReflection.newInstance(Class.forName(IOTHUB_CONNECTION_STRING_CLASS),
                 new Class[] {String.class}, connString);
 
         //assert
@@ -634,7 +634,7 @@ public class IotHubConnectionStringTest
         final String connString =
                 "HostName=" + VALID_HOSTNAME + ";DeviceId=" + VALID_DEVICEID + ";x509=true;";
 
-        IotHubConnectionString iotHubConnectionString = Deencapsulation.newInstance(IotHubConnectionString.class, new Class[] {String.class}, connString);
+        IotHubConnectionString iotHubConnectionString = TestReflection.newInstance(IotHubConnectionString.class, new Class[] {String.class}, connString);
 
         //act
         boolean isUsingX509 = iotHubConnectionString.isUsingX509();
@@ -652,7 +652,7 @@ public class IotHubConnectionStringTest
                 "HostName=" + VALID_HOSTNAME + ";CredentialType=SharedAccessKey;CredentialScope=Device;" +
                         "DeviceId=" + VALID_DEVICEID + ";SharedAccessSignature=" + VALID_SHARED_ACCESS_TOKEN + ";";
 
-        IotHubConnectionString iotHubConnectionString = Deencapsulation.newInstance(IotHubConnectionString.class, new Class[] {String.class}, connString);
+        IotHubConnectionString iotHubConnectionString = TestReflection.newInstance(IotHubConnectionString.class, new Class[] {String.class}, connString);
 
         //act
         boolean isUsingX509 = iotHubConnectionString.isUsingX509();

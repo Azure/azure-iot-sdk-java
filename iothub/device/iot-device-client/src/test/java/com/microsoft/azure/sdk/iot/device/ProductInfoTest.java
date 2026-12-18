@@ -6,8 +6,8 @@
 package com.microsoft.azure.sdk.iot.device;
 
 import com.microsoft.azure.sdk.iot.device.transport.TransportUtils;
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import static junit.framework.TestCase.assertEquals;
 
@@ -26,7 +26,7 @@ public class ProductInfoTest
         ProductInfo actual = new ProductInfo();
 
         //assert
-        assertEquals("", Deencapsulation.getField(actual, "extra"));
+        assertEquals("", TestReflection.getField(actual, "extra"));
     }
 
     //Tests_SRS_PRODUCTINFO_34_002: [If the saved extra field is an empty string, this function shall return just the user agent string defined in TransportUtils.]
@@ -72,7 +72,7 @@ public class ProductInfoTest
         actual.setExtra(expectedExtra);
 
         //assert
-        assertEquals(expectedExtra, Deencapsulation.getField(actual, "extra"));
+        assertEquals(expectedExtra, TestReflection.getField(actual, "extra"));
     }
 
 }

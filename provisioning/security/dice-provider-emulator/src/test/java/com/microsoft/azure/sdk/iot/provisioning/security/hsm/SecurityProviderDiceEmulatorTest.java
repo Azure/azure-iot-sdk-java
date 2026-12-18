@@ -8,10 +8,7 @@
 package com.microsoft.azure.sdk.iot.provisioning.security.hsm;
 
 import com.microsoft.azure.sdk.iot.provisioning.security.exceptions.SecurityProviderException;
-import com.microsoft.azure.sdk.iot.provisioning.security.hsm.SecurityProviderDiceEmulator;
-import com.microsoft.msr.RiotEmulator.RIoT;
-import mockit.Deencapsulation;
-import mockit.Mocked;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import java.security.Key;
@@ -30,9 +27,6 @@ public class SecurityProviderDiceEmulatorTest
     private static final String TEST_SIGNER = "TestSigner";
     private static final String TEST_ROOT = "TestRoot";
 
-    @Mocked
-    RIoT mockedRIoT;
-
     //SRS_SecurityClientDiceEmulator_25_001: [ Constructor shall create a default unique names for Alias Certificate, Signer Certificate and Root certificate ]
     //SRS_SecurityClientDiceEmulator_25_002: [ Constructor shall create a diceBundle by calling CreateDeviceAuthBundle ]
     @Test
@@ -41,9 +35,9 @@ public class SecurityProviderDiceEmulatorTest
         //act
         SecurityProviderDiceEmulator testSecurityClientDiceEmulator = new SecurityProviderDiceEmulator();
         //assert
-        assertNotNull(Deencapsulation.getField(testSecurityClientDiceEmulator, "commonNameAlias"));
-        assertNotNull(Deencapsulation.getField(testSecurityClientDiceEmulator, "commonNameSigner"));
-        assertNotNull(Deencapsulation.getField(testSecurityClientDiceEmulator, "commonNameRoot"));
+        assertNotNull(TestReflection.getField(testSecurityClientDiceEmulator, "commonNameAlias"));
+        assertNotNull(TestReflection.getField(testSecurityClientDiceEmulator, "commonNameSigner"));
+        assertNotNull(TestReflection.getField(testSecurityClientDiceEmulator, "commonNameRoot"));
     }
 
     @Test
@@ -54,9 +48,9 @@ public class SecurityProviderDiceEmulatorTest
                                                                                                        TEST_SIGNER,
                                                                                                        TEST_ROOT);
         //assert
-        assertEquals(TEST_ALIAS, Deencapsulation.getField(testSecurityClientDiceEmulator, "commonNameAlias"));
-        assertEquals(TEST_SIGNER, Deencapsulation.getField(testSecurityClientDiceEmulator, "commonNameSigner"));
-        assertEquals(TEST_ROOT, Deencapsulation.getField(testSecurityClientDiceEmulator, "commonNameRoot"));
+        assertEquals(TEST_ALIAS, TestReflection.getField(testSecurityClientDiceEmulator, "commonNameAlias"));
+        assertEquals(TEST_SIGNER, TestReflection.getField(testSecurityClientDiceEmulator, "commonNameSigner"));
+        assertEquals(TEST_ROOT, TestReflection.getField(testSecurityClientDiceEmulator, "commonNameRoot"));
     }
 
     //SRS_SecurityClientDiceEmulator_25_004: [ Constructor shall throw SecurityProviderException if Alias Certificate, Signer Certificate and Root certificate names are not unique ]
@@ -81,7 +75,6 @@ public class SecurityProviderDiceEmulatorTest
     @Test (expected = SecurityProviderException.class)
     public void constructorWithSameRootAndAliasNamesThrows() throws Exception
     {
-
         //act
         SecurityProviderDiceEmulator testSecurityClientDiceEmulator = new SecurityProviderDiceEmulator(TEST_ALIAS,
                                                                                                        TEST_SIGNER,
@@ -92,7 +85,6 @@ public class SecurityProviderDiceEmulatorTest
     @Test (expected = SecurityProviderException.class)
     public void constructorWithNullAliasNamesThrows() throws Exception
     {
-
         //act
         SecurityProviderDiceEmulator testSecurityClientDiceEmulator = new SecurityProviderDiceEmulator(null,
                                                                                                        TEST_SIGNER,
@@ -102,7 +94,6 @@ public class SecurityProviderDiceEmulatorTest
     @Test (expected = SecurityProviderException.class)
     public void constructorWithEmptyAliasNamesThrows() throws Exception
     {
-
         //act
         SecurityProviderDiceEmulator testSecurityClientDiceEmulator = new SecurityProviderDiceEmulator("",
                                                                                                        TEST_SIGNER,
@@ -112,7 +103,6 @@ public class SecurityProviderDiceEmulatorTest
     @Test (expected = SecurityProviderException.class)
     public void constructorWithNullSignerNamesThrows() throws Exception
     {
-
         //act
         SecurityProviderDiceEmulator testSecurityClientDiceEmulator = new SecurityProviderDiceEmulator(TEST_ALIAS,
                                                                                                        null,
@@ -122,7 +112,6 @@ public class SecurityProviderDiceEmulatorTest
     @Test (expected = SecurityProviderException.class)
     public void constructorWithEmptySignerNamesThrows() throws Exception
     {
-
         //act
         SecurityProviderDiceEmulator testSecurityClientDiceEmulator = new SecurityProviderDiceEmulator(TEST_ALIAS,
                                                                                                        "",
@@ -132,7 +121,6 @@ public class SecurityProviderDiceEmulatorTest
     @Test (expected = SecurityProviderException.class)
     public void constructorWithNullRootNamesThrows() throws Exception
     {
-
         //act
         SecurityProviderDiceEmulator testSecurityClientDiceEmulator = new SecurityProviderDiceEmulator(TEST_ALIAS,
                                                                                                        TEST_SIGNER,
@@ -142,7 +130,6 @@ public class SecurityProviderDiceEmulatorTest
     @Test (expected = SecurityProviderException.class)
     public void constructorWithEmptyRootNamesThrows() throws Exception
     {
-
         //act
         SecurityProviderDiceEmulator testSecurityClientDiceEmulator = new SecurityProviderDiceEmulator(TEST_ALIAS,
                                                                                                        TEST_SIGNER,
@@ -214,7 +201,6 @@ public class SecurityProviderDiceEmulatorTest
     @Test
     public void getterForAliasCertPemSucceeds() throws Exception
     {
-
         //arrange
         SecurityProviderDiceEmulator testSecurityClientDiceEmulator = new SecurityProviderDiceEmulator(TEST_ALIAS,
                                                                                                        TEST_SIGNER,
@@ -230,7 +216,6 @@ public class SecurityProviderDiceEmulatorTest
     @Test
     public void getterForSignerCertPemSucceeds() throws Exception
     {
-
         //arrange
         SecurityProviderDiceEmulator testSecurityClientDiceEmulator = new SecurityProviderDiceEmulator(TEST_ALIAS,
                                                                                                        TEST_SIGNER,

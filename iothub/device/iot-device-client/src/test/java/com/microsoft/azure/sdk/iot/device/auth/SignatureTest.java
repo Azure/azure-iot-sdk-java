@@ -3,19 +3,17 @@
 
 package com.microsoft.azure.sdk.iot.device.auth;
 
-import mockit.Expectations;
-import mockit.Mocked;
-import mockit.VerificationsInOrder;
+import org.mockito.MockedStatic;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
 
 /** Unit tests for Signature. */
 public class SignatureTest
 {
-    @Mocked SignatureHelper mockSigHelper;
-
     // Tests_SRS_SIGNATURE_11_001: [The signature shall be computed from a composition of functions as such: convertSignatureHexDigitsToLowercase(encodeSignatureWebSafe(encodeSignatureUtf8(encodeSignatureBase64(encryptSignatureHmacSha256(buildRawSignature(scope, expiryTime)))))).]
     @Test
     public void signatureComputedInOrder()
@@ -24,19 +22,34 @@ public class SignatureTest
         final String deviceKey = "test-device-key";
         final long expiryTime = 101L;
 
-        new Signature(resourceUri, expiryTime, deviceKey);
-
-        new VerificationsInOrder()
+        try (MockedStatic<SignatureHelper> helper = mockStatic(SignatureHelper.class))
         {
-            {
-                SignatureHelper.buildRawSignature(anyString, anyLong);
-                SignatureHelper
-                        .encryptSignatureHmacSha256((byte[]) any, (byte[]) any);
-                SignatureHelper.encodeSignatureBase64((byte[]) any);
-                SignatureHelper.encodeSignatureUtf8((byte[]) any);
-                SignatureHelper.encodeSignatureWebSafe(anyString);
-            }
-        };
+            byte[] raw = new byte[] {1};
+            byte[] key = new byte[] {2};
+            byte[] encrypted = new byte[] {3};
+            byte[] base64 = new byte[] {4};
+            helper.when(() -> SignatureHelper.buildRawSignature(resourceUri, expiryTime)).thenReturn(raw);
+            helper.when(() -> SignatureHelper.decodeDeviceKeyBase64(deviceKey)).thenReturn(key);
+            helper.when(() -> SignatureHelper.encryptSignatureHmacSha256(raw, key)).thenAnswer(invocation -> {
+                helper.verify(() -> SignatureHelper.buildRawSignature(resourceUri, expiryTime));
+                return encrypted;
+            });
+            helper.when(() -> SignatureHelper.encodeSignatureBase64(encrypted)).thenAnswer(invocation -> {
+                helper.verify(() -> SignatureHelper.encryptSignatureHmacSha256(raw, key));
+                return base64;
+            });
+            helper.when(() -> SignatureHelper.encodeSignatureUtf8(base64)).thenAnswer(invocation -> {
+                helper.verify(() -> SignatureHelper.encodeSignatureBase64(encrypted));
+                return "encoded";
+            });
+            helper.when(() -> SignatureHelper.encodeSignatureWebSafe("encoded")).thenAnswer(invocation -> {
+                helper.verify(() -> SignatureHelper.encodeSignatureUtf8(base64));
+                return "signature";
+            });
+
+            new Signature(resourceUri, expiryTime, deviceKey);
+            helper.verify(() -> SignatureHelper.encodeSignatureWebSafe("encoded"));
+        }
     }
 
     // Tests_SRS_SIGNATURE_11_002: [The device key shall be decoded using Base64 before the signature computation begins, excluding buildRawSignature().]
@@ -48,19 +61,34 @@ public class SignatureTest
         final String deviceKey = "test-device-key";
         final long expiryTime = 101L;
 
-        new Signature(resourceUri, expiryTime, deviceKey);
-
-        new VerificationsInOrder()
+        try (MockedStatic<SignatureHelper> helper = mockStatic(SignatureHelper.class))
         {
-            {
-                SignatureHelper.decodeDeviceKeyBase64(anyString);
-                SignatureHelper
-                        .encryptSignatureHmacSha256((byte[]) any, (byte[]) any);
-                SignatureHelper.encodeSignatureBase64((byte[]) any);
-                SignatureHelper.encodeSignatureUtf8((byte[]) any);
-                SignatureHelper.encodeSignatureWebSafe(anyString);
-            }
-        };
+            byte[] raw = new byte[] {1};
+            byte[] key = new byte[] {2};
+            byte[] encrypted = new byte[] {3};
+            byte[] base64 = new byte[] {4};
+            helper.when(() -> SignatureHelper.buildRawSignature(resourceUri, expiryTime)).thenReturn(raw);
+            helper.when(() -> SignatureHelper.decodeDeviceKeyBase64(deviceKey)).thenReturn(key);
+            helper.when(() -> SignatureHelper.encryptSignatureHmacSha256(raw, key)).thenAnswer(invocation -> {
+                helper.verify(() -> SignatureHelper.decodeDeviceKeyBase64(deviceKey));
+                return encrypted;
+            });
+            helper.when(() -> SignatureHelper.encodeSignatureBase64(encrypted)).thenAnswer(invocation -> {
+                helper.verify(() -> SignatureHelper.encryptSignatureHmacSha256(raw, key));
+                return base64;
+            });
+            helper.when(() -> SignatureHelper.encodeSignatureUtf8(base64)).thenAnswer(invocation -> {
+                helper.verify(() -> SignatureHelper.encodeSignatureBase64(encrypted));
+                return "encoded";
+            });
+            helper.when(() -> SignatureHelper.encodeSignatureWebSafe("encoded")).thenAnswer(invocation -> {
+                helper.verify(() -> SignatureHelper.encodeSignatureUtf8(base64));
+                return "signature";
+            });
+
+            new Signature(resourceUri, expiryTime, deviceKey);
+            helper.verify(() -> SignatureHelper.encodeSignatureWebSafe("encoded"));
+        }
     }
 
     // Tests_SRS_SIGNATURE_11_005: [The function shall return the string representation of the signature.]
@@ -71,20 +99,14 @@ public class SignatureTest
         final String deviceKey = "test-device-key";
         final long expiryTime = 101L;
         final String sigStr = "test-signature";
-        new Expectations()
+        try (MockedStatic<SignatureHelper> helper = mockStatic(SignatureHelper.class))
         {
-            {
-                // this should be the last step of the signature computation.
-                SignatureHelper
-                        .encodeSignatureWebSafe(anyString);
-                result = sigStr;
-            }
-        };
+            helper.when(() -> SignatureHelper.encodeSignatureWebSafe(nullable(String.class))).thenReturn(sigStr);
 
-        Signature sig =
-                new Signature(resourceUri, expiryTime, deviceKey);
-        String testSigStr = sig.toString();
+            Signature sig = new Signature(resourceUri, expiryTime, deviceKey);
+            String testSigStr = sig.toString();
 
-        assertThat(testSigStr, is(sigStr));
+            assertThat(testSigStr, is(sigStr));
+        }
     }
 }

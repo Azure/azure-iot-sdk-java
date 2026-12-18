@@ -5,7 +5,7 @@
 
 package com.microsoft.azure.sdk.iot.device.edge;
 
-import mockit.Deencapsulation;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import static junit.framework.TestCase.assertEquals;
@@ -24,8 +24,8 @@ public class DirectMethodRequestTest
         DirectMethodRequest request = new DirectMethodRequest(expectedMethodName, expectedPayload);
 
         //assert
-        assertNull(Deencapsulation.getField(request, "responseTimeoutInSeconds"));
-        assertNull(Deencapsulation.getField(request, "connectionTimeoutInSeconds"));
+        assertNull(TestReflection.getField(request, "responseTimeoutInSeconds"));
+        assertNull(TestReflection.getField(request, "connectionTimeoutInSeconds"));
     }
 
     // Tests_SRS_DIRECTMETHODREQUEST_34_002: [If the provided methodName is null or empty, this function shall throw an IllegalArgumentException.]
@@ -56,9 +56,9 @@ public class DirectMethodRequestTest
         DirectMethodRequest request = new DirectMethodRequest(expectedMethodName, expectedPayload, expectedResponseTimeout, expectedConnectionTimeout);
 
         //assert
-        assertEquals(expectedResponseTimeout, (int) Deencapsulation.getField(request, "responseTimeoutInSeconds"));
-        assertEquals(expectedConnectionTimeout, (int) Deencapsulation.getField(request, "connectionTimeoutInSeconds"));
-        assertEquals(expectedMethodName, Deencapsulation.getField(request, "methodName"));
-        assertEquals(expectedPayload, Deencapsulation.getField(request, "payload"));
+        assertEquals(expectedResponseTimeout, (int) TestReflection.getField(request, "responseTimeoutInSeconds"));
+        assertEquals(expectedConnectionTimeout, (int) TestReflection.getField(request, "connectionTimeoutInSeconds"));
+        assertEquals(expectedMethodName, TestReflection.getField(request, "methodName"));
+        assertEquals(expectedPayload, TestReflection.getField(request, "payload"));
     }
 }

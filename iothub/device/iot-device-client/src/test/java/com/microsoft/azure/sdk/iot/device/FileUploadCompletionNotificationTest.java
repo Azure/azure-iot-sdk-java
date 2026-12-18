@@ -3,8 +3,8 @@
 
 package com.microsoft.azure.sdk.iot.device;
 
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -27,10 +27,10 @@ public class FileUploadCompletionNotificationTest
     {
         assertNotNull(fileUploadStatusParser);
 
-        String correlationId = Deencapsulation.getField(fileUploadStatusParser, "correlationId");
-        Boolean isSuccess = Deencapsulation.getField(fileUploadStatusParser, "isSuccess");
-        Integer statusCode = Deencapsulation.getField(fileUploadStatusParser, "statusCode");
-        String statusDescription = Deencapsulation.getField(fileUploadStatusParser, "statusDescription");
+        String correlationId = TestReflection.getField(fileUploadStatusParser, "correlationId");
+        Boolean isSuccess = TestReflection.getField(fileUploadStatusParser, "isSuccess");
+        Integer statusCode = TestReflection.getField(fileUploadStatusParser, "statusCode");
+        String statusDescription = TestReflection.getField(fileUploadStatusParser, "statusDescription");
 
         assertEquals(expectedCorrelationId, correlationId);
         assertEquals(expectedIsSuccess, isSuccess);
@@ -70,7 +70,7 @@ public class FileUploadCompletionNotificationTest
             new TestParameters(){{ correlationId = VALID_CORRELATION_ID; isSuccess = true; statusCode = 200; statusDescription = ""; }},
             new TestParameters(){{ correlationId = VALID_CORRELATION_ID; isSuccess = true; statusCode = 200; statusDescription = INVALID_STATUS_DESCRIPTION; }},
     };
-    
+
     @Test
     public void constructor_succeed()
     {

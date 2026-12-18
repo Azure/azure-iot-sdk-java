@@ -6,9 +6,10 @@ package com.microsoft.azure.sdk.iot.device.transport.https;
 import com.microsoft.azure.sdk.iot.device.ProxySettings;
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
 import com.microsoft.azure.sdk.iot.device.transport.HttpProxySocketFactory;
-import mockit.*;
 import org.junit.Assert;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
@@ -31,79 +32,70 @@ import static org.junit.Assert.*;
  */
 public class HttpsConnectionTest
 {
-    @Mocked
-    URL mockUrl;
-    @Mocked
-    HttpsURLConnection mockUrlConn;
-    @Mocked
-    HttpURLConnection mockHttpURLConnection;
-    @Mocked
-    ProxySettings mockProxySettings;
+    private org.mockito.MockedConstruction<HttpProxySocketFactory> constructedHttpProxySocketFactory;
+    private final java.util.List<java.util.List<?>> constructedHttpProxySocketFactoryArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<URL> constructedURL;
+    private final java.util.List<java.util.List<?>> constructedURLArguments = new java.util.ArrayList<>();
+    @org.junit.Before
+    public void initializeMockitoScopes() throws IOException
+    {
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn("POST");
+        when(mockUrlConn.getOutputStream()).thenReturn(mock(java.io.OutputStream.class));
+        constructedHttpProxySocketFactory = mockConstruction(HttpProxySocketFactory.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedHttpProxySocketFactory)), (mock, context) -> constructedHttpProxySocketFactoryArguments.add(context.arguments()));
+        constructedURL = mockConstruction(URL.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockUrl)), (mock, context) -> constructedURLArguments.add(context.arguments()));
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (constructedHttpProxySocketFactory != null) constructedHttpProxySocketFactory.close();
+        if (constructedURL != null) constructedURL.close();
+    }
+
+    private InputStream mockIs = mock(InputStream.class);
+    private SSLContext mockedContext = mock(SSLContext.class);
+    private SSLSocketFactory mockedSocketFactory = mock(SSLSocketFactory.class);
+    private HttpProxySocketFactory mockedHttpProxySocketFactory = mock(HttpProxySocketFactory.class);
+
+    URL mockUrl = mock(URL.class);
+    HttpsURLConnection mockUrlConn = mock(HttpsURLConnection.class);
+    HttpURLConnection mockHttpURLConnection = mock(HttpURLConnection.class);
+    ProxySettings mockProxySettings = mock(ProxySettings.class);
 
     // Tests_SRS_HTTPSCONNECTION_11_001: [The constructor shall open a connection to the given URL.]
     @Test
     public void constructorOpensHttpsConnection() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.PUT;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
 
         new HttpsConnection(mockUrl, httpsMethod);
 
-        new Verifications()
-        {
-            {
-                mockUrl.openConnection();
-            }
-        };
+        verify(mockUrl, atLeastOnce()).openConnection();
     }
 
     @Test
     public void constructorOpensHttpConnection() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.PUT;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrl.getHost();
-                result = "localhost";
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("http");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrl.getHost()).thenReturn("localhost");
 
         new HttpsConnection(mockUrl, httpsMethod, null, false);
 
-        new Verifications()
-        {
-            {
-                mockUrl.openConnection();
-            }
-        };
+        verify(mockUrl, atLeastOnce()).openConnection();
     }
 
     @Test (expected = IllegalArgumentException.class)
     public void constructorThrowsIfHttpsProtocolIsNotExpected() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.PUT;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
 
         new HttpsConnection(mockUrl, httpsMethod, null, false);
     }
@@ -112,15 +104,8 @@ public class HttpsConnectionTest
     public void constructorThrowsIfHttpProtocolIsNotExpected() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.PUT;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("http");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
 
         new HttpsConnection(mockUrl, httpsMethod, null, true);
     }
@@ -130,15 +115,8 @@ public class HttpsConnectionTest
     public void constructorThrowsIoExceptionIfCannotOpenConnection() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.PUT;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = new IOException();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        doAnswer(invocation -> { throw new IOException(); }).when(mockUrl).openConnection();
 
         new HttpsConnection(mockUrl, httpsMethod);
     }
@@ -148,26 +126,13 @@ public class HttpsConnectionTest
     public void constructorSetsRequestMethod() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.PUT;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
 
         new HttpsConnection(mockUrl, httpsMethod);
 
-        new Verifications()
-        {
-            {
-                mockUrl.openConnection();
-            }
-        };
+        verify(mockUrl, atLeastOnce()).openConnection();
     }
 
     // Tests_SRS_HTTPSCONNECTION_11_022: [If the URI given does not use the HTTPS or HTTP protocol, the constructor shall throw an IllegalArgumentException.]
@@ -175,17 +140,9 @@ public class HttpsConnectionTest
     public void constructorRejectsNonHttpsUrl() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.PUT;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "unix";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("unix");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
 
         new HttpsConnection(mockUrl, httpsMethod);
     }
@@ -195,27 +152,14 @@ public class HttpsConnectionTest
     public void connectUsesCorrectUrl() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.PUT;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
         conn.connect();
 
-        new Verifications()
-        {
-            {
-                mockUrl.openConnection().connect();
-            }
-        };
+        verify(mockUrl.openConnection(), atLeastOnce()).connect();
     }
 
     // Tests_SRS_HTTPSCONNECTION_11_004: [The function shall stream the request body, if present, through the connection.]
@@ -225,17 +169,9 @@ public class HttpsConnectionTest
     {
         final HttpsMethod httpsMethod = HttpsMethod.PUT;
         byte[] body = { 1, 2, 3 };
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
         conn.writeOutput(body);
@@ -243,12 +179,7 @@ public class HttpsConnectionTest
         conn.connect();
 
         final byte[] expectedBody = { 1, 2, 3 };
-        new Verifications()
-        {
-            {
-                mockUrl.openConnection().getOutputStream().write(expectedBody);
-            }
-        };
+        verify(mockUrl.openConnection().getOutputStream(), atLeastOnce()).write(expectedBody);
     }
 
     // Tests_SRS_HTTPSCONNECTION_11_005: [The function shall throw a TransportException if the connection could not be established, or the server responded with a bad status code.]
@@ -256,19 +187,10 @@ public class HttpsConnectionTest
     public void connectThrowsIoExceptionIfCannotConnect() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.PUT;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.connect();
-                result = new IOException();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        doAnswer(invocation -> { throw new IOException(); }).when(mockUrlConn).connect();
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
         conn.connect();
@@ -279,27 +201,14 @@ public class HttpsConnectionTest
     public void setRequestMethodSetsRequestMethod() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.PUT;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
         conn.setRequestMethod(httpsMethod);
 
-        new Verifications()
-        {
-            {
-                mockUrlConn.setRequestMethod(httpsMethod.name());
-            }
-        };
+        verify(mockUrlConn, atLeastOnce()).setRequestMethod(httpsMethod.name());
     }
 
     // Tests_SRS_HTTPSCONNECTION_11_007: [The function shall throw an IllegalArgumentException if the request currently has a non-empty body and the new method is not a POST or a PUT.]
@@ -309,17 +218,8 @@ public class HttpsConnectionTest
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final HttpsMethod illegalHttpsMethod = HttpsMethod.DELETE;
         final byte[] body = { 1, 2, 3 };
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                returns(httpsMethod.name(), illegalHttpsMethod.name());
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
         conn.writeOutput(body);
@@ -333,27 +233,14 @@ public class HttpsConnectionTest
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final String field = "test-field";
         final String value = "test-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
         conn.setRequestHeader(field, value);
 
-        new Verifications()
-        {
-            {
-                mockUrl.openConnection().setRequestProperty(field, value);
-            }
-        };
+        verify(mockUrl.openConnection(), atLeastOnce()).setRequestProperty(field, value);
     }
 
     // Tests_SRS_HTTPSCONNECTION_11_023: [The function shall set the read timeout to the given value.]
@@ -364,27 +251,14 @@ public class HttpsConnectionTest
         final String field = "test-field";
         final String value = "test-value";
         final int timeout = 1;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
         conn.setReadTimeout(timeout);
 
-        new Verifications()
-        {
-            {
-                mockUrl.openConnection().setReadTimeout(timeout);
-            }
-        };
+        verify(mockUrl.openConnection(), atLeastOnce()).setReadTimeout(timeout);
     }
 
     @Test
@@ -394,130 +268,74 @@ public class HttpsConnectionTest
         final String field = "test-field";
         final String value = "test-value";
         final int timeout = 1;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
         conn.setConnectTimeout(timeout);
 
-        new Verifications()
-        {
-            {
-                mockUrl.openConnection().setConnectTimeout(timeout);
-            }
-        };
+        verify(mockUrl.openConnection(), atLeastOnce()).setConnectTimeout(timeout);
     }
 
     //Tests_SRS_HTTPSCONNECTION_25_024: [**The function shall set the the SSL context with the given value.**]**
     @Test
-    public void setSSLContextSetsContext(@Mocked final SSLContext mockedContext) throws IOException, TransportException
+    public void setSSLContextSetsContext() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final String field = "test-field";
         final String value = "test-value";
         final int timeout = 1;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
         final HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
-        Deencapsulation.invoke(conn, "setSSLContext", mockedContext);
+        TestReflection.invoke(conn, "setSSLContext", mockedContext);
 
-        new Verifications()
-        {
-            {
-                mockUrlConn.setSSLSocketFactory(mockedContext.getSocketFactory());
-                times = 1;
-            }
-        };
+        verify(mockUrlConn, times(1)).setSSLSocketFactory(mockedContext.getSocketFactory());
     }
 
     @Test
-    public void setSSLContextSetsContextWithProxy(@Mocked final SSLContext mockedContext, @Mocked final SSLSocketFactory mockedSocketFactory, @Mocked final HttpProxySocketFactory mockedHttpProxySocketFactory) throws IOException, TransportException
+    public void setSSLContextSetsContextWithProxy() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.POST;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockedContext.getSocketFactory();
-                result = mockedSocketFactory;
-                new HttpProxySocketFactory(mockedSocketFactory, mockProxySettings);
-                result = mockedHttpProxySocketFactory;
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        when(mockedContext.getSocketFactory()).thenReturn(mockedSocketFactory);
         final HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod, mockProxySettings);
 
-        Deencapsulation.invoke(conn, "setSSLContext", mockedContext);
+        TestReflection.invoke(conn, "setSSLContext", mockedContext);
 
-        new Verifications()
-        {
-            {
-                mockUrlConn.setSSLSocketFactory(mockedHttpProxySocketFactory);
-                times = 1;
-            }
-        };
+        verify(mockUrlConn, times(1)).setSSLSocketFactory(constructedHttpProxySocketFactory.constructed().get(0));
     }
 
     //Tests_SRS_HTTPSCONNECTION_34_026: [If this object uses HTTP, this function shall throw an UnsupportedOperationException.]
     @Test (expected = IllegalArgumentException.class)
-    public void HttpsConnectionConstructorThrowsIfHttp(@Mocked final SSLContext mockedContext) throws IOException, TransportException
+    public void HttpsConnectionConstructorThrowsIfHttp() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final String field = "test-field";
         final String value = "test-value";
         final int timeout = 1;
-        new Expectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "http";
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("http");
         final HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
     }
 
 
     //Tests_SRS_HTTPSCONNECTION_25_025: [The function shall throw IllegalArgumentException if the context is null value.**]**
     @Test (expected = IllegalArgumentException.class)
-    public void setSSLContextThrowsOnNullContext(@Mocked final SSLContext mockedContext) throws IOException, TransportException
+    public void setSSLContextThrowsOnNullContext() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final String field = "test-field";
         final String value = "test-value";
         final int timeout = 1;
-        new Expectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
         final HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
-        Deencapsulation.invoke(conn, "setSSLContext", SSLContext.class);
+        TestReflection.invoke(conn, "setSSLContext", SSLContext.class);
     }
 
     // Tests_SRS_HTTPSCONNECTION_11_010: [The function shall throw an IllegalArgumentException if the request does not currently use method POST or PUT and the body is non-empty.]
@@ -526,17 +344,9 @@ public class HttpsConnectionTest
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
         final byte[] body = { 1, 2 };
-        new Expectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
         conn.writeOutput(body);
@@ -548,17 +358,9 @@ public class HttpsConnectionTest
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
         final byte[] body = new byte[0];
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
         conn.writeOutput(body);
@@ -566,25 +368,14 @@ public class HttpsConnectionTest
 
     // Tests_SRS_HTTPSCONNECTION_11_011: [The function shall read from the input stream (response stream) and return the response.]
     @Test
-    public void readInputCompletelyReadsInputStream(
-            @Mocked final InputStream mockIs) throws IOException, TransportException
+    public void readInputCompletelyReadsInputStream() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getInputStream();
-                result = mockIs;
-                mockIs.read();
-                returns(1, 2, 3, -1);
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        when(mockUrlConn.getInputStream()).thenReturn(mockIs);
+        when(mockIs.read()).thenReturn(1, 2, 3, -1);
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -596,25 +387,14 @@ public class HttpsConnectionTest
 
     // Tests_SRS_HTTPSCONNECTION_11_019: [The function shall close the input stream after it has been completely read.]
     @Test
-    public void readInputClosesStreamIfExceptionWhileReading(
-            @Mocked final InputStream mockIs) throws IOException, TransportException
+    public void readInputClosesStreamIfExceptionWhileReading() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getInputStream();
-                result = mockIs;
-                mockIs.read();
-                result = new TransportException("This is a test exception");
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        when(mockUrlConn.getInputStream()).thenReturn(mockIs);
+        doAnswer(invocation -> { throw new TransportException("This is a test exception"); }).when(mockIs).read();
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -628,13 +408,7 @@ public class HttpsConnectionTest
             //expected exception, but not testing for it, so it can be ignored
         }
 
-        new Verifications()
-        {
-            {
-                mockIs.close();
-                times = 1;
-            }
-        };
+        verify(mockIs, times(1)).close();
     }
 
     // Tests_SRS_HTTPSCONNECTION_11_012: [The function shall throw a TransportException if the input stream could not be accessed.]
@@ -642,19 +416,10 @@ public class HttpsConnectionTest
     public void readInputFailsIfCannotAccessInputStream() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getInputStream();
-                result = new IOException();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        doAnswer(invocation -> { throw new IOException(); }).when(mockUrlConn).getInputStream();
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -667,19 +432,10 @@ public class HttpsConnectionTest
     {
         boolean exceptionCaught = false;
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getInputStream();
-                result = new NoRouteToHostException();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        doAnswer(invocation -> { throw new NoRouteToHostException(); }).when(mockUrlConn).getInputStream();
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -701,58 +457,32 @@ public class HttpsConnectionTest
 
     // Tests_SRS_HTTPSCONNECTION_11_019: [The function shall close the input stream after it has been completely read.]
     @Test
-    public void readInputClosesInputStream(@Mocked final InputStream mockIs) throws IOException, TransportException
+    public void readInputClosesInputStream() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getInputStream();
-                result = mockIs;
-                mockIs.read();
-                result = -1;
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        when(mockUrlConn.getInputStream()).thenReturn(mockIs);
+        when(mockIs.read()).thenReturn(-1);
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
         conn.readInput();
 
-        new Verifications()
-        {
-            {
-                mockIs.close();
-            }
-        };
+        verify(mockIs, atLeastOnce()).close();
     }
 
     // Tests_SRS_HTTPSCONNECTION_11_013: [The function shall read from the error stream and return the response.]
     @Test
-    public void readErrorCompletelyReadsErrorStream(
-            @Mocked final InputStream mockIs) throws IOException, TransportException
+    public void readErrorCompletelyReadsErrorStream() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getErrorStream();
-                result = mockIs;
-                mockIs.read();
-                returns(1, 2, 3, -1);
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        when(mockUrlConn.getErrorStream()).thenReturn(mockIs);
+        when(mockIs.read()).thenReturn(1, 2, 3, -1);
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -764,25 +494,14 @@ public class HttpsConnectionTest
 
     // Tests_SRS_HTTPSCONNECTION_11_020: [The function shall close the error stream after it has been completely read.]
     @Test
-    public void readErrorAlwaysClosesStream(
-            @Mocked final InputStream mockIs) throws IOException, TransportException
+    public void readErrorAlwaysClosesStream() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getErrorStream();
-                result = mockIs;
-                mockIs.read();
-                result = new TransportException("This is a test exception");
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        when(mockUrlConn.getErrorStream()).thenReturn(mockIs);
+        doAnswer(invocation -> { throw new TransportException("This is a test exception"); }).when(mockIs).read();
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -796,13 +515,7 @@ public class HttpsConnectionTest
             //expected exception, but not testing for it, so it can be ignored
         }
 
-        new Verifications()
-        {
-            {
-                mockIs.close();
-                times = 1;
-            }
-        };
+        verify(mockIs, times(1)).close();
     }
 
     // Tests_SRS_HTTPSCONNECTION_11_013: [The function shall read from the error stream and return the response.]
@@ -810,19 +523,10 @@ public class HttpsConnectionTest
     public void readErrorReturnsEmptyErrorReasonIfNoErrorReason() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getErrorStream();
-                result = null;
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        when(mockUrlConn.getErrorStream()).thenReturn(null);
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -837,19 +541,10 @@ public class HttpsConnectionTest
     public void readErrorFailsIfCannotAccessErrorStream() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getErrorStream();
-                result = new IOException();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        doAnswer(invocation -> { throw new IOException(); }).when(mockUrlConn).getErrorStream();
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -858,57 +553,32 @@ public class HttpsConnectionTest
 
     // Tests_SRS_HTTPSCONNECTION_11_020: [The function shall close the error stream after it has been completely read.]
     @Test
-    public void readErrorClosesErrorStream(@Mocked final InputStream mockIs) throws IOException, TransportException
+    public void readErrorClosesErrorStream() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getErrorStream();
-                result = mockIs;
-                mockIs.read();
-                result = -1;
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        when(mockUrlConn.getErrorStream()).thenReturn(mockIs);
+        when(mockIs.read()).thenReturn(-1);
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
         conn.readError();
 
-        new Verifications()
-        {
-            {
-                mockIs.close();
-            }
-        };
+        verify(mockIs, atLeastOnce()).close();
     }
 
     // Tests_SRS_HTTPSCONNECTION_11_015: [The function shall return the response status code.]
     @Test
-    public void getResponseStatusReturnsResponseStatus(
-            @Mocked final InputStream mockIs) throws IOException, TransportException
+    public void getResponseStatusReturnsResponseStatus() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
         final int status = 204;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getResponseCode();
-                result = status;
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        when(mockUrlConn.getResponseCode()).thenReturn(status);
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -919,23 +589,13 @@ public class HttpsConnectionTest
 
     // Tests_SRS_HTTPSCONNECTION_11_016: [The function shall throw a TransportException if no response was received.]
     @Test(expected = TransportException.class)
-    public void getResponseStatusFailsIfDidNotReceiveResponse(
-            @Mocked final InputStream mockIs) throws IOException, TransportException
+    public void getResponseStatusFailsIfDidNotReceiveResponse() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getResponseCode();
-                result = new IOException();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        doAnswer(invocation -> { throw new IOException(); }).when(mockUrlConn).getResponseCode();
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -958,19 +618,10 @@ public class HttpsConnectionTest
         final Map<String, List<String>> responseHeaders = new HashMap<>();
         responseHeaders.put(field0, values0);
         responseHeaders.put(field1, values1);
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getHeaderFields();
-                result = responseHeaders;
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        when(mockUrlConn.getHeaderFields()).thenReturn(responseHeaders);
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -992,19 +643,10 @@ public class HttpsConnectionTest
     public void getResponseHeadersFailsIfDidNotReceiveResponse() throws IOException, TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getHeaderFields();
-                result = new IOException();
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        doAnswer(invocation -> { throw new IOException(); }).when(mockUrlConn).getHeaderFields();
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
         conn.connect();
 
@@ -1017,26 +659,17 @@ public class HttpsConnectionTest
     {
         //arrange
         final HttpsMethod httpsMethod = HttpsMethod.POST;
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-                mockUrl.openConnection();
-                result = mockUrlConn;
-                mockUrlConn.getRequestMethod();
-                result = httpsMethod.name();
-                mockUrlConn.getURL();
-                result = mockUrl;
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
+        when(mockUrl.openConnection()).thenReturn(mockUrlConn);
+        when(mockUrlConn.getRequestMethod()).thenReturn(httpsMethod.name());
+        when(mockUrlConn.getURL()).thenReturn(mockUrl);
         HttpsConnection conn = new HttpsConnection(mockUrl, httpsMethod);
 
         byte[] expectedBody = "test".getBytes(StandardCharsets.UTF_8);
         conn.writeOutput(expectedBody);
 
         //act
-        byte[] actual = Deencapsulation.invoke(conn, "getBody");
+        byte[] actual = TestReflection.invoke(conn, "getBody");
 
         //assert
         Assert.assertArrayEquals(expectedBody, actual);

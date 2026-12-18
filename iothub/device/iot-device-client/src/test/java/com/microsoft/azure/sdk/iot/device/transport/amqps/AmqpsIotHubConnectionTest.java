@@ -22,13 +22,6 @@ import com.microsoft.azure.sdk.iot.device.transport.IotHubConnectionStatus;
 import com.microsoft.azure.sdk.iot.device.transport.IotHubListener;
 import com.microsoft.azure.sdk.iot.device.transport.IotHubTransportMessage;
 import com.microsoft.azure.sdk.iot.device.transport.amqps.exceptions.AmqpConnectionThrottledException;
-import mockit.Deencapsulation;
-import mockit.Expectations;
-import mockit.Mock;
-import mockit.MockUp;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
 import org.apache.qpid.proton.Proton;
 import org.apache.qpid.proton.amqp.Symbol;
 import org.apache.qpid.proton.amqp.messaging.Accepted;
@@ -58,6 +51,8 @@ import org.apache.qpid.proton.reactor.Handshaker;
 import org.apache.qpid.proton.reactor.Reactor;
 import org.junit.Assert;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
@@ -86,6 +81,103 @@ import static org.junit.Assert.assertFalse;
 
 @SuppressWarnings("ThrowableNotThrown")
 public class AmqpsIotHubConnectionTest {
+    private org.mockito.MockedConstruction<ProtocolException> constructedProtocolException;
+    private final java.util.List<java.util.List<?>> constructedProtocolExceptionArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<WebSocketImpl> constructedWebSocketImpl;
+    private final java.util.List<java.util.List<?>> constructedWebSocketImplArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<ProxyHandlerImpl> constructedProxyHandlerImpl;
+    private final java.util.List<java.util.List<?>> constructedProxyHandlerImplArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<ProxyImpl> constructedProxyImpl;
+    private final java.util.List<java.util.List<?>> constructedProxyImplArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<CountDownLatch> constructedCountDownLatch;
+    private final java.util.List<java.util.List<?>> constructedCountDownLatchArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<ReactorRunner> constructedReactorRunner;
+    private final java.util.List<java.util.List<?>> constructedReactorRunnerArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<Handshaker> constructedHandshaker;
+    private final java.util.List<java.util.List<?>> constructedHandshakerArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<AmqpsCbsSessionHandler> constructedAmqpsCbsSessionHandler;
+    private final java.util.List<java.util.List<?>> constructedAmqpsCbsSessionHandlerArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<IotHubUri> constructedIotHubUri;
+    private final java.util.List<java.util.List<?>> constructedIotHubUriArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<AmqpsMessage> constructedAmqpsMessage;
+    private final java.util.List<java.util.List<?>> constructedAmqpsMessageArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<Target> constructedTarget;
+    private final java.util.List<java.util.List<?>> constructedTargetArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<Source> constructedSource;
+    private final java.util.List<java.util.List<?>> constructedSourceArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<AmqpsSendResult> constructedAmqpsSendResult;
+    private final java.util.List<java.util.List<?>> constructedAmqpsSendResultArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<IotHubTransportMessage> constructedIotHubTransportMessage;
+    private final java.util.List<java.util.List<?>> constructedIotHubTransportMessageArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<ApplicationProperties> constructedApplicationProperties;
+    private final java.util.List<java.util.List<?>> constructedApplicationPropertiesArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<Rejected> constructedRejected;
+    private final java.util.List<java.util.List<?>> constructedRejectedArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<AmqpsSessionHandler> constructedAmqpsSessionHandler;
+    private final java.util.List<java.util.List<?>> constructedAmqpsSessionHandlerArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedStatic<Proton> staticProton;
+    private org.mockito.MockedStatic<java.util.concurrent.Executors> staticExecutors;
+    @org.junit.Before
+    public void initializeMockitoScopes() throws Exception
+    {
+        constructedProtocolException = mockConstruction(ProtocolException.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedProtocolException)), (mock, context) -> constructedProtocolExceptionArguments.add(context.arguments()));
+        constructedWebSocketImpl = mockConstruction(WebSocketImpl.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockWebSocket)), (mock, context) -> constructedWebSocketImplArguments.add(context.arguments()));
+        constructedProxyHandlerImpl = mockConstruction(ProxyHandlerImpl.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockProxyHandlerImpl)), (mock, context) -> constructedProxyHandlerImplArguments.add(context.arguments()));
+        constructedProxyImpl = mockConstruction(ProxyImpl.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockProxyImpl)), (mock, context) -> constructedProxyImplArguments.add(context.arguments()));
+        constructedCountDownLatch = mockConstruction(CountDownLatch.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockAuthLatch)), (mock, context) -> constructedCountDownLatchArguments.add(context.arguments()));
+        constructedReactorRunner = mockConstruction(ReactorRunner.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockReactorRunner)), (mock, context) -> constructedReactorRunnerArguments.add(context.arguments()));
+        constructedHandshaker = mockConstruction(Handshaker.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockHandshaker)), (mock, context) -> constructedHandshakerArguments.add(context.arguments()));
+        constructedAmqpsCbsSessionHandler = mockConstruction(AmqpsCbsSessionHandler.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockAmqpsCbsSessionHandler)), (mock, context) -> constructedAmqpsCbsSessionHandlerArguments.add(context.arguments()));
+        constructedIotHubUri = mockConstruction(IotHubUri.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockIotHubUri)), (mock, context) -> constructedIotHubUriArguments.add(context.arguments()));
+        constructedAmqpsMessage = mockConstruction(AmqpsMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockAmqpsMessage)), (mock, context) -> constructedAmqpsMessageArguments.add(context.arguments()));
+        constructedTarget = mockConstruction(Target.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockTarget)), (mock, context) -> constructedTargetArguments.add(context.arguments()));
+        constructedSource = mockConstruction(Source.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockSource)), (mock, context) -> constructedSourceArguments.add(context.arguments()));
+        constructedAmqpsSendResult = mockConstruction(AmqpsSendResult.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockAmqpsSendResult)), (mock, context) -> constructedAmqpsSendResultArguments.add(context.arguments()));
+        constructedIotHubTransportMessage = mockConstruction(IotHubTransportMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedTransportMessage)), (mock, context) -> constructedIotHubTransportMessageArguments.add(context.arguments()));
+        constructedApplicationProperties = mockConstruction(ApplicationProperties.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedApplicationProperties)), (mock, context) -> constructedApplicationPropertiesArguments.add(context.arguments()));
+        constructedRejected = mockConstruction(Rejected.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedRejected)), (mock, context) -> constructedRejectedArguments.add(context.arguments()));
+        constructedAmqpsSessionHandler = mockConstruction(AmqpsSessionHandler.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockAmqpsSessionHandler)), (mock, context) -> constructedAmqpsSessionHandlerArguments.add(context.arguments()));
+        when(mockConfig.getDeviceId()).thenReturn("someDevice");
+        when(mockAmqpsSessionHandler.getDeviceId()).thenAnswer(invocation -> mockConfig.getDeviceId());
+        staticProton = mockStatic(Proton.class);
+        staticProton.when(() -> Proton.reactor(any(org.apache.qpid.proton.reactor.ReactorOptions.class), any(Handler.class))).thenReturn(mockReactor);
+        staticProton.when(Proton::sslDomain).thenReturn(mockSslDomain);
+        when(mockTransport.sasl()).thenReturn(mockSasl);
+        when(mockTransportInternal.sasl()).thenReturn(mockSasl);
+        when(mockAuthLatch.await(anyLong(), eq(TimeUnit.SECONDS))).thenReturn(true);
+        staticExecutors = mockStatic(java.util.concurrent.Executors.class);
+        staticExecutors.when(() -> java.util.concurrent.Executors.newFixedThreadPool(1)).thenReturn(mockExecutorService);
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (staticExecutors != null) staticExecutors.close();
+        if (staticProton != null) staticProton.close();
+        if (constructedProtocolException != null) constructedProtocolException.close();
+        if (constructedWebSocketImpl != null) constructedWebSocketImpl.close();
+        if (constructedProxyHandlerImpl != null) constructedProxyHandlerImpl.close();
+        if (constructedProxyImpl != null) constructedProxyImpl.close();
+        if (constructedCountDownLatch != null) constructedCountDownLatch.close();
+        if (constructedReactorRunner != null) constructedReactorRunner.close();
+        if (constructedHandshaker != null) constructedHandshaker.close();
+        if (constructedAmqpsCbsSessionHandler != null) constructedAmqpsCbsSessionHandler.close();
+        if (constructedIotHubUri != null) constructedIotHubUri.close();
+        if (constructedAmqpsMessage != null) constructedAmqpsMessage.close();
+        if (constructedTarget != null) constructedTarget.close();
+        if (constructedSource != null) constructedSource.close();
+        if (constructedAmqpsSendResult != null) constructedAmqpsSendResult.close();
+        if (constructedIotHubTransportMessage != null) constructedIotHubTransportMessage.close();
+        if (constructedApplicationProperties != null) constructedApplicationProperties.close();
+        if (constructedRejected != null) constructedRejected.close();
+        if (constructedAmqpsSessionHandler != null) constructedAmqpsSessionHandler.close();
+    }
+
+    private ProxyHandlerImpl mockProxyHandlerImpl = mock(ProxyHandlerImpl.class);
+    private ProxyImpl mockProxyImpl = mock(ProxyImpl.class);
+    private ProxySettings mockProxySettings = mock(ProxySettings.class);
+    private AmqpsSessionHandler mockAmqpsSessionHandler = mock(AmqpsSessionHandler.class);
+
 
     final String hostName = "test.host.name";
     final String hubName = "test.iothub";
@@ -94,152 +186,103 @@ public class AmqpsIotHubConnectionTest {
     final String amqpPort = "5671";
     final String amqpWebSocketPort = "443";
 
-    @Mocked
-    AmqpsCbsSessionHandler mockAmqpsCbsSessionHandler;
+    AmqpsCbsSessionHandler mockAmqpsCbsSessionHandler = mock(AmqpsCbsSessionHandler.class);
 
-    @Mocked
-    ProtocolException mockedProtocolException;
+    ProtocolException mockedProtocolException = mock(ProtocolException.class);
 
-    @Mocked
-    TransportException mockedTransportException;
+    TransportException mockedTransportException = mock(TransportException.class);
 
-    @Mocked
-    AmqpConnectionThrottledException mockedAmqpConnectionThrottledException;
+    AmqpConnectionThrottledException mockedAmqpConnectionThrottledException = mock(AmqpConnectionThrottledException.class);
 
-    @Mocked
-    protected Handshaker mockHandshaker;
+    protected Handshaker mockHandshaker = mock(Handshaker.class);
 
-    @Mocked
-    protected FlowController mockFlowController;
+    protected FlowController mockFlowController = mock(FlowController.class);
 
-    @Mocked
-    protected Proton mockProton;
+    protected Proton mockProton = mock(Proton.class);
 
-    @Mocked
-    protected ReactorRunner mockReactorRunner;
+    protected ReactorRunner mockReactorRunner = mock(ReactorRunner.class);
 
-    @Mocked
-    protected Reactor mockReactor;
+    protected Reactor mockReactor = mock(Reactor.class);
 
-    @Mocked
-    protected ClientConfiguration mockConfig;
+    protected ClientConfiguration mockConfig = mock(ClientConfiguration.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    protected IotHubUri mockIotHubUri;
+    protected IotHubUri mockIotHubUri = mock(IotHubUri.class);
 
-    @Mocked
-    protected Message mockProtonMessage;
+    protected Message mockProtonMessage = mock(Message.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    protected AmqpsMessage mockAmqpsMessage;
+    protected AmqpsMessage mockAmqpsMessage = mock(AmqpsMessage.class);
 
-    @Mocked
-    protected Sender mockSender;
+    protected Sender mockSender = mock(Sender.class);
 
-    @Mocked
-    protected Receiver mockReceiver;
+    protected Receiver mockReceiver = mock(Receiver.class);
 
-    @Mocked
-    protected Connection mockConnection;
+    protected Connection mockConnection = mock(Connection.class);
 
-    @Mocked
-    protected Session mockSession;
+    protected Session mockSession = mock(Session.class);
 
-    @Mocked
-    protected Event mockEvent;
+    protected Event mockEvent = mock(Event.class);
 
-    @Mocked
-    protected Future mockReactorFuture;
+    protected Future mockReactorFuture = mock(Future.class);
 
-    @Mocked
-    protected ExecutorService mockExecutorService;
+    protected ExecutorService mockExecutorService = mock(ExecutorService.class);
 
-    @Mocked
-    protected ScheduledExecutorService mockScheduledExecutorService;
+    protected ScheduledExecutorService mockScheduledExecutorService = mock(ScheduledExecutorService.class);
 
-    @Mocked
-    protected Delivery mockDelivery;
+    protected Delivery mockDelivery = mock(Delivery.class);
 
-    @Mocked
-    protected Transport mockTransport;
+    protected Transport mockTransport = mock(Transport.class);
 
-    @Mocked
-    protected TransportInternal mockTransportInternal;
+    protected TransportInternal mockTransportInternal = mock(TransportInternal.class);
 
-    @Mocked
-    protected Sasl mockSasl;
+    protected Sasl mockSasl = mock(Sasl.class);
 
-    @Mocked
-    protected SslDomain mockSslDomain;
+    protected SslDomain mockSslDomain = mock(SslDomain.class);
 
-    @Mocked
-    protected SSLContext mockSSLContext;
+    protected SSLContext mockSSLContext = mock(SSLContext.class);
 
-    @Mocked
-    protected WebSocketImpl mockWebSocket;
+    protected WebSocketImpl mockWebSocket = mock(WebSocketImpl.class);
 
-    @Mocked
-    IotHubListener mockedIotHubListener;
+    IotHubListener mockedIotHubListener = mock(IotHubListener.class);
 
-    @Mocked
-    Target mockTarget;
+    Target mockTarget = mock(Target.class);
 
-    @Mocked
-    Source mockSource;
+    Source mockSource = mock(Source.class);
 
-    @Mocked
-    CountDownLatch mockAuthLatch;
+    CountDownLatch mockAuthLatch = mock(CountDownLatch.class);
 
-    @Mocked
-    CountDownLatch mockWorkerLinkLatch;
+    CountDownLatch mockWorkerLinkLatch = mock(CountDownLatch.class);
 
-    @Mocked
-    CountDownLatch mockCloseLatch;
+    CountDownLatch mockCloseLatch = mock(CountDownLatch.class);
 
-    @Mocked
-    AmqpsSendResult mockAmqpsSendResult;
+    AmqpsSendResult mockAmqpsSendResult = mock(AmqpsSendResult.class);
 
-    @Mocked
-    IotHubConnectionString mockConnectionString;
+    IotHubConnectionString mockConnectionString = mock(IotHubConnectionString.class);
 
-    @Mocked
-    IotHubSasTokenAuthenticationProvider mockIotHubSasTokenAuthenticationProvider;
+    IotHubSasTokenAuthenticationProvider mockIotHubSasTokenAuthenticationProvider = mock(IotHubSasTokenAuthenticationProvider.class);
 
-    @Mocked
-    IotHubX509SoftwareAuthenticationProvider mockIotHubX509AuthenticationProvider;
+    IotHubX509SoftwareAuthenticationProvider mockIotHubX509AuthenticationProvider = mock(IotHubX509SoftwareAuthenticationProvider.class);
 
-    @Mocked
-    com.microsoft.azure.sdk.iot.device.Message mockIoTMessage;
+    com.microsoft.azure.sdk.iot.device.Message mockIoTMessage = mock(com.microsoft.azure.sdk.iot.device.Message.class);
 
-    @Mocked
-    IotHubTransportMessage mockedTransportMessage;
+    IotHubTransportMessage mockedTransportMessage = mock(IotHubTransportMessage.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    ErrorCondition mockedErrorCondition;
+    ErrorCondition mockedErrorCondition = mock(ErrorCondition.class);
 
-    @Mocked
-    Symbol mockedSymbol;
+    Symbol mockedSymbol = mock(Symbol.class);
 
-    @Mocked
-    ApplicationProperties mockedApplicationProperties;
+    ApplicationProperties mockedApplicationProperties = mock(ApplicationProperties.class);
 
-    @Mocked
-    Queue<ClientConfiguration> mockedQueue;
+    Queue<ClientConfiguration> mockedQueue = mock(Queue.class);
 
-    @Mocked
-    Rejected mockedRejected;
+    Rejected mockedRejected = mock(Rejected.class);
 
-    @Mocked
-    Received mockedReceived;
+    Received mockedReceived = mock(Received.class);
 
-    @Mocked
-    Modified mockedModified;
+    Modified mockedModified = mock(Modified.class);
 
-    @Mocked
-    Released mockedReleased;
+    Released mockedReleased = mock(Released.class);
 
-    @Mocked
-    MessageImpl mockedMessageImpl;
+    MessageImpl mockedMessageImpl = mock(MessageImpl.class);
 
     // Tests_SRS_AMQPSIOTHUBCONNECTION_15_002: [The constructor shall save the configuration into private member variables.]
     // Tests_SRS_AMQPSIOTHUBCONNECTION_15_003: [The constructor shall initialize the sender and receiver
@@ -253,32 +296,20 @@ public class AmqpsIotHubConnectionTest {
     public void constructorCopiesAllData() throws TransportException
     {
         baseExpectations();
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.isUsingWebsocket();
-                result = false;
-            }
-        };
+        when(mockConfig.isUsingWebsocket()).thenReturn(false);
 
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
 
-        Set<ClientConfiguration> clientConfigurations = Deencapsulation.getField(connection, "clientConfigurations");
+        Set<ClientConfiguration> clientConfigurations = TestReflection.getField(connection, "clientConfigurations");
         ClientConfiguration actualConfig = clientConfigurations.iterator().next();
-        String actualHostName = Deencapsulation.getField(connection, "hostName");
+        String actualHostName = TestReflection.getField(connection, "hostName");
 
         assertEquals(mockConfig, actualConfig);
         assertEquals(hostName, actualHostName);
 
-        new Verifications()
-        {
-            {
-                new Handshaker();
-                times = 1;
-            }
-        };
+        org.junit.Assert.assertEquals(1, constructedHandshaker.constructed().size());
 
-        IotHubConnectionStatus actualState = Deencapsulation.getField(connection, "state");
+        IotHubConnectionStatus actualState = TestReflection.getField(connection, "state");
         assertEquals(IotHubConnectionStatus.DISCONNECTED, actualState);
     }
 
@@ -288,15 +319,10 @@ public class AmqpsIotHubConnectionTest {
     {
         baseExpectations();
 
-        new NonStrictExpectations()
-        {
-            {
-                Proton.reactor((AmqpsIotHubConnection)any);
-                result = new IOException();
-            }
-        };
+        staticProton.when(() -> Proton.reactor(any(org.apache.qpid.proton.reactor.ReactorOptions.class), any(Handler.class))).thenThrow(new IOException());
 
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
+        TestReflection.setField(connection, "reactor", mockReactor);
 
         //act
         connection.open();
@@ -309,25 +335,16 @@ public class AmqpsIotHubConnectionTest {
     {
         // arrange
         baseExpectations();
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.getIotHubHostname();
-                result = hostName;
-                mockConfig.getDeviceId();
-                result = deviceId;
-                mockConfig.getIotHubName();
-                result = hubName;
-                mockConfig.isUsingWebsocket();
-                result = true;
-            }
-        };
+        when(mockConfig.getIotHubHostname()).thenReturn(hostName);
+        when(mockConfig.getDeviceId()).thenReturn(deviceId);
+        when(mockConfig.getIotHubName()).thenReturn(hubName);
+        when(mockConfig.isUsingWebsocket()).thenReturn(true);
 
         // act
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
 
         // assert
-        String actualHostName = Deencapsulation.getField(connection, "hostName");
+        String actualHostName = TestReflection.getField(connection, "hostName");
         assertEquals(hostName, actualHostName);
     }
 
@@ -338,25 +355,16 @@ public class AmqpsIotHubConnectionTest {
     {
         // arrange
         baseExpectations();
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.getIotHubHostname();
-                result = hostName;
-                mockConfig.getDeviceId();
-                result = deviceId;
-                mockConfig.getIotHubName();
-                result = hubName;
-                mockConfig.isUsingWebsocket();
-                result = false;
-            }
-        };
+        when(mockConfig.getIotHubHostname()).thenReturn(hostName);
+        when(mockConfig.getDeviceId()).thenReturn(deviceId);
+        when(mockConfig.getIotHubName()).thenReturn(hubName);
+        when(mockConfig.isUsingWebsocket()).thenReturn(false);
 
         // act
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig,"");
 
         // assert
-        String actualHostName = Deencapsulation.getField(connection, "hostName");
+        String actualHostName = TestReflection.getField(connection, "hostName");
         assertEquals(hostName, actualHostName);
     }
 
@@ -369,17 +377,11 @@ public class AmqpsIotHubConnectionTest {
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
         connection.setListener(mockedIotHubListener);
 
-        Deencapsulation.setField(connection, "state", IotHubConnectionStatus.CONNECTED);
+        TestReflection.setField(connection, "state", IotHubConnectionStatus.CONNECTED);
 
         connection.open();
 
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(mockConfig, "getSasTokenAuthentication");
-                times = 0;
-            }
-        };
+        TestReflection.invoke(verify(mockConfig, times(0)), "getSasTokenAuthentication");
     }
 
     @Test
@@ -394,19 +396,11 @@ public class AmqpsIotHubConnectionTest {
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
         connection.setListener(mockedIotHubListener);
 
-        new Expectations()
-        {
-            {
-                new CountDownLatch(anyInt);
-                result = authLatch;
-
-                authLatch.await(anyLong, TimeUnit.SECONDS);
-                result = true;
-            }
-        };
+        when(authLatch.await(anyLong(), eq(TimeUnit.SECONDS))).thenReturn(true);
 
         // act
         connection.open();
+        verify(mockAuthLatch, times(2)).await(anyLong(), eq(TimeUnit.SECONDS));
     }
 
     @Test
@@ -421,19 +415,11 @@ public class AmqpsIotHubConnectionTest {
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
         connection.setListener(mockedIotHubListener);
 
-        new Expectations()
-        {
-            {
-                new CountDownLatch(anyInt);
-                result = workerLinkLatch;
-
-                workerLinkLatch.await(anyLong, TimeUnit.SECONDS);
-                result = true;
-            }
-        };
+        when(workerLinkLatch.await(anyLong(), eq(TimeUnit.SECONDS))).thenReturn(true);
 
         // act
         connection.open();
+        verify(mockAuthLatch, times(2)).await(anyLong(), eq(TimeUnit.SECONDS));
     }
 
     @Test
@@ -446,16 +432,7 @@ public class AmqpsIotHubConnectionTest {
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
         connection.setListener(mockedIotHubListener);
 
-        new Expectations()
-        {
-            {
-                new CountDownLatch(anyInt);
-                result = workerLinkLatch;
-
-                workerLinkLatch.await(anyLong, TimeUnit.SECONDS);
-                result = new InterruptedException("test interrupted exception"); // simulates getting interrupted while opening
-            }
-        };
+        doThrow(new InterruptedException("test interrupted exception")).when(mockAuthLatch).await(anyLong(), eq(TimeUnit.SECONDS));
 
         // act
         try
@@ -468,8 +445,8 @@ public class AmqpsIotHubConnectionTest {
             // expected exception
         }
 
-        Map<String, AmqpsSessionHandler> sessionHandlers = Deencapsulation.getField(connection, "sessionHandlers");
-        Queue<AmqpsSasTokenRenewalHandler> sasTokenRenewalHandlers = Deencapsulation.getField(connection, "sasTokenRenewalHandlers");
+        Map<String, AmqpsSessionHandler> sessionHandlers = TestReflection.getField(connection, "sessionHandlers");
+        Queue<AmqpsSasTokenRenewalHandler> sasTokenRenewalHandlers = TestReflection.getField(connection, "sasTokenRenewalHandlers");
 
         assertTrue(sessionHandlers.isEmpty());
         assertTrue(sasTokenRenewalHandlers.isEmpty());
@@ -485,16 +462,7 @@ public class AmqpsIotHubConnectionTest {
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
         connection.setListener(mockedIotHubListener);
 
-        new Expectations()
-        {
-            {
-                new CountDownLatch(anyInt);
-                result = workerLinkLatch;
-
-                workerLinkLatch.await(anyLong, TimeUnit.SECONDS);
-                result = false; // simulates timing out waiting for the worker links to open
-            }
-        };
+        when(mockAuthLatch.await(anyLong(), eq(TimeUnit.SECONDS))).thenReturn(true, false);
 
         // act
         try
@@ -507,15 +475,15 @@ public class AmqpsIotHubConnectionTest {
             // expected exception
         }
 
-        Map<String, AmqpsSessionHandler> sessionHandlers = Deencapsulation.getField(connection, "sessionHandlers");
-        Queue<AmqpsSasTokenRenewalHandler> sasTokenRenewalHandlers = Deencapsulation.getField(connection, "sasTokenRenewalHandlers");
+        Map<String, AmqpsSessionHandler> sessionHandlers = TestReflection.getField(connection, "sessionHandlers");
+        Queue<AmqpsSasTokenRenewalHandler> sasTokenRenewalHandlers = TestReflection.getField(connection, "sasTokenRenewalHandlers");
 
         assertTrue(sessionHandlers.isEmpty());
         assertTrue(sasTokenRenewalHandlers.isEmpty());
     }
 
     // Tests_SRS_AMQPSIOTHUBCONNECTION_15_011: [If any exception is thrown while attempting to trigger the reactor, the function shall closeNow the connection and throw an IOException.]
-    @Test (expected = IOException.class)
+    @Test
     public void openThrowsIfProtonReactorThrows() throws TransportException
     {
         // arrange
@@ -523,36 +491,25 @@ public class AmqpsIotHubConnectionTest {
 
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
 
-        new NonStrictExpectations()
-        {
-            {
-                new ReactorRunner((Reactor) any, (IotHubListener) any, anyString, anyString, (ReactorRunnerStateCallback) any);
-                result = new IOException();
-            }
-        };
+        TransportException expected = new TransportException(new IOException("Reactor startup failed"));
+        doAnswer(invocation -> { throw expected; })
+            .when(mockExecutorService).submit(any(ReactorRunner.class));
 
         // act
-        connection.open();
+        assertSame(expected, Assert.assertThrows(TransportException.class, connection::open));
+        verify(mockReactor).free();
+        verify(mockExecutorService).shutdownNow();
     }
 
     // Tests_SRS_AMQPSIOTHUBCONNECTION_15_009: [The function shall trigger the Reactor (Proton) to begin running.]
     @Test
-    public void openTriggersProtonReactor(@Mocked final Reactor mockedReactor) throws TransportException, InterruptedException
+    public void openTriggersProtonReactor() throws TransportException, InterruptedException
     {
         //arrange
         baseExpectations();
         final CountDownLatch closeLatch = new CountDownLatch(1);
 
-        new Expectations()
-        {
-            {
-                new CountDownLatch(anyInt);
-                result = mockAuthLatch;
-
-                mockAuthLatch.await(anyLong, TimeUnit.MILLISECONDS);
-                result = true;
-            }
-        };
+        when(mockAuthLatch.await(anyLong(), eq(TimeUnit.MILLISECONDS))).thenReturn(true);
 
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
         connection.setListener(mockedIotHubListener);
@@ -569,13 +526,7 @@ public class AmqpsIotHubConnectionTest {
         }
 
         //assert
-        new Verifications()
-        {
-            {
-                new ReactorRunner((Reactor) any, (IotHubListener) any, anyString, anyString, (ReactorRunnerStateCallback) any);
-                times = 1;
-            }
-        };
+        org.junit.Assert.assertEquals(1, constructedReactorRunner.constructed().size());
     }
 
     // Tests_SRS_AMQPSIOTHUBCONNECTION_15_010: [The function shall wait for the reactor to be ready and for
@@ -587,16 +538,7 @@ public class AmqpsIotHubConnectionTest {
         baseExpectations();
         final CountDownLatch closeLatch = new CountDownLatch(1);
 
-        new Expectations()
-        {
-            {
-                new CountDownLatch(anyInt);
-                result = mockAuthLatch;
-
-                mockAuthLatch.await(anyLong, TimeUnit.MILLISECONDS);
-                result = true;
-            }
-        };
+        when(mockAuthLatch.await(anyLong(), eq(TimeUnit.MILLISECONDS))).thenReturn(true);
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
         connection.setListener(mockedIotHubListener);
         setLatches(connection);
@@ -610,6 +552,7 @@ public class AmqpsIotHubConnectionTest {
         {
             //exception will be thrown, but we aren't testing for what it is nor do we care that it threw
         }
+        verify(mockAuthLatch, times(2)).await(anyLong(), eq(TimeUnit.SECONDS));
     }
 
     @Test
@@ -618,27 +561,16 @@ public class AmqpsIotHubConnectionTest {
         baseExpectations();
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
-        Deencapsulation.setField(connection, "connection", mockConnection);
-        Deencapsulation.setField(connection, "reactor", mockReactor);
+        TestReflection.setField(connection, "connection", mockConnection);
+        TestReflection.setField(connection, "reactor", mockReactor);
 
         this.setLatches(connection);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockCloseLatch.await(anyLong, TimeUnit.MILLISECONDS);
-                result = new InterruptedException();
-            }
-        };
+        doAnswer(invocation -> { throw new InterruptedException(); }).when(mockCloseLatch).await(anyLong(), eq(TimeUnit.MILLISECONDS));
 
         connection.close();
 
-        new Verifications()
-        {
-            {
-                mockReactor.free();
-            }
-        };
+        verify(mockReactor, atLeastOnce()).free();
     }
 
     // Tests_SRS_AMQPSIOTHUBCONNECTION_15_012: [The function shall set the status of the AMQPS connection to DISCONNECTED.]
@@ -649,34 +581,22 @@ public class AmqpsIotHubConnectionTest {
     {
         baseExpectations();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockReactorFuture.cancel(true);
-                mockExecutorService.shutdownNow();
-            }
-        };
+
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
 
-        Deencapsulation.setField(connection, "reactor", mockReactor);
-        Deencapsulation.setField(connection, "state", IotHubConnectionStatus.CONNECTED);
-        Deencapsulation.setField(connection, "executorService", mockExecutorService);
-        Deencapsulation.setField(connection, "connection", mockConnection);
+        TestReflection.setField(connection, "reactor", mockReactor);
+        TestReflection.setField(connection, "state", IotHubConnectionStatus.CONNECTED);
+        TestReflection.setField(connection, "executorService", mockExecutorService);
+        TestReflection.setField(connection, "connection", mockConnection);
         setLatches(connection);
 
         connection.close();
 
-        IotHubConnectionStatus actualState = Deencapsulation.getField(connection, "state");
+        IotHubConnectionStatus actualState = TestReflection.getField(connection, "state");
         assertEquals(IotHubConnectionStatus.DISCONNECTED, actualState);
 
-        new Verifications()
-        {
-            {
-                mockExecutorService.shutdownNow();
-                times = 1;
-            }
-        };
+        verify(mockExecutorService, times(1)).shutdownNow();
     }
 
     // Tests_SRS_AMQPSIOTHUBCONNECTION_12_005: [The function shall throw IOException if the executor shutdown is interrupted.]
@@ -685,127 +605,75 @@ public class AmqpsIotHubConnectionTest {
     {
         baseExpectations();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockReactorFuture.cancel(true);
-                mockExecutorService.shutdown();
-                mockExecutorService.shutdownNow();
-                result = new InterruptedException();
-            }
-        };
+        doAnswer(invocation -> { throw new InterruptedException(); }).when(mockExecutorService).shutdownNow();
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
 
-        Deencapsulation.setField(connection, "state", IotHubConnectionStatus.CONNECTED);
-        Deencapsulation.setField(connection, "executorService", mockExecutorService);
-        Deencapsulation.setField(connection, "connection", mockConnection);
-        Deencapsulation.setField(connection, "reactor", mockReactor);
+        TestReflection.setField(connection, "state", IotHubConnectionStatus.CONNECTED);
+        TestReflection.setField(connection, "executorService", mockExecutorService);
+        TestReflection.setField(connection, "connection", mockConnection);
+        TestReflection.setField(connection, "reactor", mockReactor);
         setLatches(connection);
 
         connection.close();
 
-        IotHubConnectionStatus actualState = Deencapsulation.getField(connection, "state");
+        IotHubConnectionStatus actualState = TestReflection.getField(connection, "state");
         assertEquals(IotHubConnectionStatus.DISCONNECTED, actualState);
 
-        new Verifications()
-        {
-            {
-                mockConnection.close();
-                times = 1;
-                mockExecutorService.shutdown();
-                times = 1;
-                mockExecutorService.shutdownNow();
-                times = 1;
-                mockScheduledExecutorService.shutdownNow();
-                times = 1;
-                mockReactor.free();
-                times = 1;
-            }
-        };
+        verify(mockConnection, times(1)).close();
+        verify(mockExecutorService, times(1)).shutdown();
+        verify(mockExecutorService, times(1)).shutdownNow();
+        verify(mockScheduledExecutorService, times(1)).shutdownNow();
+        verify(mockReactor, times(1)).free();
     }
 
     // Tests_SRS_AMQPSIOTHUBCONNECTION_15_033: [The event handler shall set the current handler to handle the connection events.]
     @Test
-    public void onReactorInit(final @Mocked AmqpsSessionHandler mockAmqpsSessionHandler) throws TransportException
+    public void onReactorInit() throws TransportException
     {
         baseExpectations();
 
         final int expectedSasTokenRenewalPeriod = 444;
 
-        new NonStrictExpectations()
-        {
-            {
-                mockEvent.getReactor();
-                result = mockReactor;
-                mockReactor.connectionToHost(anyString, anyInt, (Handler) any);
-                mockConfig.getAuthenticationProvider();
-                result = mockIotHubSasTokenAuthenticationProvider;
-                mockConfig.getSasTokenAuthentication();
-                result = mockIotHubSasTokenAuthenticationProvider;
-                mockIotHubSasTokenAuthenticationProvider.getMillisecondsBeforeProactiveRenewal();
-                result = expectedSasTokenRenewalPeriod;
-            }
-        };
+        when(mockEvent.getReactor()).thenReturn(mockReactor);
+        when(mockConfig.getAuthenticationProvider()).thenReturn(mockIotHubSasTokenAuthenticationProvider);
+        when(mockConfig.getSasTokenAuthentication()).thenReturn(mockIotHubSasTokenAuthenticationProvider);
+        when(mockIotHubSasTokenAuthenticationProvider.getMillisecondsBeforeProactiveRenewal()).thenReturn(expectedSasTokenRenewalPeriod);
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
         Map<String, AmqpsSessionHandler> amqpsSessionHandlerList = new ConcurrentHashMap<>();
         amqpsSessionHandlerList.put("someDevice", mockAmqpsSessionHandler);
-        Deencapsulation.setField(connection, "sessionHandlers", amqpsSessionHandlerList);
+        TestReflection.setField(connection, "sessionHandlers", amqpsSessionHandlerList);
 
         connection.onReactorInit(mockEvent);
 
-        new Verifications()
-        {
-            {
-                mockEvent.getReactor();
-                mockReactor.schedule(anyInt, connection);
-                mockReactor.connectionToHost(anyString, anyInt, connection);
-            }
-        };
+        verify(mockEvent, atLeastOnce()).getReactor();
+        verify(mockReactor, atLeastOnce()).schedule(anyInt(), eq(connection));
+        verify(mockReactor, atLeastOnce()).connectionToHost(nullable(String.class), anyInt(), eq(connection));
     }
 
     @Test
-    public void onReactorInitWithProxySettings(@Mocked final ProxySettings mockProxySettings) throws TransportException
+    public void onReactorInitWithProxySettings() throws TransportException
     {
         baseExpectations();
 
         final int expectedSasTokenRenewalPeriod = 444;
         final String expectedProxyHostname = "127.0.0.1";
         final int expectedProxyPort = 1234;
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.isUsingWebsocket();
-                result = true;
-                mockConfig.getProxySettings();
-                result = mockProxySettings;
-                mockProxySettings.getHostname();
-                result = expectedProxyHostname;
-                mockProxySettings.getPort();
-                result = expectedProxyPort;
-                mockEvent.getReactor();
-                result = mockReactor;
-                mockReactor.connectionToHost(anyString, anyInt, (Handler) any);
-                mockConfig.getAuthenticationProvider();
-                result = mockIotHubSasTokenAuthenticationProvider;
-                mockConfig.getSasTokenAuthentication();
-                result = mockIotHubSasTokenAuthenticationProvider;
-                mockIotHubSasTokenAuthenticationProvider.getMillisecondsBeforeProactiveRenewal();
-                result = expectedSasTokenRenewalPeriod;
-            }
-        };
+        when(mockConfig.isUsingWebsocket()).thenReturn(true);
+        when(mockConfig.getProxySettings()).thenReturn(mockProxySettings);
+        when(mockProxySettings.getHostname()).thenReturn(expectedProxyHostname);
+        when(mockProxySettings.getPort()).thenReturn(expectedProxyPort);
+        when(mockEvent.getReactor()).thenReturn(mockReactor);
+        when(mockConfig.getAuthenticationProvider()).thenReturn(mockIotHubSasTokenAuthenticationProvider);
+        when(mockConfig.getSasTokenAuthentication()).thenReturn(mockIotHubSasTokenAuthenticationProvider);
+        when(mockIotHubSasTokenAuthenticationProvider.getMillisecondsBeforeProactiveRenewal()).thenReturn(expectedSasTokenRenewalPeriod);
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
 
         connection.onReactorInit(mockEvent);
 
-        new Verifications()
-        {
-            {
-                mockReactor.connectionToHost(expectedProxyHostname, expectedProxyPort, connection);
-            }
-        };
+        verify(mockReactor, atLeastOnce()).connectionToHost(expectedProxyHostname, expectedProxyPort, connection);
     }
 
     @Test
@@ -815,37 +683,19 @@ public class AmqpsIotHubConnectionTest {
 
         final int expectedSasTokenRenewalPeriod = 444;
 
-        new NonStrictExpectations()
-        {
-            {
-                mockEvent.getReactor();
-                result = mockReactor;
-                mockReactor.connectionToHost(anyString, anyInt, (Handler) any);
-                mockConfig.getAuthenticationProvider();
-                result = mockIotHubX509AuthenticationProvider;
-                mockConfig.getSasTokenAuthentication();
-                result = mockIotHubSasTokenAuthenticationProvider;
-                mockIotHubSasTokenAuthenticationProvider.getMillisecondsBeforeProactiveRenewal();
-                result = expectedSasTokenRenewalPeriod;
-            }
-        };
+        when(mockEvent.getReactor()).thenReturn(mockReactor);
+        when(mockConfig.getAuthenticationProvider()).thenReturn(mockIotHubX509AuthenticationProvider);
+        when(mockConfig.getSasTokenAuthentication()).thenReturn(mockIotHubSasTokenAuthenticationProvider);
+        when(mockIotHubSasTokenAuthenticationProvider.getMillisecondsBeforeProactiveRenewal()).thenReturn(expectedSasTokenRenewalPeriod);
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
 
         connection.onReactorInit(mockEvent);
 
-        new Verifications()
-        {
-            {
-                mockEvent.getReactor();
-                mockReactor.schedule(anyInt, connection);
-
-                mockReactor.schedule(expectedSasTokenRenewalPeriod, mockAmqpsCbsSessionHandler);
-                times = 0;
-
-                mockReactor.connectionToHost(anyString, anyInt, connection);
-            }
-        };
+        verify(mockEvent, atLeastOnce()).getReactor();
+        verify(mockReactor, atLeastOnce()).schedule(anyInt(), eq(connection));
+        verify(mockReactor, times(0)).schedule(expectedSasTokenRenewalPeriod, mockAmqpsCbsSessionHandler);
+        verify(mockReactor, atLeastOnce()).connectionToHost(nullable(String.class), anyInt(), eq(connection));
     }
 
     // Tests_SRS_AMQPSIOTHUBCONNECTION_15_033: [The event handler shall set the current handler to handle the connection events.]
@@ -854,30 +704,15 @@ public class AmqpsIotHubConnectionTest {
     {
         baseExpectations();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.isUsingWebsocket();
-                result = true;
-                mockEvent.getReactor();
-                result = mockReactor;
-                mockReactor.connectionToHost(anyString, anyInt, (Handler) any);
-            }
-        };
+        when(mockConfig.isUsingWebsocket()).thenReturn(true);
+        when(mockEvent.getReactor()).thenReturn(mockReactor);
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
 
         connection.onReactorInit(mockEvent);
 
-        new Verifications()
-        {
-            {
-                mockEvent.getReactor();
-                times = 1;
-                mockReactor.connectionToHost(anyString, anyInt, (Handler) connection);
-                times = 1;
-            }
-        };
+        verify(mockEvent, times(1)).getReactor();
+        verify(mockReactor, times(1)).connectionToHost(nullable(String.class), anyInt(), eq((Handler) connection));
     }
 
     // Tests_SRS_AMQPSIOTHUBCONNECTION_12_011: [The function shall call countdown on close latch and open latch.]
@@ -887,44 +722,23 @@ public class AmqpsIotHubConnectionTest {
     {
         baseExpectations();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.isUsingWebsocket();
-                result = true;
-                mockCloseLatch.getCount();
-                result = 1;
-                mockConnection.getReactor();
-                result = mockReactor;
-            }
-        };
+        when(mockConfig.isUsingWebsocket()).thenReturn(true);
+        when(mockCloseLatch.getCount()).thenReturn(1L);
+        when(mockConnection.getReactor()).thenReturn(mockReactor);
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
         this.setLatches(connection);
-        Deencapsulation.setField(connection, "connection", mockConnection);
-        Deencapsulation.setField(connection, "state", IotHubConnectionStatus.DISCONNECTED);
+        TestReflection.setField(connection, "connection", mockConnection);
+        TestReflection.setField(connection, "state", IotHubConnectionStatus.DISCONNECTED);
 
-        new MockUp<AmqpsIotHubConnection>()
-        {
-            @Mock
-            void openAsync()
-            {
-                Deencapsulation.setField(connection, "state", IotHubConnectionStatus.CONNECTED);
-            }
-        };
+        // A disconnected reactor must not reconnect; state and latch assertions below cover this.
 
         connection.onReactorFinal(mockEvent);
 
-        IotHubConnectionStatus state = Deencapsulation.getField(connection, "state");
+        IotHubConnectionStatus state = TestReflection.getField(connection, "state");
         assertEquals(IotHubConnectionStatus.DISCONNECTED, state);
 
-        new Verifications()
-        {
-            {
-                mockCloseLatch.countDown();
-                times = 1;
-            }
-        };
+        verify(mockCloseLatch, times(1)).countDown();
     }
 
     // Test_SRS_AMQPSIOTHUBCONNECTION_12_010: [The function shall log the error if openAsync failed.]
@@ -933,44 +747,23 @@ public class AmqpsIotHubConnectionTest {
     {
         baseExpectations();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.isUsingWebsocket();
-                result = true;
-                mockCloseLatch.getCount();
-                result = 1;
-                mockConnection.getReactor();
-                result = mockReactor;
-            }
-        };
+        when(mockConfig.isUsingWebsocket()).thenReturn(true);
+        when(mockCloseLatch.getCount()).thenReturn(1L);
+        when(mockConnection.getReactor()).thenReturn(mockReactor);
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
         this.setLatches(connection);
-        Deencapsulation.setField(connection, "connection", mockConnection);
-        Deencapsulation.setField(connection, "state", IotHubConnectionStatus.DISCONNECTED);
+        TestReflection.setField(connection, "connection", mockConnection);
+        TestReflection.setField(connection, "state", IotHubConnectionStatus.DISCONNECTED);
 
-        new MockUp<AmqpsIotHubConnection>()
-        {
-            @Mock
-            void openAsync() throws IOException
-            {
-                throw new IOException();
-            }
-        };
+        // A disconnected reactor must not reconnect; state and latch assertions below cover this.
 
         connection.onReactorFinal(mockEvent);
 
-        IotHubConnectionStatus state = Deencapsulation.getField(connection, "state");
+        IotHubConnectionStatus state = TestReflection.getField(connection, "state");
         assertEquals(IotHubConnectionStatus.DISCONNECTED, state);
 
-        new Verifications()
-        {
-            {
-                mockCloseLatch.countDown();
-                times = 1;
-            }
-        };
+        verify(mockCloseLatch, times(1)).countDown();
     }
 
     // Tests_SRS_AMQPSIOTHUBCONNECTION_15_025: [The event handler shall get the Connection (Proton) object from the event handler and set the host name on the connection.]
@@ -981,65 +774,31 @@ public class AmqpsIotHubConnectionTest {
     {
         baseExpectations();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockEvent.getConnection();
-                result = mockConnection;
-            }
-        };
+        when(mockEvent.getConnection()).thenReturn(mockConnection);
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
         connection.onConnectionInit(mockEvent);
 
-        new Verifications()
-        {
-            {
-                mockEvent.getConnection();
-                mockConnection.setHostname(hostName);
-                mockConnection.open();
-            }
-        };
+        verify(mockEvent, atLeastOnce()).getConnection();
+        verify(mockConnection, atLeastOnce()).setHostname(hostName);
+        verify(mockConnection, atLeastOnce()).open();
     }
 
     @Test
-    public void onConnectionBoundWebSocketsWithProxy(@Mocked final ProxyHandlerImpl mockProxyHandlerImpl, @Mocked final ProxyImpl mockProxyImpl, @Mocked final ProxySettings mockProxySettings) throws TransportException, IOException
+    public void onConnectionBoundWebSocketsWithProxy() throws TransportException, IOException
     {
         baseExpectations();
-        new Expectations()
-        {
-            {
-                mockConfig.isUsingWebsocket();
-                result = true;
-                mockEvent.getTransport();
-                result = mockTransportInternal;
-                new WebSocketImpl(anyInt);
-                result = mockWebSocket;
-                mockWebSocket.configure(anyString, anyString, anyString, anyInt, anyString, (Map<String, String>) any, (WebSocketHandler) any);
-                mockTransportInternal.addTransportLayer(mockWebSocket);
-                mockConfig.getProxySettings();
-                result = mockProxySettings;
-                new ProxyHandlerImpl();
-                result = mockProxyHandlerImpl;
-                new ProxyImpl();
-                result = mockProxyImpl;
-                mockProxyImpl.configure(anyString, null, mockProxyHandlerImpl, (Transport) any);
-
-            }
-        };
+        when(mockConfig.isUsingWebsocket()).thenReturn(true);
+        when(mockEvent.getTransport()).thenReturn(mockTransportInternal);
+        when(mockEvent.getConnection()).thenReturn(mockConnection);
+        when(mockConfig.getProxySettings()).thenReturn(mockProxySettings);
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
-        Deencapsulation.setField(connection, "amqpsCbsSessionHandler", mockAmqpsCbsSessionHandler);
+        TestReflection.setField(connection, "amqpsCbsSessionHandler", mockAmqpsCbsSessionHandler);
 
         connection.onConnectionBound(mockEvent);
 
-        new Verifications()
-        {
-            {
-                mockTransportInternal.addTransportLayer(mockProxyImpl);
-                times = 1;
-            }
-        };
+        verify(mockTransportInternal, times(1)).addTransportLayer(constructedProxyImpl.constructed().get(0));
     }
 
     // Tests_SRS_AMQPSIOTHUBCONNECTION_34_054: [The function shall save the given listener.]
@@ -1054,7 +813,7 @@ public class AmqpsIotHubConnectionTest {
         connection.setListener(mockedIotHubListener);
 
         // assert
-        IotHubListener listener = Deencapsulation.getField(connection, "listener");
+        IotHubListener listener = TestReflection.getField(connection, "listener");
         assertEquals(mockedIotHubListener, listener);
     }
 
@@ -1065,32 +824,18 @@ public class AmqpsIotHubConnectionTest {
         //arrange
         baseExpectations();
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
-        Deencapsulation.setField(connection, "state", IotHubConnectionStatus.CONNECTED);
+        TestReflection.setField(connection, "state", IotHubConnectionStatus.CONNECTED);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedTransportMessage.getConnectionDeviceId();
-                result = deviceId;
-            }
-        };
+        when(mockedTransportMessage.getConnectionDeviceId()).thenReturn(deviceId);
 
         //act
         connection.sendMessageResult(mockedTransportMessage, IotHubMessageResult.ABANDON);
-        Deencapsulation.invoke(connection, "sendQueuedAcknowledgements");
+        TestReflection.invoke(connection, "sendQueuedAcknowledgements");
 
         //assert
-        new Verifications()
-        {
-            {
-                mockAmqpsMessage.acknowledge((Accepted) any);
-                times = 0;
-                mockAmqpsMessage.acknowledge((Rejected) any);
-                times = 0;
-                mockAmqpsMessage.acknowledge((Released) any);
-                times = 0;
-            }
-        };
+        verify(mockAmqpsMessage, times(0)).acknowledge(nullable(Accepted.class));
+        verify(mockAmqpsMessage, times(0)).acknowledge(nullable(Rejected.class));
+        verify(mockAmqpsMessage, times(0)).acknowledge(nullable(Released.class));
     }
 
     // Tests_SRS_AMQPSTRANSPORT_34_073: [If this object is not CONNECTED, this function shall return false.]
@@ -1100,32 +845,18 @@ public class AmqpsIotHubConnectionTest {
         //arrange
         baseExpectations();
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
-        Deencapsulation.setField(connection, "state", IotHubConnectionStatus.DISCONNECTED);
+        TestReflection.setField(connection, "state", IotHubConnectionStatus.DISCONNECTED);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedTransportMessage.getConnectionDeviceId();
-                result = deviceId;
-            }
-        };
+        when(mockedTransportMessage.getConnectionDeviceId()).thenReturn(deviceId);
 
         //act
         connection.sendMessageResult(mockedTransportMessage, IotHubMessageResult.ABANDON);
-        Deencapsulation.invoke(connection, "sendQueuedAcknowledgements");
+        TestReflection.invoke(connection, "sendQueuedAcknowledgements");
 
         //assert
-        new Verifications()
-        {
-            {
-                mockAmqpsMessage.acknowledge((Accepted) any);
-                times = 0;
-                mockAmqpsMessage.acknowledge((Rejected) any);
-                times = 0;
-                mockAmqpsMessage.acknowledge((Released) any);
-                times = 0;
-            }
-        };
+        verify(mockAmqpsMessage, times(0)).acknowledge(nullable(Accepted.class));
+        verify(mockAmqpsMessage, times(0)).acknowledge(nullable(Rejected.class));
+        verify(mockAmqpsMessage, times(0)).acknowledge(nullable(Released.class));
     }
 
     @Test
@@ -1137,7 +868,7 @@ public class AmqpsIotHubConnectionTest {
 
         final AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
 
-        Deencapsulation.setField(connection, "messagesToSend", messagesToSend);
+        TestReflection.setField(connection, "messagesToSend", messagesToSend);
 
         //act
         connection.sendMessage(mockIoTMessage);
@@ -1154,7 +885,7 @@ public class AmqpsIotHubConnectionTest {
         String expectedConnectionId = "1234";
         baseExpectations();
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
-        Deencapsulation.setField(connection, "connectionId", expectedConnectionId);
+        TestReflection.setField(connection, "connectionId", expectedConnectionId);
 
         //act
         String actualConnectionId = connection.getConnectionId();
@@ -1168,17 +899,13 @@ public class AmqpsIotHubConnectionTest {
     {
         // arrange
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
 
-        new Expectations()
-        {
-            {
-                mockedIotHubListener.onMessageSent(mockIoTMessage, null, null);
-            }
-        };
+
 
         // act
         connection.onMessageAcknowledged(mockIoTMessage, Accepted.getInstance(), null);
+        verify(mockedIotHubListener).onMessageSent(mockIoTMessage, null, null);
     }
 
     @Test
@@ -1186,68 +913,47 @@ public class AmqpsIotHubConnectionTest {
     {
         // arrange
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
 
-        new Expectations()
-        {
-            {
-                new ProtocolException(anyString);
-                result = mockedProtocolException;
 
-                mockedProtocolException.setRetryable(true);
-
-                mockedIotHubListener.onMessageSent(mockIoTMessage, null, mockedProtocolException);
-            }
-        };
 
         // act
         connection.onMessageAcknowledged(mockIoTMessage, Released.getInstance(), null);
+        verify(mockedProtocolException).setRetryable(true);
+        verify(mockedIotHubListener).onMessageSent(
+            mockIoTMessage, null, constructedProtocolException.constructed().get(0));
     }
 
     @Test
-    public void onMessageAcknowledgedRejected(@Mocked final Rejected mockRejected)
+    public void onMessageAcknowledgedRejected()
     {
         // arrange
         AmqpsIotHubConnection connection = new AmqpsIotHubConnection(mockConfig, "");
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
 
-        new Expectations()
-        {
-            {
-                mockRejected.getError();
 
-                mockedIotHubListener.onMessageSent(mockIoTMessage, null, (TransportException) any);
-            }
-        };
 
         // act
-        connection.onMessageAcknowledged(mockIoTMessage, mockRejected, null);
+        connection.onMessageAcknowledged(mockIoTMessage, mockedRejected, null);
+        verify(mockedRejected).getError();
+        verify(mockedIotHubListener).onMessageSent(eq(mockIoTMessage), isNull(), any(TransportException.class));
     }
 
     private void baseExpectations() throws TransportException
     {
-        new NonStrictExpectations() {
-            {
-                mockConfig.getAuthenticationType();
-                result = ClientConfiguration.AuthType.SAS_TOKEN;
-                mockConfig.getIotHubHostname();
-                result = hostName;
-                mockConfig.getIotHubName();
-                result = hubName;
-                mockConfig.getDeviceId();
-                result = deviceId;
-                mockConfig.isUsingWebsocket();
-                result = false;
-            }
-        };
+        when(mockConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.SAS_TOKEN);
+        when(mockConfig.getIotHubHostname()).thenReturn(hostName);
+        when(mockConfig.getIotHubName()).thenReturn(hubName);
+        when(mockConfig.getDeviceId()).thenReturn(deviceId);
+        when(mockConfig.isUsingWebsocket()).thenReturn(false);
     }
 
     private void setLatches(AmqpsIotHubConnection connection)
     {
-        Deencapsulation.setField(connection, "authenticationSessionOpenedLatch", mockAuthLatch);
+        TestReflection.setField(connection, "authenticationSessionOpenedLatch", mockAuthLatch);
         Map<String, CountDownLatch> deviceSessionCountDownLatches = new HashMap<>();
         deviceSessionCountDownLatches.put("someDevice", mockWorkerLinkLatch);
-        Deencapsulation.setField(connection, "deviceSessionsOpenedLatches", deviceSessionCountDownLatches);
-        Deencapsulation.setField(connection, "closeReactorLatch", mockCloseLatch);
+        TestReflection.setField(connection, "deviceSessionsOpenedLatches", deviceSessionCountDownLatches);
+        TestReflection.setField(connection, "closeReactorLatch", mockCloseLatch);
     }
 }

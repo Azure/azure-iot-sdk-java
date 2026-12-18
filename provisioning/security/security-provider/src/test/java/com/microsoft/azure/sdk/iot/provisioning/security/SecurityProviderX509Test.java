@@ -7,14 +7,14 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.security;
 
-import com.microsoft.azure.sdk.iot.provisioning.security.SecurityProviderX509;
 import com.microsoft.azure.sdk.iot.provisioning.security.exceptions.SecurityProviderException;
-import mockit.*;
+import org.mockito.MockedStatic;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
 import org.junit.Test;
 
 import javax.net.ssl.*;
 import java.security.*;
-import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.Collection;
 import java.util.LinkedList;
@@ -29,38 +29,17 @@ public class SecurityProviderX509Test
 {
     private static final String TEST_COMMON_NAME = "testCN";
 
-    @Mocked
-    X509Certificate mockedX509Certificate;
+    X509Certificate mockedX509Certificate = mock(X509Certificate.class);
 
-    @Mocked
-    Key mockedKey;
+    Key mockedKey = mock(Key.class);
 
-    @Mocked
-    SSLContext mockedSslContext;
+    SSLContext mockedSslContext = mock(SSLContext.class);
 
-    @Mocked
-    KeyStore mockedKeyStore;
+    KeyStore mockedKeyStore = mock(KeyStore.class);
 
-    @Mocked
-    CertificateFactory mockedCertificateFactory;
+    KeyManagerFactory mockedKeyManagerFactory = mock(KeyManagerFactory.class);
 
-    @Mocked
-    TrustManagerFactory mockedTrustManagerFactory;
-
-    @Mocked
-    TrustManager mockedTrustManager;
-
-    @Mocked
-    X509TrustManager mockedX509TrustManager;
-
-    @Mocked
-    KeyManagerFactory mockedKeyManagerFactory;
-
-    @Mocked
-    KeyManager mockedKeyManager;
-
-    @Mocked
-    X509KeyManager mockedX509KeyManager;
+    X509KeyManager mockedX509KeyManager = mock(X509KeyManager.class);
 
     static class SecurityProviderX509TestImpl extends SecurityProviderX509
     {
@@ -108,7 +87,6 @@ public class SecurityProviderX509Test
     @Test
     public void getRegistrationIdSucceeds() throws SecurityProviderException
     {
-
         //arrange
         Collection<X509Certificate> certificates = new LinkedList<>();
         certificates.add(mockedX509Certificate);
@@ -129,41 +107,34 @@ public class SecurityProviderX509Test
     //SRS_SecurityClient_25_002: [ This method shall retrieve the default CertificateFactory instance. ]
     //SRS_SecurityClient_25_003: [ This method shall load all the trusted certificates to the keystore. ]
     @Test
-    public void getSslContextSucceeds() throws SecurityProviderException, KeyManagementException, KeyStoreException
+    public void getSslContextSucceeds() throws Exception
     {
-        //arrange
         Collection<X509Certificate> certificates = new LinkedList<>();
         certificates.add(mockedX509Certificate);
-
-        SecurityProviderX509 securityClientX509Test = new SecurityProviderX509TestImpl(TEST_COMMON_NAME, mockedX509Certificate, mockedKey, certificates);
-        new NonStrictExpectations()
+        SecurityProviderX509 provider = new SecurityProviderX509TestImpl(
+                TEST_COMMON_NAME, mockedX509Certificate, mockedKey, certificates);
+        String keyStoreType = KeyStore.getDefaultType();
+        String keyManagerAlgorithm = KeyManagerFactory.getDefaultAlgorithm();
+        try (MockedStatic<SSLContext> sslFactory = mockStatic(SSLContext.class);
+             MockedStatic<KeyStore> keyStores = mockStatic(KeyStore.class);
+             MockedStatic<KeyManagerFactory> keyManagers = mockStatic(KeyManagerFactory.class))
         {
-            {
-                mockedKeyManagerFactory.getKeyManagers();
-                result = mockedX509KeyManager;
-                mockedTrustManagerFactory.getTrustManagers();
-                result = mockedX509TrustManager;
-            }
-        };
+            sslFactory.when(() -> SSLContext.getInstance("TLSv1.2")).thenReturn(mockedSslContext);
+            keyStores.when(KeyStore::getDefaultType).thenReturn(keyStoreType);
+            keyStores.when(() -> KeyStore.getInstance(keyStoreType)).thenReturn(mockedKeyStore);
+            keyManagers.when(KeyManagerFactory::getDefaultAlgorithm).thenReturn(keyManagerAlgorithm);
+            keyManagers.when(() -> KeyManagerFactory.getInstance(keyManagerAlgorithm)).thenReturn(mockedKeyManagerFactory);
+            when(mockedKeyManagerFactory.getKeyManagers()).thenReturn(new KeyManager[] {mockedX509KeyManager});
 
-        //act
-        securityClientX509Test.getSSLContext();
-
-        //assert
-        new Verifications()
-        {
-            {
-                mockedKeyStore.setKeyEntry(anyString, mockedKey,  (char[]) any, (X509Certificate[]) any );
-                times = 1;
-                mockedSslContext.init((KeyManager[]) any, (TrustManager[]) any, (SecureRandom) any);
-                times = 1;
-            }
-        };
+            org.junit.Assert.assertSame(mockedSslContext, provider.getSSLContext());
+            verify(mockedKeyStore).setKeyEntry(anyString(), eq(mockedKey), any(char[].class), any(X509Certificate[].class));
+            verify(mockedSslContext).init(any(KeyManager[].class), isNull(), any(SecureRandom.class));
+        }
     }
 
     //SRS_SecurityClientX509_25_006: [ This method shall throw IllegalArgumentException if input parameters are null. ]
     @Test (expected = IllegalArgumentException.class)
-    public void getSslContextThrowsOnNullLeaf() throws SecurityProviderException, KeyManagementException, KeyStoreException
+    public void getSslContextThrowsOnNullLeaf() throws Exception
     {
         //arrange
         Collection<X509Certificate> certificates = new LinkedList<>();
@@ -175,9 +146,8 @@ public class SecurityProviderX509Test
         securityClientX509Test.getSSLContext();
     }
 
-
     @Test (expected = IllegalArgumentException.class)
-    public void getSslContextThrowsOnNullPrivateKey() throws SecurityProviderException, KeyManagementException, KeyStoreException
+    public void getSslContextThrowsOnNullPrivateKey() throws Exception
     {
         //arrange
         Collection<X509Certificate> certificates = new LinkedList<>();
@@ -190,7 +160,7 @@ public class SecurityProviderX509Test
     }
 
     @Test (expected = IllegalArgumentException.class)
-    public void getSslContextThrowsOnNullIntermediates() throws SecurityProviderException, KeyManagementException, KeyStoreException
+    public void getSslContextThrowsOnNullIntermediates() throws Exception
     {
         //arrange
         SecurityProviderX509 securityClientX509Test = new SecurityProviderX509TestImpl(TEST_COMMON_NAME, mockedX509Certificate, mockedKey, null);
@@ -202,26 +172,28 @@ public class SecurityProviderX509Test
 
     //SRS_SecurityClientX509_25_003: [ This method shall throw SecurityProviderException chained with the exception thrown from underlying API calls to SSL library. ]
     @Test (expected = SecurityProviderException.class)
-    public void getSslContextThrowsIfAnyOfTheUnderlyingAPIFails() throws SecurityProviderException, KeyManagementException, KeyStoreException
+    public void getSslContextThrowsIfAnyOfTheUnderlyingAPIFails() throws Exception
     {
-        //arrange
         Collection<X509Certificate> certificates = new LinkedList<>();
         certificates.add(mockedX509Certificate);
-
-        SecurityProviderX509 securityClientX509Test = new SecurityProviderX509TestImpl(TEST_COMMON_NAME, mockedX509Certificate, mockedKey, certificates);
-        new NonStrictExpectations()
+        SecurityProviderX509 provider = new SecurityProviderX509TestImpl(
+                TEST_COMMON_NAME, mockedX509Certificate, mockedKey, certificates);
+        String keyStoreType = KeyStore.getDefaultType();
+        String keyManagerAlgorithm = KeyManagerFactory.getDefaultAlgorithm();
+        try (MockedStatic<SSLContext> sslFactory = mockStatic(SSLContext.class);
+             MockedStatic<KeyStore> keyStores = mockStatic(KeyStore.class);
+             MockedStatic<KeyManagerFactory> keyManagers = mockStatic(KeyManagerFactory.class))
         {
-            {
-                mockedKeyManagerFactory.getKeyManagers();
-                result = mockedX509KeyManager;
-                mockedTrustManagerFactory.getTrustManagers();
-                result = mockedX509TrustManager;
-                mockedSslContext.init((KeyManager[]) any, (TrustManager[]) any, (SecureRandom) any);
-                result = new KeyManagementException();
-            }
-        };
+            sslFactory.when(() -> SSLContext.getInstance("TLSv1.2")).thenReturn(mockedSslContext);
+            keyStores.when(KeyStore::getDefaultType).thenReturn(keyStoreType);
+            keyStores.when(() -> KeyStore.getInstance(keyStoreType)).thenReturn(mockedKeyStore);
+            keyManagers.when(KeyManagerFactory::getDefaultAlgorithm).thenReturn(keyManagerAlgorithm);
+            keyManagers.when(() -> KeyManagerFactory.getInstance(keyManagerAlgorithm)).thenReturn(mockedKeyManagerFactory);
+            when(mockedKeyManagerFactory.getKeyManagers()).thenReturn(new KeyManager[] {mockedX509KeyManager});
 
-        //act
-        securityClientX509Test.getSSLContext();
+            doThrow(new KeyManagementException()).when(mockedSslContext)
+                    .init(any(KeyManager[].class), isNull(), any(SecureRandom.class));
+            provider.getSSLContext();
+        }
     }
 }

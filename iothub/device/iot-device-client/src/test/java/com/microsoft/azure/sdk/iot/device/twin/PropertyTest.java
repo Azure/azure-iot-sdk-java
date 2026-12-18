@@ -3,7 +3,7 @@
 
 package com.microsoft.azure.sdk.iot.device.twin;
 
-import mockit.Deencapsulation;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import java.util.Date;
@@ -35,7 +35,7 @@ public class PropertyTest
     public void constructorWithMetadataSetsKeyAndValue()
     {
         //act
-        Property testProp = Deencapsulation.newInstance(Property.class,
+        Property testProp = TestReflection.newInstance(Property.class,
                 new Class[]{String.class, Object.class, Integer.class, boolean.class, Date.class, Integer.class},
                 "TestProp", 1, null, false, null, null);
 
@@ -60,7 +60,7 @@ public class PropertyTest
     public void constructorWithMetadataThrowsOnNullKey()
     {
         //act
-        Property testProp = Deencapsulation.newInstance(Property.class,
+        Property testProp = TestReflection.newInstance(Property.class,
                 new Class[]{String.class, Object.class, Integer.class, boolean.class},
                 null, 1, 1, false);
 
@@ -78,7 +78,7 @@ public class PropertyTest
     public void constructorWithMetadataThrowsOnInvalidKey()
     {
         //act
-        Property testProp = Deencapsulation.newInstance(Property.class,
+        Property testProp = TestReflection.newInstance(Property.class,
                 new Class[]{String.class, Object.class, Integer.class, boolean.class},
                 "Key with space", 1, 1, true);
     }
@@ -87,7 +87,7 @@ public class PropertyTest
     public void constructorWithMetadataThrowsOnInvalidKey_2()
     {
         //act
-        Property testProp = Deencapsulation.newInstance(Property.class,
+        Property testProp = TestReflection.newInstance(Property.class,
                 new Class[]{String.class, Object.class, Integer.class, boolean.class},
                 "KeyWith$", 1, 1, true);
     }
@@ -96,7 +96,7 @@ public class PropertyTest
     public void constructorWithMetadataThrowsOnInvalidKey_3()
     {
         //act
-        Property testProp = Deencapsulation.newInstance(Property.class,
+        Property testProp = TestReflection.newInstance(Property.class,
                 new Class[]{String.class, Object.class, Integer.class, boolean.class},
                 "KeyWith.", 1, 1, true);
     }
@@ -105,7 +105,7 @@ public class PropertyTest
     public void constructorWithMetadataThrowsOnInvalidKey_4()
     {
         //act
-        Property testProp = Deencapsulation.newInstance(Property.class,
+        Property testProp = TestReflection.newInstance(Property.class,
                 new Class[]{String.class, Object.class, Integer.class, boolean.class},
                 "", 1, 1, true);
     }
@@ -172,7 +172,7 @@ public class PropertyTest
         final Integer expectedLastUpdatedVersion = 123;
         
         //act
-        Property testProp = Deencapsulation.newInstance(Property.class,
+        Property testProp = TestReflection.newInstance(Property.class,
                 new Class[]{String.class, Object.class, Integer.class, boolean.class, Date.class, Integer.class},
                 "TestProp", 1, 5, true, expectedLastUpdate, expectedLastUpdatedVersion);
 
@@ -194,7 +194,7 @@ public class PropertyTest
         final String expectedLastUpdatedByDigest = "12345";
 
         //act
-        Property testProp = Deencapsulation.newInstance(Property.class,
+        Property testProp = TestReflection.newInstance(Property.class,
                 new Class[]{String.class, Object.class, Integer.class, boolean.class, Date.class, Integer.class, String.class, String.class},
                 "TestProp", 1, 5, true, expectedLastUpdate, expectedLastUpdatedVersion, expectedLastUpdatedBy, expectedLastUpdatedByDigest);
 

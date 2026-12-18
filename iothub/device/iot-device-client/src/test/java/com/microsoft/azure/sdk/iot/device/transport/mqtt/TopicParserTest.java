@@ -4,8 +4,9 @@
 package com.microsoft.azure.sdk.iot.device.transport.mqtt;
 
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import static org.junit.Assert.*;
 
@@ -25,7 +26,7 @@ public class TopicParserTest
 
         //assert
         assertNotNull(testParser);
-        String[] tokens = Deencapsulation.getField(testParser, "topicTokens");
+        String[] tokens = TestReflection.getField(testParser, "topicTokens");
         assertNotNull(tokens);
         assertTrue(tokens.length > 1);
     }
@@ -55,7 +56,7 @@ public class TopicParserTest
         TopicParser testParser = new TopicParser(validString);
 
         //act
-        String status = Deencapsulation.invoke(testParser, "getRequestId", 3);
+        String status = TestReflection.invoke(testParser, "getRequestId", 3);
 
         //assert
         assertNotNull(status);
@@ -70,7 +71,7 @@ public class TopicParserTest
         TopicParser testParser = new TopicParser(validString);
 
         //act
-        String status = Deencapsulation.invoke(testParser, "getRequestId", 3);
+        String status = TestReflection.invoke(testParser, "getRequestId", 3);
 
         //assert
         assertNull(status);
@@ -84,7 +85,7 @@ public class TopicParserTest
         TopicParser testParser = new TopicParser(validString);
 
         //act
-        String status = Deencapsulation.invoke(testParser, "getRequestId", 3);
+        String status = TestReflection.invoke(testParser, "getRequestId", 3);
 
         //assert
         assertNotNull(status);
@@ -98,7 +99,7 @@ public class TopicParserTest
         TopicParser testParser = new TopicParser(validString);
 
         //act
-        String status = Deencapsulation.invoke(testParser, "getRequestId", 3);
+        String status = TestReflection.invoke(testParser, "getRequestId", 3);
 
         assertNull(status);
     }
@@ -113,7 +114,7 @@ public class TopicParserTest
         TopicParser testParser = new TopicParser(validString);
 
         //act
-        String status = Deencapsulation.invoke(testParser, "getRequestId", 3);
+        String status = TestReflection.invoke(testParser, "getRequestId", 3);
 
         //assert
         assertNull(status);
@@ -128,7 +129,7 @@ public class TopicParserTest
         TopicParser testParser = new TopicParser(validString);
 
         //act
-        String status = Deencapsulation.invoke(testParser, "getRequestId", 3);
+        String status = TestReflection.invoke(testParser, "getRequestId", 3);
 
         //assert
         assertNotNull(status);
@@ -144,7 +145,7 @@ public class TopicParserTest
         TopicParser testParser = new TopicParser(validString);
 
         //act
-        String status = Deencapsulation.invoke(testParser, "getRequestId", 3);
+        String status = TestReflection.invoke(testParser, "getRequestId", 3);
 
         //assert
         assertNotNull(status);
@@ -163,7 +164,7 @@ public class TopicParserTest
         TopicParser testParser = new TopicParser(validString);
 
         //act
-        String status = Deencapsulation.invoke(testParser, "getRequestId", 4);
+        String status = TestReflection.invoke(testParser, "getRequestId", 4);
 
     }
 
@@ -180,7 +181,7 @@ public class TopicParserTest
         TopicParser testParser = new TopicParser(validString);
 
         //act
-        String methodName = Deencapsulation.invoke(testParser, "getMethodName", 3);
+        String methodName = TestReflection.invoke(testParser, "getMethodName", 3);
 
         //assert
         assertNotNull(methodName);

@@ -5,11 +5,9 @@ package com.microsoft.azure.sdk.iot.device.transport;
 
 import com.microsoft.azure.sdk.iot.device.IotHubClientProtocol;
 import com.microsoft.azure.sdk.iot.device.exceptions.IotHubClientException;
-import mockit.Expectations;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -18,8 +16,7 @@ import java.util.concurrent.Semaphore;
 /** Unit tests for IotHubReceiveTask. */
 public class IotHubReceiveTaskTest
 {
-    @Mocked
-    IotHubTransport mockTransport;
+    IotHubTransport mockTransport = mock(IotHubTransport.class);
 
     // Tests_SRS_IOTHUBRECEIVETASK_11_001: [The constructor shall save the transport.]
     // Tests_SRS_IOTHUBRECEIVETASK_11_002: [The function shall poll an IoT Hub for messages, invoke the message callback if one exists, and return one of COMPLETE, ABANDON, or REJECT to the IoT Hub.]
@@ -27,68 +24,35 @@ public class IotHubReceiveTaskTest
     public void runReceivesAllMessages() throws IotHubClientException, TransportException
     {
         final Semaphore receiveThreadSemaphore = new Semaphore(1);
-        new Expectations()
-        {
-            {
-                mockTransport.getReceiveThreadSemaphore();
-                result = receiveThreadSemaphore;
-
-                mockTransport.hasReceivedMessagesToHandle();
-                result = true;
-
-                mockTransport.getProtocol();
-                result = IotHubClientProtocol.AMQPS;
-            }
-        };
+        when(mockTransport.getReceiveThreadSemaphore()).thenReturn(receiveThreadSemaphore);
+        when(mockTransport.hasReceivedMessagesToHandle()).thenReturn(true);
+        when(mockTransport.getProtocol()).thenReturn(IotHubClientProtocol.AMQPS);
         IotHubReceiveTask receiveTask = new IotHubReceiveTask(mockTransport, true, null, null);
 
         // act
         receiveTask.run();
 
-        new Verifications()
-        {
-            {
-                mockTransport.handleMessage();
-            }
-        };
+        verify(mockTransport, atLeastOnce()).handleMessage();
     }
 
     @Test
     public void runReceivesAllMessagesHTTP()
     {
-        new Expectations()
-        {
-            {
-                mockTransport.getProtocol();
-                result = IotHubClientProtocol.HTTPS;
-            }
-        };
+        when(mockTransport.getProtocol()).thenReturn(IotHubClientProtocol.HTTPS);
 
         IotHubReceiveTask receiveTask = new IotHubReceiveTask(mockTransport, true, null, null);
 
         // act
         receiveTask.run();
 
-        new Verifications()
-        {
-            {
-                mockTransport.hasReceivedMessagesToHandle();
-                times = 0;
-            }
-        };
+        verify(mockTransport, times(0)).hasReceivedMessagesToHandle();
     }
 
     // Tests_SRS_IOTHUBRECEIVETASK_11_004: [The function shall not crash because of an IOException thrown by the transport.]
     @Test
     public void runDoesNotCrashFromIoException() throws IOException, URISyntaxException, IotHubClientException, TransportException
     {
-        new NonStrictExpectations()
-        {
-            {
-                mockTransport.handleMessage();
-                result = new IOException();
-            }
-        };
+        doAnswer(invocation -> { throw new IOException(); }).when(mockTransport).handleMessage();
 
         IotHubReceiveTask receiveTask = new IotHubReceiveTask(mockTransport, true, null, null);
         receiveTask.run();
@@ -98,13 +62,7 @@ public class IotHubReceiveTaskTest
     @Test
     public void runDoesNotCrashFromThrowable() throws IOException, URISyntaxException, IotHubClientException, TransportException
     {
-        new NonStrictExpectations()
-        {
-            {
-                mockTransport.handleMessage();
-                result = new Throwable("Test if the receive task does not crash.");
-            }
-        };
+        doAnswer(invocation -> { throw new Throwable("Test if the receive task does not crash."); }).when(mockTransport).handleMessage();
 
         IotHubReceiveTask receiveTask = new IotHubReceiveTask(mockTransport, true, null, null);
         receiveTask.run();

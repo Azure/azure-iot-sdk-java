@@ -5,8 +5,13 @@ package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import com.microsoft.azure.sdk.iot.provisioning.service.Helpers;
 
 import static org.junit.Assert.*;
@@ -39,7 +44,7 @@ public class X509CertificateInfoTest
 
     /* SRS_X509_CERTIFICATE_INFO_21_001: [The constructor shall throw IllegalArgumentException if the provided x509CertificateInfo is null or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorCopyThrowsOnNull()
+    public void constructorCopyThrowsOnNull() throws Exception
     {
         // arrange
         // act
@@ -58,7 +63,7 @@ public class X509CertificateInfoTest
     /* SRS_X509_CERTIFICATE_INFO_21_011: [The getSerialNumber shall return the stored serialNumber.] */
     /* SRS_X509_CERTIFICATE_INFO_21_012: [The getVersion shall return the stored version.] */
     @Test
-    public void constructorCopySucceed()
+    public void constructorCopySucceed() throws Exception
     {
         // arrange
         Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().disableHtmlEscaping().create();
@@ -80,11 +85,11 @@ public class X509CertificateInfoTest
 
     /* SRS_X509_CERTIFICATE_INFO_21_013: [The X509CertificateInfo shall provide an empty constructor to make GSON happy.] */
     @Test
-    public void emptyConstructorSucceed()
+    public void emptyConstructorSucceed() throws Exception
     {
         // arrange
         // act
-        X509CertificateInfo x509CertificateInfo = Deencapsulation.newInstance(X509CertificateInfo.class);
+        X509CertificateInfo x509CertificateInfo = TestReflection.newInstance(X509CertificateInfo.class);
 
         // assert
         assertNotNull(x509CertificateInfo);

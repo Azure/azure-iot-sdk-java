@@ -5,8 +5,13 @@ package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 
 import com.google.gson.*;
 import com.microsoft.azure.sdk.iot.provisioning.service.exceptions.ProvisioningServiceClientException;
-import mockit.*;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import com.microsoft.azure.sdk.iot.provisioning.service.Helpers;
 
 import java.nio.charset.StandardCharsets;
@@ -85,19 +90,19 @@ public class EnrollmentGroupTest
             super(json);
         }
 
-        @Mock
+        @Override
         public void setAttestation(Attestation attestation)
         {
             mockedAttestation = attestation;
         }
 
-        @Mock
+        @Override
         public Attestation getAttestation()
         {
             return mockedAttestation;
         }
 
-        @Mock
+        @Override
         public JsonElement toJsonElement()
         {
             Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().disableHtmlEscaping().create();
@@ -157,7 +162,7 @@ public class EnrollmentGroupTest
     {
         //arrange
         EnrollmentGroup enrollmentGroup = new EnrollmentGroup("1234", mockedAttestation);
-        Deencapsulation.setField(enrollmentGroup, "allocationPolicy", expectedAllocationPolicy);
+        TestReflection.setField(enrollmentGroup, "allocationPolicy", expectedAllocationPolicy);
 
         //act
         AllocationPolicy actualAllocationPolicy = enrollmentGroup.getAllocationPolicy();
@@ -168,7 +173,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_001: [The constructor shall judge and store the provided parameters using the EnrollmentGroup setters.] */
     @Test
-    public void constructorWithX509ParametersUsesSetters()
+    public void constructorWithX509ParametersUsesSetters() throws Exception
     {
         // arrange
 
@@ -177,13 +182,13 @@ public class EnrollmentGroupTest
 
         // assert
         assertNotNull(enrollmentGroup);
-        assertEquals(VALID_ENROLLMENT_GROUP_ID, Deencapsulation.getField(enrollmentGroup, "enrollmentGroupId"));
+        assertEquals(VALID_ENROLLMENT_GROUP_ID, TestReflection.getField(enrollmentGroup, "enrollmentGroupId"));
         assertNotNull(enrollmentGroup.mockedAttestation);
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_001: [The constructor shall judge and store the provided parameters using the EnrollmentGroup setters.] */
     @Test
-    public void constructorWithSymmetricKeyParametersUsesSetters()
+    public void constructorWithSymmetricKeyParametersUsesSetters() throws Exception
     {
         // arrange
 
@@ -192,13 +197,13 @@ public class EnrollmentGroupTest
 
         // assert
         assertNotNull(enrollmentGroup);
-        assertEquals(VALID_ENROLLMENT_GROUP_ID, Deencapsulation.getField(enrollmentGroup, "enrollmentGroupId"));
+        assertEquals(VALID_ENROLLMENT_GROUP_ID, TestReflection.getField(enrollmentGroup, "enrollmentGroupId"));
         assertNotNull(enrollmentGroup.mockedAttestation);
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_002: [The constructor shall throw IllegalArgumentException if the JSON is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorWithJsonThrowsOnNullJson()
+    public void constructorWithJsonThrowsOnNullJson() throws Exception
     {
         // arrange
         final String json = null;
@@ -211,7 +216,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_002: [The constructor shall throw IllegalArgumentException if the JSON is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorWithJsonThrowsOnEmptyJson()
+    public void constructorWithJsonThrowsOnEmptyJson() throws Exception
     {
         // arrange
         final String json = "";
@@ -224,7 +229,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_003: [The constructor shall throw JsonSyntaxException if the JSON is invalid.] */
     @Test (expected = JsonSyntaxException.class)
-    public void constructorWithJsonThrowsOnInvalidJson()
+    public void constructorWithJsonThrowsOnInvalidJson() throws Exception
     {
         // arrange
         final String jsonWithExtraComma = "{\"a\":\"b\",}";
@@ -237,7 +242,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_004: [The constructor shall deserialize the provided JSON for the enrollmentGroup class and subclasses.] */
     @Test
-    public void constructorWithJsonSucceedX509Attestation() throws ProvisioningServiceClientException
+    public void constructorWithJsonSucceedX509Attestation() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -298,7 +303,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_004: [The constructor shall deserialize the provided JSON for the enrollmentGroup class and subclasses.] */
     @Test
-    public void constructorWithJsonSucceedSymmetricKeyAttestation() throws ProvisioningServiceClientException
+    public void constructorWithJsonSucceedSymmetricKeyAttestation() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -346,7 +351,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_005: [The constructor shall judge and store the provided mandatory parameters `enrollmentGroupId` and `attestation` using the EnrollmentGroup setters.] */
     @Test
-    public void constructorWithJsonUsesSetters() throws ProvisioningServiceClientException
+    public void constructorWithJsonUsesSetters() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -369,13 +374,13 @@ public class EnrollmentGroupTest
         MockEnrollmentGroup enrollmentGroup = new MockEnrollmentGroup(json);
 
         // assert
-        assertEquals(VALID_ENROLLMENT_GROUP_ID, Deencapsulation.getField(enrollmentGroup, "enrollmentGroupId"));
+        assertEquals(VALID_ENROLLMENT_GROUP_ID, TestReflection.getField(enrollmentGroup, "enrollmentGroupId"));
         assertNotNull(enrollmentGroup.getAttestation());
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_006: [If the `iotHubHostName`, `initialTwin`, or `provisioningStatus` is not null, the constructor shall judge and store it using the EnrollmentGroup setter.] */
     @Test
-    public void constructorWithJsonSetsInitialTwinUsesSetters()
+    public void constructorWithJsonSetsInitialTwinUsesSetters() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -407,14 +412,14 @@ public class EnrollmentGroupTest
         MockEnrollmentGroup enrollmentGroup = new MockEnrollmentGroup(json);
 
         // assert
-        assertNotNull(Deencapsulation.getField(enrollmentGroup, "initialTwin"));
-        assertEquals(VALID_IOTHUB_HOST_NAME, Deencapsulation.getField(enrollmentGroup, "iotHubHostName"));
-        assertEquals(ProvisioningStatus.ENABLED, Deencapsulation.getField(enrollmentGroup, "provisioningStatus"));
+        assertNotNull(TestReflection.getField(enrollmentGroup, "initialTwin"));
+        assertEquals(VALID_IOTHUB_HOST_NAME, TestReflection.getField(enrollmentGroup, "iotHubHostName"));
+        assertEquals(ProvisioningStatus.ENABLED, TestReflection.getField(enrollmentGroup, "provisioningStatus"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_006: [If the `iotHubHostName`, `initialTwin`, or `provisioningStatus` is not null, the constructor shall judge and store it using the EnrollmentGroup setter.] */
     @Test
-    public void constructorWithJsonSetsInitialTwinSucceedOnNull()
+    public void constructorWithJsonSetsInitialTwinSucceedOnNull() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -442,7 +447,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_007: [If the createdDateTimeUtc is not null, the constructor shall judge and store it using the EnrollmentGroup setter.] */
     @Test
-    public void constructorWithJsonSetsCreatedDateTimeUtcUsesSetters()
+    public void constructorWithJsonSetsCreatedDateTimeUtcUsesSetters() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -467,12 +472,12 @@ public class EnrollmentGroupTest
         MockEnrollmentGroup enrollmentGroup = new MockEnrollmentGroup(json);
 
         // assert
-        assertEquals(VALID_DATE, Deencapsulation.getField(enrollmentGroup, "createdDateTimeUtc"));
+        assertEquals(VALID_DATE, TestReflection.getField(enrollmentGroup, "createdDateTimeUtc"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_007: [If the createdDateTimeUtc is not null, the constructor shall judge and store it using the EnrollmentGroup setter.] */
     @Test
-    public void constructorWithJsonSetsCreatedDateTimeUtcSucceedOnNull()
+    public void constructorWithJsonSetsCreatedDateTimeUtcSucceedOnNull() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -501,7 +506,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_008: [If the lastUpdatedDateTimeUtc is not null, the constructor shall judge and store it using the EnrollmentGroup setter.] */
     @Test
-    public void constructorWithJsonSetsLastUpdatedDateTimeUtcUsesSetters()
+    public void constructorWithJsonSetsLastUpdatedDateTimeUtcUsesSetters() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -526,12 +531,12 @@ public class EnrollmentGroupTest
         MockEnrollmentGroup enrollmentGroup = new MockEnrollmentGroup(json);
 
         // assert
-        assertEquals(VALID_DATE, Deencapsulation.getField(enrollmentGroup, "lastUpdatedDateTimeUtc"));
+        assertEquals(VALID_DATE, TestReflection.getField(enrollmentGroup, "lastUpdatedDateTimeUtc"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_008: [If the lastUpdatedDateTimeUtc is not null, the constructor shall judge and store it using the EnrollmentGroup setter.] */
     @Test
-    public void constructorWithJsonSetsLastUpdatedDateTimeUtcSucceedOnNull()
+    public void constructorWithJsonSetsLastUpdatedDateTimeUtcSucceedOnNull() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -560,7 +565,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_009: [If the etag is not null, the constructor shall judge and store it using the EnrollmentGroup setter.] */
     @Test
-    public void constructorWithJsonSetsEtagUsesSetters()
+    public void constructorWithJsonSetsEtagUsesSetters() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -586,12 +591,12 @@ public class EnrollmentGroupTest
         MockEnrollmentGroup enrollmentGroup = new MockEnrollmentGroup(json);
 
         // assert
-        assertEquals(VALID_PARSED_ETAG, Deencapsulation.getField(enrollmentGroup, "etag"));
+        assertEquals(VALID_PARSED_ETAG, TestReflection.getField(enrollmentGroup, "etag"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_009: [If the etag is not null, the constructor shall judge and store it using the EnrollmentGroup setter.] */
     @Test
-    public void constructorWithJsonSetsEtagSucceedOnNull()
+    public void constructorWithJsonSetsEtagSucceedOnNull() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -621,7 +626,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_010: [The toJson shall return a String with the information in this class in a JSON format.] */
     @Test
-    public void toJsonSimpleX509Enrollment()
+    public void toJsonSimpleX509Enrollment() throws Exception
     {
         // arrange
         MockEnrollmentGroup enrollmentGroup = makeMockedX509EnrollmentGroup();
@@ -635,7 +640,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_010: [The toJson shall return a String with the information in this class in a JSON format.] */
     @Test
-    public void toJsonSimpleSymmetricKeyEnrollment()
+    public void toJsonSimpleSymmetricKeyEnrollment() throws Exception
     {
         // arrange
         MockEnrollmentGroup enrollmentGroup = makeMockedSymmetricKeyEnrollmentGroup();
@@ -649,7 +654,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_011: [The toJsonElement shall return a JsonElement with the information in this class in a JSON format.] */
     @Test
-    public void toJsonElementSimpleX509Enrollment()
+    public void toJsonElementSimpleX509Enrollment() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
@@ -679,7 +684,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_011: [The toJsonElement shall return a JsonElement with the information in this class in a JSON format.] */
     @Test
-    public void toJsonElementSimpleSymmetricKeyEnrollment()
+    public void toJsonElementSimpleSymmetricKeyEnrollment() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardSymmetricKeyEnrollmentGroup();
@@ -706,7 +711,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_012: [If the initialTwin is not null, the toJsonElement shall include its content in the final JSON.] */
     @Test
-    public void toJsonElementSimpleEnrollmentWithTwin()
+    public void toJsonElementSimpleEnrollmentWithTwin() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
@@ -757,7 +762,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_013: [The toString shall return a String with the information in this class in a pretty print JSON.] */
     @Test
-    public void toStringSimpleEnrollmentWithTwin()
+    public void toStringSimpleEnrollmentWithTwin() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
@@ -815,7 +820,7 @@ public class EnrollmentGroupTest
     /* Tests_SRS_ENROLLMENT_GROUP_21_032: [The getLastUpdatedDateTimeUtc shall return a Date with the stored lastUpdatedDateTimeUtc.] */
     /* Tests_SRS_ENROLLMENT_GROUP_21_035: [The getEtag shall return a String with the stored etag.] */
     @Test
-    public void gettersSimpleX509Enrollment() throws ProvisioningServiceClientException
+    public void gettersSimpleX509Enrollment() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -870,7 +875,7 @@ public class EnrollmentGroupTest
     /* Tests_SRS_ENROLLMENT_GROUP_21_032: [The getLastUpdatedDateTimeUtc shall return a Date with the stored lastUpdatedDateTimeUtc.] */
     /* Tests_SRS_ENROLLMENT_GROUP_21_035: [The getEtag shall return a String with the stored etag.] */
     @Test
-    public void gettersSimpleSymmetricKeyEnrollment() throws ProvisioningServiceClientException
+    public void gettersSimpleSymmetricKeyEnrollment() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -915,118 +920,109 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_016: [The setEnrollmentGroupId shall store the provided enrollmentGroupId.] */
     @Test
-    public void setEnrollmentGroupIdSucceed()
+    public void setEnrollmentGroupIdSucceed() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
         final String newEnrollmentGroupId = "NewEnrollmentGroupId";
-        assertNotEquals(newEnrollmentGroupId, Deencapsulation.getField(enrollmentGroup, "enrollmentGroupId"));
+        assertNotEquals(newEnrollmentGroupId, TestReflection.getField(enrollmentGroup, "enrollmentGroupId"));
 
         // act
-        Deencapsulation.invoke(enrollmentGroup, "setEnrollmentGroupId", new Class[] {String.class}, newEnrollmentGroupId);
+        TestReflection.invoke(enrollmentGroup, "setEnrollmentGroupId", new Class[] {String.class}, newEnrollmentGroupId);
 
         // assert
-        assertEquals(newEnrollmentGroupId, Deencapsulation.getField(enrollmentGroup, "enrollmentGroupId"));
+        assertEquals(newEnrollmentGroupId, TestReflection.getField(enrollmentGroup, "enrollmentGroupId"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_018: [The setAttestation shall throw IllegalArgumentException if the attestation is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void setAttestationMechanismThrowsOnNull()
+    public void setAttestationMechanismThrowsOnNull() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
 
         // act
-        Deencapsulation.invoke(enrollmentGroup, "setAttestation", new Class[]{AttestationMechanism.class}, (AttestationMechanism)null);
+        TestReflection.invoke(enrollmentGroup, "setAttestation", new Class[]{AttestationMechanism.class}, (AttestationMechanism)null);
 
         // assert
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_042: [The setAttestation shall throw IllegalArgumentException if the attestation is not X509 signingCertificate or Symmetric Key] */
     @Test (expected = IllegalArgumentException.class)
-    public void setAttestationMechanismThrowsOnTpm(
-            @Mocked final TpmAttestation mockedTpmAttestation,
-            @Mocked final AttestationMechanism mockedAttestationMechanism)
+    public void setAttestationMechanismThrowsOnTpm() throws Exception
     {
+        final TpmAttestation mockedTpmAttestation = mock(TpmAttestation.class);
+        final AttestationMechanism mockedAttestationMechanism = mock(AttestationMechanism.class);
+
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardSymmetricKeyEnrollmentGroup();
 
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.invoke(mockedAttestationMechanism, "getAttestation");
-                result = mockedTpmAttestation;
-            }
-        };
+
+        when(mockedAttestationMechanism.getAttestation()).thenReturn(mockedTpmAttestation);
+
+
 
         // act
-        Deencapsulation.invoke(enrollmentGroup, "setAttestation", new Class[]{AttestationMechanism.class}, mockedAttestationMechanism);
+        TestReflection.invoke(enrollmentGroup, "setAttestation", new Class[]{AttestationMechanism.class}, mockedAttestationMechanism);
 
         // assert
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_019: [The setAttestation shall store the provided attestation.] */
     @Test
-    public void setAttestationMechanismX509Succeed(
-            @Mocked final X509Attestation mockedX509Attestation,
-            @Mocked final X509Certificates mockedX509Certificates,
-            @Mocked final AttestationMechanism mockedAttestationMechanism)
+    public void setAttestationMechanismX509Succeed() throws Exception
     {
+        final X509Attestation mockedX509Attestation = mock(X509Attestation.class);
+        final X509Certificates mockedX509Certificates = mock(X509Certificates.class);
+        final AttestationMechanism mockedAttestationMechanism = mock(AttestationMechanism.class);
+
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
-        assertNotEquals(mockedAttestationMechanism, Deencapsulation.getField(enrollmentGroup, "attestation"));
+        assertNotEquals(mockedAttestationMechanism, TestReflection.getField(enrollmentGroup, "attestation"));
 
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.invoke(mockedAttestationMechanism, "getAttestation");
-                result = mockedX509Attestation;
-                mockedX509Attestation.getRootCertificates();
-                result = mockedX509Certificates;
-            }
-        };
+
+        when(mockedAttestationMechanism.getAttestation()).thenReturn(mockedX509Attestation);
+        when(mockedX509Attestation.getRootCertificates()).thenReturn(mockedX509Certificates);
+
+
 
         // act
-        Deencapsulation.invoke(enrollmentGroup, "setAttestation", new Class[]{AttestationMechanism.class}, mockedAttestationMechanism);
+        TestReflection.invoke(enrollmentGroup, "setAttestation", new Class[]{AttestationMechanism.class}, mockedAttestationMechanism);
 
         // assert
-        assertNotNull(Deencapsulation.getField(enrollmentGroup, "attestation"));
+        assertNotNull(TestReflection.getField(enrollmentGroup, "attestation"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_019: [The setAttestation shall store the provided attestation.] */
     @Test
-    public void setAttestationMechanismSymmetricKeySucceed(
-            @Mocked final SymmetricKeyAttestation mockedSymmetricKeyAttestation,
-            @Mocked final String mockedPrimaryKey,
-            @Mocked final String mockedSecondaryKey,
-            @Mocked final AttestationMechanism mockedAttestationMechanism)
+    public void setAttestationMechanismSymmetricKeySucceed() throws Exception
     {
+        final SymmetricKeyAttestation mockedSymmetricKeyAttestation = mock(SymmetricKeyAttestation.class);
+        final String mockedPrimaryKey = "testKey";
+        final String mockedSecondaryKey = "testKey";
+        final AttestationMechanism mockedAttestationMechanism = mock(AttestationMechanism.class);
+
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardSymmetricKeyEnrollmentGroup();
-        assertNotEquals(mockedAttestationMechanism, Deencapsulation.getField(enrollmentGroup, "attestation"));
+        assertNotEquals(mockedAttestationMechanism, TestReflection.getField(enrollmentGroup, "attestation"));
 
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.invoke(mockedAttestationMechanism, "getAttestation");
-                result = mockedSymmetricKeyAttestation;
-                mockedSymmetricKeyAttestation.getPrimaryKey();
-                result = mockedPrimaryKey;
-                mockedSymmetricKeyAttestation.getSecondaryKey();
-                result = mockedSecondaryKey;
-            }
-        };
+
+        when(mockedAttestationMechanism.getAttestation()).thenReturn(mockedSymmetricKeyAttestation);
+        when(mockedSymmetricKeyAttestation.getPrimaryKey()).thenReturn(mockedPrimaryKey);
+        when(mockedSymmetricKeyAttestation.getSecondaryKey()).thenReturn(mockedSecondaryKey);
+
+
 
         // act
-        Deencapsulation.invoke(enrollmentGroup, "setAttestation", new Class[]{AttestationMechanism.class}, mockedAttestationMechanism);
+        TestReflection.invoke(enrollmentGroup, "setAttestation", new Class[]{AttestationMechanism.class}, mockedAttestationMechanism);
 
         // assert
-        assertNotNull(Deencapsulation.getField(enrollmentGroup, "attestation"));
+        assertNotNull(TestReflection.getField(enrollmentGroup, "attestation"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_039: [The setAttestation shall throw IllegalArgumentException if the attestation is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void setAttestationThrowsOnNull()
+    public void setAttestationThrowsOnNull() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
@@ -1039,10 +1035,11 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_040: [The setAttestation shall throw IllegalArgumentException if the attestation is not X509 signingCertificate or Symmetric Key] */
     @Test (expected = IllegalArgumentException.class)
-    public void setAttestationThrowsOnTpm(
-            @Mocked final TpmAttestation mockedTpmAttestation,
-            @Mocked final AttestationMechanism mockedAttestationMechanism)
+    public void setAttestationThrowsOnTpm() throws Exception
     {
+        final TpmAttestation mockedTpmAttestation = mock(TpmAttestation.class);
+        final AttestationMechanism mockedAttestationMechanism = mock(AttestationMechanism.class);
+
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
 
@@ -1054,233 +1051,237 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_041: [The setAttestation shall store the provided attestation using the AttestationMechanism object.] */
     @Test
-    public void setAttestationX509Succeed(
-            @Mocked final X509Attestation mockedX509Attestation,
-            @Mocked final X509Certificates mockedX509Certificates,
-            @Mocked final AttestationMechanism mockedAttestationMechanism)
+    public void setAttestationX509Succeed() throws Exception
     {
+        final X509Attestation mockedX509Attestation = mock(X509Attestation.class);
+        final X509Certificates mockedX509Certificates = mock(X509Certificates.class);
+        final AttestationMechanism mockedAttestationMechanism = mock(AttestationMechanism.class);
+
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
 
-        new NonStrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedAttestationMechanismContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<AttestationMechanism> constructedAttestationMechanism = mockConstruction(AttestationMechanism.class, (created, context) -> constructedAttestationMechanismContexts.add(context)))
         {
-            {
-                mockedX509Attestation.getRootCertificates();
-                result = mockedX509Certificates;
-            }
-        };
+
+        when(mockedX509Attestation.getRootCertificates()).thenReturn(mockedX509Certificates);
+
+
 
         // act
         enrollmentGroup.setAttestation(mockedX509Attestation);
 
         // assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.newInstance(AttestationMechanism.class, new Class[]{Attestation.class}, mockedX509Attestation);
-                times = 1;
-            }
-        };
-    }
+
+        assertEquals(1L, constructedAttestationMechanismContexts.stream().filter(context -> context.arguments().size() == 1 && java.util.Objects.deepEquals(context.arguments().get(0), mockedX509Attestation)).count());
+
+        }
+}
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_041: [The setAttestation shall store the provided attestation using the AttestationMechanism object.] */
     @Test
-    public void setAttestationSymmetricKeySucceed(
-            @Mocked final SymmetricKeyAttestation mockedSymmetricKeyAttestation,
-            @Mocked final AttestationMechanism mockedAttestationMechanism)
+    public void setAttestationSymmetricKeySucceed() throws Exception
     {
+        final SymmetricKeyAttestation mockedSymmetricKeyAttestation = mock(SymmetricKeyAttestation.class);
+        final AttestationMechanism mockedAttestationMechanism = mock(AttestationMechanism.class);
+
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardSymmetricKeyEnrollmentGroup();
+
+
+        java.util.List<MockedConstruction.Context> constructedAttestationMechanismContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<AttestationMechanism> constructedAttestationMechanism = mockConstruction(AttestationMechanism.class, (created, context) -> constructedAttestationMechanismContexts.add(context)))
+        {
 
         // act
         enrollmentGroup.setAttestation(mockedSymmetricKeyAttestation);
 
         // assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.newInstance(AttestationMechanism.class, new Class[]{Attestation.class}, mockedSymmetricKeyAttestation);
-                times = 1;
-            }
-        };
-    }
+
+        assertEquals(1L, constructedAttestationMechanismContexts.stream().filter(context -> context.arguments().size() == 1 && java.util.Objects.deepEquals(context.arguments().get(0), mockedSymmetricKeyAttestation)).count());
+
+        }
+}
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_022: [The setIotHubHostName shall store the provided iotHubHostName.] */
     @Test
-    public void setIotHubHostNameSucceed()
+    public void setIotHubHostNameSucceed() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
         final String newHostName = "NewHostName.azureDevice.net";
-        assertNotEquals(newHostName, Deencapsulation.getField(enrollmentGroup, "iotHubHostName"));
+        assertNotEquals(newHostName, TestReflection.getField(enrollmentGroup, "iotHubHostName"));
 
         // act
         enrollmentGroup.setIotHubHostName(newHostName);
 
         // assert
-        assertEquals(newHostName, Deencapsulation.getField(enrollmentGroup, "iotHubHostName"));
+        assertEquals(newHostName, TestReflection.getField(enrollmentGroup, "iotHubHostName"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_025: [The setInitialTwin shall store the provided initialTwin.] */
     @Test
-    public void setInitialTwinSucceed(@Mocked final TwinState mockedTwinState)
+    public void setInitialTwinSucceed() throws Exception
     {
+        final TwinState mockedTwinState = mock(TwinState.class);
+
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
-        assertNotEquals(mockedTwinState, Deencapsulation.getField(enrollmentGroup, "initialTwin"));
+        assertNotEquals(mockedTwinState, TestReflection.getField(enrollmentGroup, "initialTwin"));
 
         // act
         enrollmentGroup.setInitialTwin(mockedTwinState);
 
         // assert
-        assertEquals(mockedTwinState, Deencapsulation.getField(enrollmentGroup, "initialTwin"));
+        assertEquals(mockedTwinState, TestReflection.getField(enrollmentGroup, "initialTwin"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_028: [The setProvisioningStatus shall store the provided provisioningStatus.] */
     @Test
-    public void setProvisioningStatusSucceed()
+    public void setProvisioningStatusSucceed() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
-        assertNotEquals(ProvisioningStatus.DISABLED, Deencapsulation.getField(enrollmentGroup, "provisioningStatus"));
+        assertNotEquals(ProvisioningStatus.DISABLED, TestReflection.getField(enrollmentGroup, "provisioningStatus"));
 
         // act
         enrollmentGroup.setProvisioningStatus(ProvisioningStatus.DISABLED);
 
         // assert
-        assertEquals(ProvisioningStatus.DISABLED, Deencapsulation.getField(enrollmentGroup, "provisioningStatus"));
+        assertEquals(ProvisioningStatus.DISABLED, TestReflection.getField(enrollmentGroup, "provisioningStatus"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_030: [The setCreatedDateTimeUtcString shall parse the provided String as a Data and Time UTC.] */
     @Test
-    public void setCreatedDateTimeUtcStringSucceed()
+    public void setCreatedDateTimeUtcStringSucceed() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
-        assertNull(Deencapsulation.getField(enrollmentGroup, "createdDateTimeUtc"));
+        assertNull(TestReflection.getField(enrollmentGroup, "createdDateTimeUtc"));
 
         // act
-        Deencapsulation.invoke(enrollmentGroup,"setCreatedDateTimeUtcString", new Class[] {String.class}, VALID_DATE_AS_STRING);
+        TestReflection.invoke(enrollmentGroup,"setCreatedDateTimeUtcString", new Class[] {String.class}, VALID_DATE_AS_STRING);
 
         // assert
-        Helpers.assertDateWithError((Date)Deencapsulation.getField(enrollmentGroup, "createdDateTimeUtc"), VALID_DATE_AS_STRING);
+        Helpers.assertDateWithError((Date)TestReflection.getField(enrollmentGroup, "createdDateTimeUtc"), VALID_DATE_AS_STRING);
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_031: [The setCreatedDateTimeUtcString shall throw IllegalArgumentException if it cannot parse the provided createdDateTimeUtc] */
     @Test (expected = IllegalArgumentException.class)
-    public void setCreatedDateTimeUtcStringThrowsOnNull()
+    public void setCreatedDateTimeUtcStringThrowsOnNull() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
 
         // act
-        Deencapsulation.invoke(enrollmentGroup,"setCreatedDateTimeUtcString", new Class[] {String.class}, (String)null);
-
-        // assert
-    }
-
-    /* Tests_SRS_ENROLLMENT_GROUP_21_031: [The setCreatedDateTimeUtcString shall throw IllegalArgumentException if it cannot parse the provided createdDateTimeUtc] */
-    @Test (expected = IllegalArgumentException.class)
-    public void setCreatedDateTimeUtcStringThrowsOnEmpty()
-    {
-        // arrange
-        EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
-
-        // act
-        Deencapsulation.invoke(enrollmentGroup,"setCreatedDateTimeUtcString", new Class[] {String.class}, (String)"");
+        TestReflection.invoke(enrollmentGroup,"setCreatedDateTimeUtcString", new Class[] {String.class}, (String)null);
 
         // assert
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_031: [The setCreatedDateTimeUtcString shall throw IllegalArgumentException if it cannot parse the provided createdDateTimeUtc] */
     @Test (expected = IllegalArgumentException.class)
-    public void setCreatedDateTimeUtcStringThrowsOnInvalid()
+    public void setCreatedDateTimeUtcStringThrowsOnEmpty() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
 
         // act
-        Deencapsulation.invoke(enrollmentGroup,"setCreatedDateTimeUtcString", new Class[] {String.class}, (String)"0000-00-00 00:00:00");
+        TestReflection.invoke(enrollmentGroup,"setCreatedDateTimeUtcString", new Class[] {String.class}, (String)"");
+
+        // assert
+    }
+
+    /* Tests_SRS_ENROLLMENT_GROUP_21_031: [The setCreatedDateTimeUtcString shall throw IllegalArgumentException if it cannot parse the provided createdDateTimeUtc] */
+    @Test (expected = IllegalArgumentException.class)
+    public void setCreatedDateTimeUtcStringThrowsOnInvalid() throws Exception
+    {
+        // arrange
+        EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
+
+        // act
+        TestReflection.invoke(enrollmentGroup,"setCreatedDateTimeUtcString", new Class[] {String.class}, (String)"0000-00-00 00:00:00");
 
         // assert
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_033: [The setLastUpdatedDateTimeUtc shall parse the provided String as a Data and Time UTC.] */
     @Test
-    public void setLastUpdatedDateTimeUtcSucceed()
+    public void setLastUpdatedDateTimeUtcSucceed() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
-        assertNull(Deencapsulation.getField(enrollmentGroup, "lastUpdatedDateTimeUtc"));
+        assertNull(TestReflection.getField(enrollmentGroup, "lastUpdatedDateTimeUtc"));
 
         // act
-        Deencapsulation.invoke(enrollmentGroup,"setLastUpdatedDateTimeUtcString", new Class[] {String.class}, VALID_DATE_AS_STRING);
+        TestReflection.invoke(enrollmentGroup,"setLastUpdatedDateTimeUtcString", new Class[] {String.class}, VALID_DATE_AS_STRING);
 
         // assert
-        Helpers.assertDateWithError((Date)Deencapsulation.getField(enrollmentGroup, "lastUpdatedDateTimeUtc"), VALID_DATE_AS_STRING);
+        Helpers.assertDateWithError((Date)TestReflection.getField(enrollmentGroup, "lastUpdatedDateTimeUtc"), VALID_DATE_AS_STRING);
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_034: [The setLastUpdatedDateTimeUtc shall throw IllegalArgumentException if it cannot parse the provided lastUpdatedDateTimeUtc] */
     @Test (expected = IllegalArgumentException.class)
-    public void setLastUpdatedDateTimeUtcThrowsOnNull()
+    public void setLastUpdatedDateTimeUtcThrowsOnNull() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
 
         // act
-        Deencapsulation.invoke(enrollmentGroup,"setLastUpdatedDateTimeUtcString", new Class[] {String.class}, (String)null);
-
-        // assert
-    }
-
-    /* Tests_SRS_ENROLLMENT_GROUP_21_034: [The setLastUpdatedDateTimeUtc shall throw IllegalArgumentException if it cannot parse the provided lastUpdatedDateTimeUtc] */
-    @Test (expected = IllegalArgumentException.class)
-    public void setLastUpdatedDateTimeUtcThrowsOnEmpty()
-    {
-        // arrange
-        EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
-
-        // act
-        Deencapsulation.invoke(enrollmentGroup,"setLastUpdatedDateTimeUtcString", new Class[] {String.class}, (String)"");
+        TestReflection.invoke(enrollmentGroup,"setLastUpdatedDateTimeUtcString", new Class[] {String.class}, (String)null);
 
         // assert
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_034: [The setLastUpdatedDateTimeUtc shall throw IllegalArgumentException if it cannot parse the provided lastUpdatedDateTimeUtc] */
     @Test (expected = IllegalArgumentException.class)
-    public void setLastUpdatedDateTimeUtcThrowsOnInvalid()
+    public void setLastUpdatedDateTimeUtcThrowsOnEmpty() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
 
         // act
-        Deencapsulation.invoke(enrollmentGroup,"setLastUpdatedDateTimeUtcString", new Class[] {String.class}, (String)"0000-00-00 00:00:00");
+        TestReflection.invoke(enrollmentGroup,"setLastUpdatedDateTimeUtcString", new Class[] {String.class}, (String)"");
+
+        // assert
+    }
+
+    /* Tests_SRS_ENROLLMENT_GROUP_21_034: [The setLastUpdatedDateTimeUtc shall throw IllegalArgumentException if it cannot parse the provided lastUpdatedDateTimeUtc] */
+    @Test (expected = IllegalArgumentException.class)
+    public void setLastUpdatedDateTimeUtcThrowsOnInvalid() throws Exception
+    {
+        // arrange
+        EnrollmentGroup enrollmentGroup = makeStandardX509EnrollmentGroup();
+
+        // act
+        TestReflection.invoke(enrollmentGroup,"setLastUpdatedDateTimeUtcString", new Class[] {String.class}, (String)"0000-00-00 00:00:00");
 
         // assert
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_037: [The setEtag shall store the provided etag.] */
     @Test
-    public void setEtagSucceed()
+    public void setEtagSucceed() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeStandardSymmetricKeyEnrollmentGroup();
         final String newEtag = "NewEtag";
-        assertNotEquals(newEtag, Deencapsulation.getField(enrollmentGroup, "etag"));
+        assertNotEquals(newEtag, TestReflection.getField(enrollmentGroup, "etag"));
 
         // act
-        Deencapsulation.invoke(enrollmentGroup, "setEtag", new Class[] {String.class}, newEtag);
+        TestReflection.invoke(enrollmentGroup, "setEtag", new Class[] {String.class}, newEtag);
 
         // assert
-        assertEquals(newEtag, Deencapsulation.getField(enrollmentGroup, "etag"));
+        assertEquals(newEtag, TestReflection.getField(enrollmentGroup, "etag"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_21_038: [The EnrollmentGroup shall provide an empty constructor to make GSON happy.] */
     @Test
-    public void constructorSucceed()
+    public void constructorSucceed() throws Exception
     {
         // act
-        EnrollmentGroup enrollmentGroup = Deencapsulation.newInstance(EnrollmentGroup.class);
+        EnrollmentGroup enrollmentGroup = TestReflection.newInstance(EnrollmentGroup.class);
 
         // assert
         assertNotNull(enrollmentGroup);
@@ -1288,7 +1289,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_046: [This function shall set the reprovision policy to the value from the json.] */
     @Test
-    public void constructorWithJsonSetsReprovisioningPolicy()
+    public void constructorWithJsonSetsReprovisioningPolicy() throws Exception
     {
         // arrange
         final String json = "{\n" +
@@ -1325,7 +1326,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_045: [This function shall set the custom allocation definition to the value from the json.] */
     @Test
-    public void constructorWithJsonSetsCustomAllocationDefinition()
+    public void constructorWithJsonSetsCustomAllocationDefinition() throws Exception
     {
         // arrange
         String expectedWebhookUrl = "https://www.microsoft.com";
@@ -1364,7 +1365,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_044: [This function shall set the allocation policy to the value from the json.] */
     @Test
-    public void constructorWithJsonSetsAllocationPolicyGeoLatency()
+    public void constructorWithJsonSetsAllocationPolicyGeoLatency() throws Exception
     {
         // arrange
         AllocationPolicy expectedAllocationPolicy = AllocationPolicy.GEOLATENCY;
@@ -1398,7 +1399,7 @@ public class EnrollmentGroupTest
     }
 
     @Test
-    public void constructorWithJsonSetsAllocationPolicyCustom()
+    public void constructorWithJsonSetsAllocationPolicyCustom() throws Exception
     {
         // arrange
         AllocationPolicy expectedAllocationPolicy = AllocationPolicy.CUSTOM;
@@ -1432,7 +1433,7 @@ public class EnrollmentGroupTest
     }
 
     @Test
-    public void constructorWithJsonSetsAllocationPolicyStatic()
+    public void constructorWithJsonSetsAllocationPolicyStatic() throws Exception
     {
         // arrange
         AllocationPolicy expectedAllocationPolicy = AllocationPolicy.STATIC;
@@ -1466,7 +1467,7 @@ public class EnrollmentGroupTest
     }
 
     @Test
-    public void constructorWithJsonSetsAllocationPolicyHashed()
+    public void constructorWithJsonSetsAllocationPolicyHashed() throws Exception
     {
         // arrange
         AllocationPolicy expectedAllocationPolicy = AllocationPolicy.HASHED;
@@ -1501,7 +1502,7 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_043: [This function shall set the iothubs list to the value from the json.] */
     @Test
-    public void constructorWithJsonSetsIotHubs()
+    public void constructorWithJsonSetsIotHubs() throws Exception
     {
         // arrange
         final String expectedIotHub1 = "some-iot-hub.azure-devices.net";
@@ -1537,50 +1538,64 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_050: [This function shall set the allocation policy.] */
     @Test
-    public void setCustomAllocationPolicyWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void setCustomAllocationPolicyWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         setAllocationPolicyWorks(AllocationPolicy.CUSTOM, mockedAttestation);
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_049: [This function shall get the allocation policy.] */
     @Test
-    public void getCustomAllocationPolicyWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void getCustomAllocationPolicyWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         getAllocationPolicyWorks(AllocationPolicy.CUSTOM, mockedAttestation);
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_050: [This function shall set the allocation policy.] */
     @Test
-    public void setStaticAllocationPolicyWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void setStaticAllocationPolicyWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         setAllocationPolicyWorks(AllocationPolicy.STATIC, mockedAttestation);
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_049: [This function shall get the allocation policy.] */
     @Test
-    public void getHashedAllocationPolicyWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void getHashedAllocationPolicyWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         getAllocationPolicyWorks(AllocationPolicy.HASHED, mockedAttestation);
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_050: [This function shall set the allocation policy.] */
     @Test
-    public void setHashedAllocationPolicyWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void setHashedAllocationPolicyWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         setAllocationPolicyWorks(AllocationPolicy.HASHED, mockedAttestation);
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_049: [This function shall get the allocation policy.] */
     @Test
-    public void getStaticAllocationPolicyWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void getStaticAllocationPolicyWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         getAllocationPolicyWorks(AllocationPolicy.STATIC, mockedAttestation);
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_054: [This function shall set the custom allocation definition.] */
     @Test
-    public void setCustomAllocationDefinitionWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void setCustomAllocationDefinitionWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         //arrange
         CustomAllocationDefinition expectedCustomAllocationDefinition = new CustomAllocationDefinition();
         EnrollmentGroup enrollmentGroup = new EnrollmentGroup("1234", mockedAttestation);
@@ -1594,12 +1609,14 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_053: [This function shall get the custom allocation definition.] */
     @Test
-    public void getCustomAllocationDefinitionWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void getCustomAllocationDefinitionWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         //arrange
         CustomAllocationDefinition expectedCustomAllocationDefinition = new CustomAllocationDefinition();
         EnrollmentGroup enrollmentGroup = new EnrollmentGroup("1234", mockedAttestation);
-        Deencapsulation.setField(enrollmentGroup, "customAllocationDefinition", expectedCustomAllocationDefinition);
+        TestReflection.setField(enrollmentGroup, "customAllocationDefinition", expectedCustomAllocationDefinition);
 
         //act
         CustomAllocationDefinition actualCustomAllocationDefinition = enrollmentGroup.getCustomAllocationDefinition();
@@ -1610,8 +1627,10 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_048: [This function shall set the reprovision policy.] */
     @Test
-    public void setReprovisionPolicyWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void setReprovisionPolicyWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         //arrange
         ReprovisionPolicy expectedReprovisionPolicy = new ReprovisionPolicy();
         EnrollmentGroup enrollmentGroup = new EnrollmentGroup("1234", mockedAttestation);
@@ -1625,12 +1644,14 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_047: [This function shall get the reprovision policy.] */
     @Test
-    public void getReprovisionPolicyWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void getReprovisionPolicyWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         //arrange
         ReprovisionPolicy expectedReprovisionPolicy = new ReprovisionPolicy();
         EnrollmentGroup enrollmentGroup = new EnrollmentGroup("1234", mockedAttestation);
-        Deencapsulation.setField(enrollmentGroup, "reprovisionPolicy", expectedReprovisionPolicy);
+        TestReflection.setField(enrollmentGroup, "reprovisionPolicy", expectedReprovisionPolicy);
 
         //act
         ReprovisionPolicy actualReprovisionPolicy = enrollmentGroup.getReprovisionPolicy();
@@ -1641,8 +1662,10 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_052: [This function shall set the iothubs list.] */
     @Test
-    public void setIotHubsWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void setIotHubsWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         //arrange
         List<String> expectedIotHubs = new ArrayList<>();
         EnrollmentGroup enrollmentGroup = new EnrollmentGroup("1234", mockedAttestation);
@@ -1656,12 +1679,14 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_051: [This function shall get the iothubs list.] */
     @Test
-    public void getIotHubsWorks(final @Mocked SymmetricKeyAttestation mockedAttestation)
+    public void getIotHubsWorks() throws Exception
     {
+        final SymmetricKeyAttestation mockedAttestation = mock(SymmetricKeyAttestation.class);
+
         //arrange
         List<String> expectedIotHubs = new ArrayList<>();
         EnrollmentGroup enrollmentGroup = new EnrollmentGroup("1234", mockedAttestation);
-        Deencapsulation.setField(enrollmentGroup, "iotHubs", expectedIotHubs);
+        TestReflection.setField(enrollmentGroup, "iotHubs", expectedIotHubs);
 
         //act
         Collection<String> actualIotHubs = enrollmentGroup.getIotHubs();
@@ -1672,27 +1697,27 @@ public class EnrollmentGroupTest
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_073: [This function shall save the provided capabilities.] */
     @Test
-    public void setDeviceCapabilitiesSucceed()
+    public void setDeviceCapabilitiesSucceed() throws Exception
     {
         // arrange
         EnrollmentGroup enrollmentGroup = makeMockedSymmetricKeyEnrollmentGroup();
         final DeviceCapabilities capabilities = new DeviceCapabilities();
-        assertNotEquals(capabilities, Deencapsulation.getField(enrollmentGroup, "capabilities"));
+        assertNotEquals(capabilities, TestReflection.getField(enrollmentGroup, "capabilities"));
 
         // act
         enrollmentGroup.setCapabilities(capabilities);
 
         // assert
-        assertEquals(capabilities, Deencapsulation.getField(enrollmentGroup, "capabilities"));
+        assertEquals(capabilities, TestReflection.getField(enrollmentGroup, "capabilities"));
     }
 
     /* Tests_SRS_ENROLLMENT_GROUP_34_074: [This function shall return the saved capabilities.] */
     @Test
-    public void getDeviceCapabilitiesSucceed()
+    public void getDeviceCapabilitiesSucceed() throws Exception
     {
         EnrollmentGroup enrollmentGroup = makeMockedSymmetricKeyEnrollmentGroup();
         final DeviceCapabilities capabilities = new DeviceCapabilities();
-        Deencapsulation.setField(enrollmentGroup, "capabilities", capabilities);
+        TestReflection.setField(enrollmentGroup, "capabilities", capabilities);
 
         //act
         DeviceCapabilities actualDeviceCapabilities = enrollmentGroup.getCapabilities();

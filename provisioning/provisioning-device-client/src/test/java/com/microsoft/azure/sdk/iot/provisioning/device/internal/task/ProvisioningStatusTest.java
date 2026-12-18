@@ -7,8 +7,10 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.internal.task;
 
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.task.ProvisioningStatus;
-import mockit.Deencapsulation;
 import org.junit.Test;
 
 import static com.microsoft.azure.sdk.iot.provisioning.device.internal.task.ProvisioningStatus.*;
@@ -25,35 +27,35 @@ public class ProvisioningStatusTest
     @Test
     public void fromStringReturnsUnassigned() throws Exception
     {
-        ProvisioningStatus status = Deencapsulation.invoke(ProvisioningStatus.class, "fromString", "Unassigned");
+        ProvisioningStatus status = TestReflection.invoke(ProvisioningStatus.class, "fromString", "Unassigned");
         assertEquals(UNASSIGNED, status);
     }
 
     @Test
     public void fromStringReturnsAssigned() throws Exception
     {
-        ProvisioningStatus status = Deencapsulation.invoke(ProvisioningStatus.class, "fromString", "Assigned");
+        ProvisioningStatus status = TestReflection.invoke(ProvisioningStatus.class, "fromString", "Assigned");
         assertEquals(ASSIGNED, status);
     }
 
     @Test
     public void fromStringReturnsAssigning() throws Exception
     {
-        ProvisioningStatus status = Deencapsulation.invoke(ProvisioningStatus.class, "fromString", "assigning");
+        ProvisioningStatus status = TestReflection.invoke(ProvisioningStatus.class, "fromString", "assigning");
         assertEquals(ASSIGNING, status);
     }
 
     @Test
     public void fromStringReturnsFailed() throws Exception
     {
-        ProvisioningStatus status = Deencapsulation.invoke(ProvisioningStatus.class, "fromString", "failed");
+        ProvisioningStatus status = TestReflection.invoke(ProvisioningStatus.class, "fromString", "failed");
         assertEquals(FAILED, status);
     }
 
     @Test
     public void fromStringReturnsDisabled() throws Exception
     {
-        ProvisioningStatus status = Deencapsulation.invoke(ProvisioningStatus.class, "fromString", "disabled");
+        ProvisioningStatus status = TestReflection.invoke(ProvisioningStatus.class, "fromString", "disabled");
         assertEquals(DISABLED, status);
     }
 
@@ -61,7 +63,7 @@ public class ProvisioningStatusTest
     @Test
     public void fromStringReturnsUnknown() throws Exception
     {
-        ProvisioningStatus status = Deencapsulation.invoke(ProvisioningStatus.class, "fromString", "unknown");
+        ProvisioningStatus status = TestReflection.invoke(ProvisioningStatus.class, "fromString", "unknown");
         assertNull(status);
     }
 }

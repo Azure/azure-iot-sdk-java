@@ -4,8 +4,13 @@
 package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 
 import com.google.gson.JsonSyntaxException;
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import com.microsoft.azure.sdk.iot.provisioning.service.Helpers;
 
 import java.util.Date;
@@ -46,7 +51,7 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_001: [The constructor shall throw IllegalArgumentException if the JSON is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnNullJson()
+    public void constructorThrowsOnNullJson() throws Exception
     {
         // arrange
         // act
@@ -56,7 +61,7 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_001: [The constructor shall throw IllegalArgumentException if the JSON is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnEmptyJson()
+    public void constructorThrowsOnEmptyJson() throws Exception
     {
         // arrange
         // act
@@ -66,7 +71,7 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_002: [The constructor shall throw JsonSyntaxException if the JSON is invalid.] */
     @Test (expected =  JsonSyntaxException.class)
-    public void constructorThrowsOnInvalidJson()
+    public void constructorThrowsOnInvalidJson() throws Exception
     {
         // arrange
         // act
@@ -76,7 +81,7 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_002: [The constructor shall throw JsonSyntaxException if the JSON is invalid.] */
     @Test (expected =  JsonSyntaxException.class)
-    public void constructorThrowsOnInvalidErrorCode()
+    public void constructorThrowsOnInvalidErrorCode() throws Exception
     {
         // arrange
         final String json =
@@ -99,7 +104,7 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_003: [The constructor shall deserialize the provided JSON for the DeviceRegistrationState class.] */
     @Test
-    public void constructorParserJson()
+    public void constructorParserJson() throws Exception
     {
         // arrange
 
@@ -112,31 +117,31 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_005: [The constructor shall store the provided registrationId.] */
     @Test
-    public void constructorStoreRegistrationId()
+    public void constructorStoreRegistrationId() throws Exception
     {
         // arrange
         // act
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(VALID_JSON);
 
         // assert
-        assertEquals(VALID_REGISTRATION_ID, Deencapsulation.getField(deviceRegistrationState, "registrationId"));
+        assertEquals(VALID_REGISTRATION_ID, TestReflection.getField(deviceRegistrationState, "registrationId"));
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_007: [The constructor shall store the provided deviceId.] */
     @Test
-    public void constructorStoreDeviceId()
+    public void constructorStoreDeviceId() throws Exception
     {
         // arrange
         // act
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(VALID_JSON);
 
         // assert
-        assertEquals(VALID_DEVICE_ID, Deencapsulation.getField(deviceRegistrationState, "deviceId"));
+        assertEquals(VALID_DEVICE_ID, TestReflection.getField(deviceRegistrationState, "deviceId"));
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_008: [If the createdDateTimeUtc is provided, the constructor shall parse it as date and time UTC.] */
     @Test
-    public void constructorIgnoreNullCreatedDateTimeUtc()
+    public void constructorIgnoreNullCreatedDateTimeUtc() throws Exception
     {
         // arrange
         final String json =
@@ -154,12 +159,12 @@ public class DeviceRegistrationStateTest
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(json);
 
         // assert
-        assertNull(Deencapsulation.getField(deviceRegistrationState, "createdDateTimeUtc"));
+        assertNull(TestReflection.getField(deviceRegistrationState, "createdDateTimeUtc"));
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_031: [Te constructor shall throw IllegalArgumentException if the createdDateTimeUtc is empty or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnEmptyCreatedDateTimeUtc()
+    public void constructorThrowsOnEmptyCreatedDateTimeUtc() throws Exception
     {
         // arrange
         final String json =
@@ -182,7 +187,7 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_031: [Te constructor shall throw IllegalArgumentException if the createdDateTimeUtc is empty or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnInvalidCreatedDateTimeUtc()
+    public void constructorThrowsOnInvalidCreatedDateTimeUtc() throws Exception
     {
         // arrange
         final String json =
@@ -205,19 +210,19 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_008: [If the createdDateTimeUtc is provided, the constructor shall parse it as date and time UTC.] */
     @Test
-    public void constructorStoreCreatedDateTimeUtc()
+    public void constructorStoreCreatedDateTimeUtc() throws Exception
     {
         // arrange
         // act
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(VALID_JSON);
 
         // assert
-        Helpers.assertDateWithError((Date)Deencapsulation.getField(deviceRegistrationState, "createdDateTimeUtc"), VALID_DATE_AS_STRING);
+        Helpers.assertDateWithError((Date)TestReflection.getField(deviceRegistrationState, "createdDateTimeUtc"), VALID_DATE_AS_STRING);
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_009: [If the lastUpdatedDateTimeUtc is provided, the constructor shall parse it as date and time UTC.] */
     @Test
-    public void constructorIgnoreNullLastUpdatedDateTimeUtc()
+    public void constructorIgnoreNullLastUpdatedDateTimeUtc() throws Exception
     {
         // arrange
         final String json =
@@ -235,12 +240,12 @@ public class DeviceRegistrationStateTest
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(json);
 
         // assert
-        assertNull(Deencapsulation.getField(deviceRegistrationState, "lastUpdatedDateTimeUtc"));
+        assertNull(TestReflection.getField(deviceRegistrationState, "lastUpdatedDateTimeUtc"));
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_032: [Te constructor shall throw IllegalArgumentException if the lastUpdatedDateTimeUtc is empty or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnEmptyLastUpdatedDateTimeUtc()
+    public void constructorThrowsOnEmptyLastUpdatedDateTimeUtc() throws Exception
     {
         // arrange
         final String json =
@@ -263,7 +268,7 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_032: [Te constructor shall throw IllegalArgumentException if the lastUpdatedDateTimeUtc is empty or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnInvalidLastUpdatedDateTimeUtc()
+    public void constructorThrowsOnInvalidLastUpdatedDateTimeUtc() throws Exception
     {
         // arrange
         final String json =
@@ -286,31 +291,31 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_009: [If the lastUpdatedDateTimeUtc is provided, the constructor shall parse it as date and time UTC.] */
     @Test
-    public void constructorStoreLastUpdatedDateTimeUtc()
+    public void constructorStoreLastUpdatedDateTimeUtc() throws Exception
     {
         // arrange
         // act
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(VALID_JSON);
 
         // assert
-        Helpers.assertDateWithError((Date)Deencapsulation.getField(deviceRegistrationState, "lastUpdatedDateTimeUtc"), VALID_DATE_AS_STRING);
+        Helpers.assertDateWithError((Date)TestReflection.getField(deviceRegistrationState, "lastUpdatedDateTimeUtc"), VALID_DATE_AS_STRING);
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_010: [If the assignedHub is not null, the constructor shall judge and store it.] */
     @Test
-    public void constructorStoreAssignedHub()
+    public void constructorStoreAssignedHub() throws Exception
     {
         // arrange
         // act
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(VALID_JSON);
 
         // assert
-        assertEquals(Deencapsulation.getField(deviceRegistrationState, "assignedHub"), VALID_ASSIGNED_HUB);
+        assertEquals(TestReflection.getField(deviceRegistrationState, "assignedHub"), VALID_ASSIGNED_HUB);
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_010: [If the assignedHub is not null, the constructor shall judge and store it.] */
     @Test
-    public void constructorSucceedOnNullAssignedHub()
+    public void constructorSucceedOnNullAssignedHub() throws Exception
     {
         // arrange
         final String json =
@@ -328,12 +333,12 @@ public class DeviceRegistrationStateTest
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(json);
 
         // assert
-        assertNull(Deencapsulation.getField(deviceRegistrationState, "assignedHub"));
+        assertNull(TestReflection.getField(deviceRegistrationState, "assignedHub"));
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_014: [The constructor shall throw IllegalArgumentException if the provided status is invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnInvalidStatus()
+    public void constructorThrowsOnInvalidStatus() throws Exception
     {
         // arrange
         final String json =
@@ -356,19 +361,19 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_015: [If the errorCode is not null, the constructor shall store the provided status.] */
     @Test
-    public void constructorStoreStatus()
+    public void constructorStoreStatus() throws Exception
     {
         // arrange
         // act
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(VALID_JSON);
 
         // assert
-        assertEquals(EnrollmentStatus.ASSIGNED, Deencapsulation.getField(deviceRegistrationState, "status"));
+        assertEquals(EnrollmentStatus.ASSIGNED, TestReflection.getField(deviceRegistrationState, "status"));
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_016: [If the errorCode is not null, the constructor shall store it.] */
     @Test
-    public void constructorSucceedOnNullErrorCode()
+    public void constructorSucceedOnNullErrorCode() throws Exception
     {
         // arrange
         final String json =
@@ -386,24 +391,24 @@ public class DeviceRegistrationStateTest
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(json);
 
         // assert
-        assertNull(Deencapsulation.getField(deviceRegistrationState, "errorCode"));
+        assertNull(TestReflection.getField(deviceRegistrationState, "errorCode"));
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_016: [If the errorCode is not null, the constructor shall store it.] */
     @Test
-    public void constructorStoreErrorCode()
+    public void constructorStoreErrorCode() throws Exception
     {
         // arrange
         // act
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(VALID_JSON);
 
         // assert
-        assertEquals(Deencapsulation.getField(deviceRegistrationState, "errorCode"), VALID_ERROR_CODE);
+        assertEquals(TestReflection.getField(deviceRegistrationState, "errorCode"), VALID_ERROR_CODE);
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_017: [If the errorMessage is not null, the constructor shall store it.] */
     @Test
-    public void constructorSucceedOnNullErrorMessage()
+    public void constructorSucceedOnNullErrorMessage() throws Exception
     {
         // arrange
         final String json =
@@ -421,24 +426,24 @@ public class DeviceRegistrationStateTest
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(json);
 
         // assert
-        assertNull(Deencapsulation.getField(deviceRegistrationState, "errorMessage"));
+        assertNull(TestReflection.getField(deviceRegistrationState, "errorMessage"));
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_017: [If the errorMessage is not null, the constructor shall store it.] */
     @Test
-    public void constructorStoreErrorMessage()
+    public void constructorStoreErrorMessage() throws Exception
     {
         // arrange
         // act
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(VALID_JSON);
 
         // assert
-        assertEquals(Deencapsulation.getField(deviceRegistrationState, "errorMessage"), VALID_ERROR_MESSAGE);
+        assertEquals(TestReflection.getField(deviceRegistrationState, "errorMessage"), VALID_ERROR_MESSAGE);
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_018: [If the etag is not null, the constructor shall judge and store it.] */
     @Test
-    public void constructorSucceedOnNullEtag()
+    public void constructorSucceedOnNullEtag() throws Exception
     {
         // arrange
         final String json =
@@ -456,24 +461,24 @@ public class DeviceRegistrationStateTest
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(json);
 
         // assert
-        assertNull(Deencapsulation.getField(deviceRegistrationState, "etag"));
+        assertNull(TestReflection.getField(deviceRegistrationState, "etag"));
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_018: [If the etag is not null, the constructor shall judge and store it.] */
     @Test
-    public void constructorStoreEtag()
+    public void constructorStoreEtag() throws Exception
     {
         // arrange
         // act
         DeviceRegistrationState deviceRegistrationState = new DeviceRegistrationState(VALID_JSON);
 
         // assert
-        assertEquals(Deencapsulation.getField(deviceRegistrationState, "etag"), VALID_PARSED_ETAG);
+        assertEquals(TestReflection.getField(deviceRegistrationState, "etag"), VALID_PARSED_ETAG);
     }
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_019: [The constructor shall throw IllegalArgumentException if an provided etag is empty or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnEmptyEtag()
+    public void constructorThrowsOnEmptyEtag() throws Exception
     {
         // arrange
         final String json =
@@ -496,7 +501,7 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_019: [The constructor shall throw IllegalArgumentException if an provided etag is empty or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnInvalidEtag()
+    public void constructorThrowsOnInvalidEtag() throws Exception
     {
         // arrange
         final String json =
@@ -527,7 +532,7 @@ public class DeviceRegistrationStateTest
     /* SRS_DEVICE_REGISTRATION_STATE_21_028: [The getErrorMessage shall return a String with the stored errorMessage.] */
     /* SRS_DEVICE_REGISTRATION_STATE_21_029: [The getEtag shall return a String with the stored etag.] */
     @Test
-    public void gettersSucceed()
+    public void gettersSucceed() throws Exception
     {
         // arrange
         // act
@@ -547,12 +552,12 @@ public class DeviceRegistrationStateTest
 
     /* SRS_DEVICE_REGISTRATION_STATE_21_030: [The DeviceRegistrationState shall provide an empty constructor to make GSON happy.] */
     @Test
-    public void emptyConstructorExists()
+    public void emptyConstructorExists() throws Exception
     {
         // arrange
 
         // act
-        DeviceRegistrationState deviceRegistrationState = Deencapsulation.newInstance(DeviceRegistrationState.class);
+        DeviceRegistrationState deviceRegistrationState = TestReflection.newInstance(DeviceRegistrationState.class);
 
         // assert
         assertNotNull(deviceRegistrationState);

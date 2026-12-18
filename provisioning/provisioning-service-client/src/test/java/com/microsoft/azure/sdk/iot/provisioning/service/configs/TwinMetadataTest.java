@@ -3,8 +3,13 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import com.microsoft.azure.sdk.iot.provisioning.service.Helpers;
 
 import java.util.Date;
@@ -20,116 +25,116 @@ public class TwinMetadataTest
 {
     /* SRS_TWIN_METADATA_21_001: [The constructor shall parse the provided `lastUpdated` String to the Date and store it as the TwinMetadata lastUpdated.] */
     @Test
-    public void constructorParseLastUpdatedSucceed()
+    public void constructorParseLastUpdatedSucceed() throws Exception
     {
         // arrange
         String lastUpdated = "2017-09-21T02:07:44.238Z";
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, lastUpdated, 5);
+        TwinMetadata twinMetadata = TestReflection.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, lastUpdated, 5);
 
         // assert
         assertNotNull(twinMetadata);
-        Helpers.assertDateWithError((Date)Deencapsulation.getField(twinMetadata, "lastUpdated"), lastUpdated);
+        Helpers.assertDateWithError((Date)TestReflection.getField(twinMetadata, "lastUpdated"), lastUpdated);
     }
 
     /* SRS_TWIN_METADATA_21_001: [The constructor shall parse the provided `lastUpdated` String to the Date and store it as the TwinMetadata lastUpdated.] */
     @Test
-    public void constructorLastUpdatedNullSucceed()
+    public void constructorLastUpdatedNullSucceed() throws Exception
     {
         // arrange
         String lastUpdated = null;
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, lastUpdated, 5);
+        TwinMetadata twinMetadata = TestReflection.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, lastUpdated, 5);
 
         // assert
         assertNotNull(twinMetadata);
-        assertNull(Deencapsulation.getField(twinMetadata, "lastUpdated"));
+        assertNull(TestReflection.getField(twinMetadata, "lastUpdated"));
     }
 
     /* SRS_TWIN_METADATA_21_001: [The constructor shall parse the provided `lastUpdated` String to the Date and store it as the TwinMetadata lastUpdated.] */
     @Test
-    public void constructorLastUpdatedEmptySucceed()
+    public void constructorLastUpdatedEmptySucceed() throws Exception
     {
         // arrange
         String lastUpdated = "";
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, lastUpdated, 5);
+        TwinMetadata twinMetadata = TestReflection.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, lastUpdated, 5);
 
         // assert
         assertNotNull(twinMetadata);
-        assertNull(Deencapsulation.getField(twinMetadata, "lastUpdated"));
+        assertNull(TestReflection.getField(twinMetadata, "lastUpdated"));
     }
 
     /* SRS_TWIN_METADATA_21_002: [The constructor shall throw IllegalArgumentException if it cannot convert the provided `lastUpdated` String to Date.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorLastUpdatedInvalidSucceed()
+    public void constructorLastUpdatedInvalidSucceed() throws Exception
     {
         // arrange
         String lastUpdated = "This is a invalid date";
 
         // act
-        Deencapsulation.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, lastUpdated, 5);
+        TestReflection.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, lastUpdated, 5);
 
         // assert
     }
 
     /* SRS_TWIN_METADATA_21_003: [The constructor shall store the provided lastUpdatedVersion as is.] */
     @Test
-    public void constructorPositiveLastUpdatedVersionSucceed()
+    public void constructorPositiveLastUpdatedVersionSucceed() throws Exception
     {
         // arrange
         Integer lastUpdatedVersion = 5;
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, "2017-09-21T02:07:44.238Z", lastUpdatedVersion);
+        TwinMetadata twinMetadata = TestReflection.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, "2017-09-21T02:07:44.238Z", lastUpdatedVersion);
 
         // assert
         assertNotNull(twinMetadata);
-        assertEquals(lastUpdatedVersion, Deencapsulation.getField(twinMetadata, "lastUpdatedVersion"));
+        assertEquals(lastUpdatedVersion, TestReflection.getField(twinMetadata, "lastUpdatedVersion"));
     }
 
     /* SRS_TWIN_METADATA_21_003: [The constructor shall store the provided lastUpdatedVersion as is.] */
     @Test
-    public void constructorNegativeLastUpdatedVersionSucceed()
+    public void constructorNegativeLastUpdatedVersionSucceed() throws Exception
     {
         // arrange
         Integer lastUpdatedVersion = -5;
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, "2017-09-21T02:07:44.238Z", lastUpdatedVersion);
+        TwinMetadata twinMetadata = TestReflection.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, "2017-09-21T02:07:44.238Z", lastUpdatedVersion);
 
         // assert
         assertNotNull(twinMetadata);
-        assertEquals(lastUpdatedVersion, Deencapsulation.getField(twinMetadata, "lastUpdatedVersion"));
+        assertEquals(lastUpdatedVersion, TestReflection.getField(twinMetadata, "lastUpdatedVersion"));
     }
 
     /* SRS_TWIN_METADATA_21_003: [The constructor shall store the provided lastUpdatedVersion as is.] */
     @Test
-    public void constructorLastUpdatedVersionNullSucceed()
+    public void constructorLastUpdatedVersionNullSucceed() throws Exception
     {
         // arrange
         Integer lastUpdatedVersion = null;
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, "2017-09-21T02:07:44.238Z", lastUpdatedVersion);
+        TwinMetadata twinMetadata = TestReflection.newInstance(TwinMetadata.class, new Class[] {String.class, Integer.class}, "2017-09-21T02:07:44.238Z", lastUpdatedVersion);
 
         // assert
         assertNotNull(twinMetadata);
-        assertNull(Deencapsulation.getField(twinMetadata, "lastUpdatedVersion"));
+        assertNull(TestReflection.getField(twinMetadata, "lastUpdatedVersion"));
     }
 
     /* SRS_TWIN_METADATA_21_004: [The tryExtractFromMap shall return null if the provided metadata is not a Map.] */
     @Test
-    public void tryExtractFromMapNotMapSucceed()
+    public void tryExtractFromMapNotMapSucceed() throws Exception
     {
         // arrange
         Object metadata = "This is not a Map";
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TwinMetadata twinMetadata = TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // assert
         assertNull(twinMetadata);
@@ -137,7 +142,7 @@ public class TwinMetadataTest
 
     /* SRS_TWIN_METADATA_21_005: [If the provide metadata contains date or version, the tryExtractFromMap shall return a new instance of TwinMetadata with this information.] */
     @Test
-    public void tryExtractFromMapDateSucceed()
+    public void tryExtractFromMapDateSucceed() throws Exception
     {
         // arrange
         String lastUpdated = "2017-09-21T02:07:44.238Z";
@@ -151,16 +156,16 @@ public class TwinMetadataTest
         };
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TwinMetadata twinMetadata = TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // assert
         assertNotNull(twinMetadata);
-        Helpers.assertDateWithError((Date)Deencapsulation.getField(twinMetadata, "lastUpdated"), lastUpdated);
+        Helpers.assertDateWithError((Date)TestReflection.getField(twinMetadata, "lastUpdated"), lastUpdated);
     }
 
     /* SRS_TWIN_METADATA_21_005: [If the provide metadata contains date or version, the tryExtractFromMap shall return a new instance of TwinMetadata with this information.] */
     @Test
-    public void tryExtractFromMapVersionSucceed()
+    public void tryExtractFromMapVersionSucceed() throws Exception
     {
         // arrange
         Integer lastUpdatedVersion = 10;
@@ -174,16 +179,16 @@ public class TwinMetadataTest
         };
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TwinMetadata twinMetadata = TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // assert
         assertNotNull(twinMetadata);
-        assertEquals(lastUpdatedVersion, Deencapsulation.getField(twinMetadata, "lastUpdatedVersion"));
+        assertEquals(lastUpdatedVersion, TestReflection.getField(twinMetadata, "lastUpdatedVersion"));
     }
 
     /* SRS_TWIN_METADATA_21_005: [If the provide metadata contains date or version, the tryExtractFromMap shall return a new instance of TwinMetadata with this information.] */
     @Test
-    public void tryExtractFromMapDateAndVersionSucceed()
+    public void tryExtractFromMapDateAndVersionSucceed() throws Exception
     {
         // arrange
         String lastUpdated = "2017-09-21T02:07:44.238Z";
@@ -199,17 +204,17 @@ public class TwinMetadataTest
         };
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TwinMetadata twinMetadata = TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // assert
         assertNotNull(twinMetadata);
-        Helpers.assertDateWithError((Date)Deencapsulation.getField(twinMetadata, "lastUpdated"), lastUpdated);
-        assertEquals(lastUpdatedVersion, Deencapsulation.getField(twinMetadata, "lastUpdatedVersion"));
+        Helpers.assertDateWithError((Date)TestReflection.getField(twinMetadata, "lastUpdated"), lastUpdated);
+        assertEquals(lastUpdatedVersion, TestReflection.getField(twinMetadata, "lastUpdatedVersion"));
     }
 
     /* SRS_TWIN_METADATA_21_005: [If the provide metadata contains date or version, the tryExtractFromMap shall return a new instance of TwinMetadata with this information.] */
     @Test
-    public void tryExtractFromMapMinDateAndVersionSucceed()
+    public void tryExtractFromMapMinDateAndVersionSucceed() throws Exception
     {
         // arrange
         String lastUpdated = "0000-00-00T00:00:00.000Z";
@@ -225,17 +230,17 @@ public class TwinMetadataTest
         };
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TwinMetadata twinMetadata = TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // assert
         assertNotNull(twinMetadata);
-        Helpers.assertDateWithError((Date)Deencapsulation.getField(twinMetadata, "lastUpdated"), lastUpdated);
-        assertEquals(lastUpdatedVersion, Deencapsulation.getField(twinMetadata, "lastUpdatedVersion"));
+        Helpers.assertDateWithError((Date)TestReflection.getField(twinMetadata, "lastUpdated"), lastUpdated);
+        assertEquals(lastUpdatedVersion, TestReflection.getField(twinMetadata, "lastUpdatedVersion"));
     }
 
     /* SRS_TWIN_METADATA_21_005: [If the provide metadata contains date or version, the tryExtractFromMap shall return a new instance of TwinMetadata with this information.] */
     @Test
-    public void tryExtractFromMapNoMetadataSucceed()
+    public void tryExtractFromMapNoMetadataSucceed() throws Exception
     {
         // arrange
         Object metadata = new HashMap<String, Object>()
@@ -247,7 +252,7 @@ public class TwinMetadataTest
         };
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TwinMetadata twinMetadata = TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // assert
         assertNull(twinMetadata);
@@ -255,7 +260,7 @@ public class TwinMetadataTest
 
     /* SRS_TWIN_METADATA_21_006: [The tryExtractFromMap shall throw IllegalArgumentException if it cannot convert the provided `lastUpdated` String to Date or the version in a Number.] */
     @Test (expected = IllegalArgumentException.class)
-    public void tryExtractFromMapValidDateAndInvalidVersionSucceed()
+    public void tryExtractFromMapValidDateAndInvalidVersionSucceed() throws Exception
     {
         // arrange
         String lastUpdated = "2017-09-21T02:07:44.238Z";
@@ -271,17 +276,17 @@ public class TwinMetadataTest
         };
 
         // act
-        TwinMetadata twinMetadata = Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TwinMetadata twinMetadata = TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // assert
         assertNotNull(twinMetadata);
-        Helpers.assertDateWithError((Date)Deencapsulation.getField(twinMetadata, "lastUpdated"), lastUpdated);
-        assertNull(Deencapsulation.getField(twinMetadata, "lastUpdatedVersion"));
+        Helpers.assertDateWithError((Date)TestReflection.getField(twinMetadata, "lastUpdated"), lastUpdated);
+        assertNull(TestReflection.getField(twinMetadata, "lastUpdatedVersion"));
     }
 
     /* SRS_TWIN_METADATA_21_006: [The tryExtractFromMap shall throw IllegalArgumentException if it cannot convert the provided `lastUpdated` String to Date or the version in a Number.] */
     @Test (expected = IllegalArgumentException.class)
-    public void tryExtractFromMapThrowsOnInvalidDateAndValidVersion()
+    public void tryExtractFromMapThrowsOnInvalidDateAndValidVersion() throws Exception
     {
         // arrange
         String lastUpdated = "This is not a valid date";
@@ -297,14 +302,14 @@ public class TwinMetadataTest
         };
 
         // act
-        Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // assert
     }
 
     /* SRS_TWIN_METADATA_21_006: [The tryExtractFromMap shall throw IllegalArgumentException if it cannot convert the provided `lastUpdated` String to Date or the version in a Number.] */
     @Test (expected = IllegalArgumentException.class)
-    public void tryExtractFromMapInvalidDateAndInvalidVersionSucceed()
+    public void tryExtractFromMapInvalidDateAndInvalidVersionSucceed() throws Exception
     {
         // arrange
         String lastUpdated = "This is not a date";
@@ -320,7 +325,7 @@ public class TwinMetadataTest
         };
 
         // act
-        Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // assert
     }
@@ -328,7 +333,7 @@ public class TwinMetadataTest
     /* SRS_TWIN_METADATA_21_007: [The getLastUpdatedVersion shall return the stored lastUpdatedVersion.] */
     /* SRS_TWIN_METADATA_21_008: [The getLastUpdated shall return the stored lastUpdated.] */
     @Test
-    public void GettersSucceed()
+    public void GettersSucceed() throws Exception
     {
         // arrange
         String lastUpdated = "2017-09-21T02:07:44.238Z";
@@ -342,7 +347,7 @@ public class TwinMetadataTest
                 put("$lastUpdatedVersion", lastUpdatedVersion);
             }
         };
-        TwinMetadata twinMetadata = Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TwinMetadata twinMetadata = TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // act - assert
         Helpers.assertDateWithError(twinMetadata.getLastUpdated(), lastUpdated);
@@ -351,7 +356,7 @@ public class TwinMetadataTest
 
     /* SRS_TWIN_METADATA_21_009: [The toJsonElement shall return a JsonElement with the information in this class in a JSON format.] */
     @Test
-    public void toJsonElementSucceed()
+    public void toJsonElementSucceed() throws Exception
     {
         // arrange
         String lastUpdated = "2017-09-21T02:07:44.238Z";
@@ -366,15 +371,15 @@ public class TwinMetadataTest
             }
         };
         String expectedJson = "{\"$lastUpdated\":\"" + lastUpdated + "\",\"$lastUpdatedVersion\":" + lastUpdatedVersion + "}";
-        TwinMetadata twinMetadata = Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TwinMetadata twinMetadata = TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // act - assert
-        Helpers.assertJson(Deencapsulation.invoke(twinMetadata, "toJsonElement").toString(), expectedJson);
+        Helpers.assertJson(TestReflection.invoke(twinMetadata, "toJsonElement").toString(), expectedJson);
     }
 
     /* SRS_TWIN_METADATA_21_009: [The toJsonElement shall return a JsonElement with the information in this class in a JSON format.] */
     @Test
-    public void toJsonElementNoDateSucceed()
+    public void toJsonElementNoDateSucceed() throws Exception
     {
         // arrange
         Integer lastUpdatedVersion = 10;
@@ -387,15 +392,15 @@ public class TwinMetadataTest
             }
         };
         String expectedJson = "{\"$lastUpdatedVersion\":" + lastUpdatedVersion + "}";
-        TwinMetadata twinMetadata = Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TwinMetadata twinMetadata = TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // act - assert
-        Helpers.assertJson(Deencapsulation.invoke(twinMetadata, "toJsonElement").toString(), expectedJson);
+        Helpers.assertJson(TestReflection.invoke(twinMetadata, "toJsonElement").toString(), expectedJson);
     }
 
     /* SRS_TWIN_METADATA_21_009: [The toJsonElement shall return a JsonElement with the information in this class in a JSON format.] */
     @Test
-    public void toJsonElementNoVersionSucceed()
+    public void toJsonElementNoVersionSucceed() throws Exception
     {
         // arrange
         String lastUpdated = "2017-09-21T02:07:44.238Z";
@@ -408,10 +413,10 @@ public class TwinMetadataTest
             }
         };
         String expectedJson = "{\"$lastUpdated\":\"" + lastUpdated + "\"}";
-        TwinMetadata twinMetadata = Deencapsulation.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
+        TwinMetadata twinMetadata = TestReflection.invoke(TwinMetadata.class, "tryExtractFromMap", new Class[] {Object.class}, metadata);
 
         // act - assert
-        Helpers.assertJson(Deencapsulation.invoke(twinMetadata, "toJsonElement").toString(), expectedJson);
+        Helpers.assertJson(TestReflection.invoke(twinMetadata, "toJsonElement").toString(), expectedJson);
     }
 
 }

@@ -4,8 +4,9 @@
  */
 package com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp;
 
-import mockit.Mocked;
-import mockit.Verifications;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import org.apache.qpid.proton.amqp.messaging.Accepted;
 import org.apache.qpid.proton.amqp.transport.DeliveryState;
 import org.apache.qpid.proton.engine.Delivery;
@@ -18,11 +19,18 @@ import org.junit.Test;
 */
 public class AmqpsMessageTest
 {
-    @Mocked
+
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockDelivery = mock(Delivery.class, RETURNS_DEEP_STUBS);
+    }
+
     protected Delivery mockDelivery;
 
     @Test
-    public void acknowledgeTest()
+    public void acknowledgeTest() throws Exception
     {
         //arrange
         AmqpsMessage message = new AmqpsMessage();
@@ -34,13 +42,8 @@ public class AmqpsMessageTest
         message.acknowledge(expectedDisposition);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockDelivery.disposition(expectedDisposition);
-                mockDelivery.settle();
-            }
-        };
+        verify(mockDelivery, atLeastOnce()).disposition(expectedDisposition);
+        verify(mockDelivery, atLeastOnce()).settle();
 
     }
 }

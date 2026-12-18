@@ -11,8 +11,13 @@ import com.microsoft.azure.sdk.iot.provisioning.service.auth.ProvisioningSasToke
 import com.microsoft.azure.sdk.iot.provisioning.service.exceptions.ProvisioningServiceClientException;
 import com.microsoft.azure.sdk.iot.provisioning.service.exceptions.ProvisioningServiceClientExceptionManager;
 import com.microsoft.azure.sdk.iot.provisioning.service.exceptions.ProvisioningServiceClientTransportException;
-import mockit.*;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 
 import java.io.IOException;
 import java.net.MalformedURLException;
@@ -31,20 +36,15 @@ import static org.junit.Assert.assertNotNull;
  */
 public class ContractApiHttpTest
 {
-    @Mocked
-    ProvisioningSasToken mockedProvisioningSasToken;
+    ProvisioningSasToken mockedProvisioningSasToken = mock(ProvisioningSasToken.class);
 
-    @Mocked
-    ProvisioningConnectionString mockedProvisioningConnectionString;
+    ProvisioningConnectionString mockedProvisioningConnectionString = mock(ProvisioningConnectionString.class);
 
-    @Mocked
-    HttpRequest mockedHttpRequest;
+    HttpRequest mockedHttpRequest = mock(HttpRequest.class);
 
-    @Mocked
-    HttpResponse mockedHttpResponse;
+    HttpResponse mockedHttpResponse = mock(HttpResponse.class);
 
-    @Mocked
-    URL mockedURL;
+    URL mockedURL = mock(URL.class);
 
     private final String VALID_PATH = "a/b";
     private final Map<String, String> VALID_HEADER = new HashMap<>();
@@ -55,65 +55,37 @@ public class ContractApiHttpTest
     private final String VALID_SASTOKEN = "validSas";
     private final String VALID_HOST_NAME = "testProvisioningHostName.azure.net";
 
-    private void requestNonStrictExpectations() throws IOException, ProvisioningServiceClientException
-    {
-        new NonStrictExpectations()
-        {
-            {
-                new ProvisioningSasToken(mockedProvisioningConnectionString);
-                result = mockedProvisioningSasToken;
-                mockedProvisioningSasToken.toString();
-                result = VALID_SASTOKEN;
-                mockedProvisioningConnectionString.getHostName();
-                result = VALID_HOST_NAME;
-                new URL((String)any);
-                result = mockedURL;
-                new HttpRequest(mockedURL, HttpMethod.PUT, VALID_PAYLOAD.getBytes(StandardCharsets.UTF_8));
-                result = mockedHttpRequest;
-                mockedHttpRequest.send();
-                result = mockedHttpResponse;
-                mockedHttpResponse.getStatus();
-                result = VALID_SUCCESS_STATUS;
-                mockedHttpResponse.getErrorReason();
-                result = VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8);
-                mockedHttpResponse.getBody();
-                result = VALID_BODY;
-                mockedHttpResponse.getHeaderFields();
-                result = VALID_HEADER;
-                ProvisioningServiceClientExceptionManager.httpResponseVerification(VALID_SUCCESS_STATUS, VALID_SUCCESS_MESSAGE);
-            }
-        };
-    }
+
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_001: [The constructor shall store the provided connection string.] */
     @Test
-    public void privateConstructorSucceeded()
+    public void privateConstructorSucceeded() throws Exception
     {
         // arrange
 
         // act
-        ContractApiHttp httpDeviceRegistrationClient = Deencapsulation.newInstance(ContractApiHttp.class, new Class[]{ProvisioningConnectionString.class}, mockedProvisioningConnectionString);
+        ContractApiHttp httpDeviceRegistrationClient = TestReflection.newInstance(ContractApiHttp.class, new Class[]{ProvisioningConnectionString.class}, mockedProvisioningConnectionString);
 
         // assert
         assertNotNull(httpDeviceRegistrationClient);
-        assertEquals(mockedProvisioningConnectionString, Deencapsulation.getField(httpDeviceRegistrationClient, "provisioningConnectionString"));
+        assertEquals(mockedProvisioningConnectionString, TestReflection.getField(httpDeviceRegistrationClient, "provisioningConnectionString"));
     }
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_002: [The constructor shall throw IllegalArgumentException if the connection string is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void privateConstructorThrowsOnNullConnectionString()
+    public void privateConstructorThrowsOnNullConnectionString() throws Exception
     {
         // arrange
 
         // act
-        Deencapsulation.newInstance(ContractApiHttp.class, new Class[]{ProvisioningConnectionString.class}, (ProvisioningConnectionString)null);
+        TestReflection.newInstance(ContractApiHttp.class, new Class[]{ProvisioningConnectionString.class}, (ProvisioningConnectionString)null);
 
         // assert
     }
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_003: [The createFromConnectionString shall throw IllegalArgumentException if the input string is null, threw by the constructor.] */
     @Test (expected = IllegalArgumentException.class)
-    public void createFromConnectionStringThrowsOnNullConnectionString() throws ProvisioningServiceClientException
+    public void createFromConnectionStringThrowsOnNullConnectionString() throws Exception
     {
         // arrange
         final ProvisioningConnectionString provisioningConnectionString = null;
@@ -126,7 +98,7 @@ public class ContractApiHttpTest
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_004: [The createFromConnectionString shall create a new ContractApiHttp instance and return it.] */
     @Test
-    public void createFromConnectionStringSucceeded() throws ProvisioningServiceClientException
+    public void createFromConnectionStringSucceeded() throws Exception
     {
         // arrange
         final ProvisioningConnectionString provisioningConnectionString = mockedProvisioningConnectionString;
@@ -140,38 +112,42 @@ public class ContractApiHttpTest
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_005: [The request shall create a SAS token based on the connection string.*/
     @Test
-    public void requestCreatesSasToken() throws ProvisioningServiceClientException, IOException
+    public void requestCreatesSasToken() throws Exception
     {
         // arrange
-        new Expectations()
+
+        java.util.List<MockedConstruction.Context> constructedProvisioningSasTokenContexts = new java.util.ArrayList<>();
+        java.util.List<MockedConstruction.Context> constructedHttpRequestContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<ProvisioningSasToken> constructedProvisioningSasToken = mockConstruction(ProvisioningSasToken.class, withSettings().defaultAnswer(delegatesTo(mockedProvisioningSasToken)), (created, context) -> constructedProvisioningSasTokenContexts.add(context));
+             MockedConstruction<HttpRequest> constructedHttpRequest = mockConstruction(HttpRequest.class, withSettings().defaultAnswer(delegatesTo(mockedHttpRequest)), (created, context) -> constructedHttpRequestContexts.add(context));
+             MockedStatic<ProvisioningServiceClientExceptionManager> staticProvisioningServiceClientExceptionManager = mockStatic(ProvisioningServiceClientExceptionManager.class))
         {
-            {
-                new ProvisioningSasToken(mockedProvisioningConnectionString);
-                result = mockedProvisioningSasToken;
-                mockedProvisioningSasToken.toString();
-                result = VALID_SASTOKEN;
-                mockedProvisioningConnectionString.getHostName();
-                result = VALID_HOST_NAME;
-                new URL((String)any);
-                result = mockedURL;
-                new HttpRequest(mockedURL, HttpMethod.PUT, VALID_PAYLOAD.getBytes(StandardCharsets.UTF_8));
-                result = mockedHttpRequest;
-                mockedHttpRequest.send();
-                result = mockedHttpResponse;
-                mockedHttpResponse.getStatus();
-                result = VALID_SUCCESS_STATUS;
-                mockedHttpResponse.getErrorReason();
-                result = VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8);
-                mockedHttpResponse.getBody();
-                result = VALID_BODY;
-                mockedHttpResponse.getHeaderFields();
-                result = VALID_HEADER;
-                ProvisioningServiceClientExceptionManager.httpResponseVerification(VALID_SUCCESS_STATUS, VALID_SUCCESS_MESSAGE);
-            }
-        };
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        when(mockedHttpRequest.send()).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getStatus()).thenReturn(VALID_SUCCESS_STATUS);
+        when(mockedHttpResponse.getErrorReason()).thenReturn(VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8));
+        when(mockedHttpResponse.getBody()).thenReturn(VALID_BODY);
+        when(mockedHttpResponse.getHeaderFields()).thenReturn(VALID_HEADER);
+
+
 
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
-        requestNonStrictExpectations();
+
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        when(mockedHttpRequest.send()).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getStatus()).thenReturn(VALID_SUCCESS_STATUS);
+        when(mockedHttpResponse.getErrorReason()).thenReturn(VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8));
+        when(mockedHttpResponse.getBody()).thenReturn(VALID_BODY);
+        when(mockedHttpResponse.getHeaderFields()).thenReturn(VALID_HEADER);
+
+        try
+        {
+
+
 
         // act
         contractApiHttp.request(
@@ -179,40 +155,57 @@ public class ContractApiHttpTest
                 VALID_PATH,
                 VALID_HEADER,
                 VALID_PAYLOAD);
-    }
+
+        }
+        finally
+        {
+            assertEquals(1L, constructedProvisioningSasTokenContexts.stream().filter(context -> context.arguments().size() == 1 && java.util.Objects.deepEquals(context.arguments().get(0), mockedProvisioningConnectionString)).count());
+            verify(mockedHttpRequest).setHeaderField("authorization", VALID_SASTOKEN);
+            verify(mockedProvisioningConnectionString, atLeastOnce()).getHostName();
+            assertEquals(1L, constructedHttpRequestContexts.stream().filter(context -> context.arguments().size() == 3 && java.util.Objects.deepEquals(context.arguments().get(1), HttpMethod.PUT) && java.util.Objects.deepEquals(context.arguments().get(2), VALID_PAYLOAD.getBytes(StandardCharsets.UTF_8))).count());
+            verify(mockedHttpRequest, atLeastOnce()).send();
+            verify(mockedHttpResponse, atLeastOnce()).getStatus();
+            verify(mockedHttpResponse, atLeastOnce()).getErrorReason();
+            staticProvisioningServiceClientExceptionManager.verify(() -> ProvisioningServiceClientExceptionManager.httpResponseVerification(VALID_SUCCESS_STATUS, VALID_SUCCESS_MESSAGE), atLeastOnce());
+        }
+
+        }
+}
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_006: [If the request get problem to create the SAS token, it shall throw IllegalArgumentException.*/
     @Test (expected = IllegalArgumentException.class)
-    public void requestThrowsOnSasToken() throws ProvisioningServiceClientException, IOException
+    public void requestThrowsOnSasToken() throws Exception
     {
-        // arrange
-
-        new NonStrictExpectations()
-        {
-            {
-                new ProvisioningSasToken(mockedProvisioningConnectionString);
-                result = new IllegalArgumentException("");
-            }
-        };
-
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        when(mockedProvisioningConnectionString.getSharedAccessKey()).thenReturn("");
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
-
-        // act
-        contractApiHttp.request(
-                HttpMethod.PUT,
-                VALID_PATH,
-                VALID_HEADER,
-                VALID_PAYLOAD);
-
-        // assert
+        contractApiHttp.request(HttpMethod.PUT, VALID_PATH, VALID_HEADER, VALID_PAYLOAD);
     }
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_007: [The request shall create a HTTP URL based on the Device Registration path.*/
     @Test
-    public void requestCreatesURL() throws ProvisioningServiceClientException, IOException
+    public void requestCreatesURL() throws Exception
     {
         // arrange
-        requestNonStrictExpectations();
+
+
+        java.util.List<MockedConstruction.Context> constructedProvisioningSasTokenContexts = new java.util.ArrayList<>();
+        java.util.List<MockedConstruction.Context> constructedHttpRequestContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<ProvisioningSasToken> constructedProvisioningSasToken = mockConstruction(ProvisioningSasToken.class, withSettings().defaultAnswer(delegatesTo(mockedProvisioningSasToken)), (created, context) -> constructedProvisioningSasTokenContexts.add(context));
+             MockedConstruction<HttpRequest> constructedHttpRequest = mockConstruction(HttpRequest.class, withSettings().defaultAnswer(delegatesTo(mockedHttpRequest)), (created, context) -> constructedHttpRequestContexts.add(context));
+             MockedStatic<ProvisioningServiceClientExceptionManager> staticProvisioningServiceClientExceptionManager = mockStatic(ProvisioningServiceClientExceptionManager.class))
+        {
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        when(mockedHttpRequest.send()).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getStatus()).thenReturn(VALID_SUCCESS_STATUS);
+        when(mockedHttpResponse.getErrorReason()).thenReturn(VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8));
+        when(mockedHttpResponse.getBody()).thenReturn(VALID_BODY);
+        when(mockedHttpResponse.getHeaderFields()).thenReturn(VALID_HEADER);
+
+
+
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
         String expectedURL = "https://" + VALID_HOST_NAME + "/" + VALID_PATH + "?api-version=" + SDKUtils.getServiceApiVersion();
 
@@ -224,32 +217,27 @@ public class ContractApiHttpTest
                 VALID_PAYLOAD);
 
         // assert
-        new Verifications()
-        {
-            {
-                new URL(expectedURL);
-                times = 1;
-            }
-        };
-    }
+        assertEquals(1, constructedHttpRequestContexts.size());
+        assertEquals(expectedURL, constructedHttpRequestContexts.get(0).arguments().get(0).toString());
+
+        }
+}
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_008: [If the provided path is null or empty, the request shall throw IllegalArgumentException.*/
     @Test (expected = IllegalArgumentException.class)
-    public void requestThrowsOnNullPath() throws ProvisioningServiceClientException, IOException
+    public void requestThrowsOnNullPath() throws Exception
     {
         // arrange
 
-        new NonStrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedProvisioningSasTokenContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<ProvisioningSasToken> constructedProvisioningSasToken = mockConstruction(ProvisioningSasToken.class, withSettings().defaultAnswer(delegatesTo(mockedProvisioningSasToken)), (created, context) -> constructedProvisioningSasTokenContexts.add(context)))
         {
-            {
-                new ProvisioningSasToken(mockedProvisioningConnectionString);
-                result = mockedProvisioningSasToken;
-                mockedProvisioningSasToken.toString();
-                result = VALID_SASTOKEN;
-                mockedProvisioningConnectionString.getHostName();
-                result = VALID_HOST_NAME;
-            }
-        };
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+
+
 
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
 
@@ -261,25 +249,25 @@ public class ContractApiHttpTest
                 VALID_PAYLOAD);
 
         // assert
-    }
+
+        }
+}
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_009: [If the provided path contains not valid characters, the request shall throw IllegalArgumentException.*/
     @Test (expected = IllegalArgumentException.class)
-    public void requestThrowsOnEmptyPath() throws ProvisioningServiceClientException, IOException
+    public void requestThrowsOnEmptyPath() throws Exception
     {
         // arrange
 
-        new NonStrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedProvisioningSasTokenContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<ProvisioningSasToken> constructedProvisioningSasToken = mockConstruction(ProvisioningSasToken.class, withSettings().defaultAnswer(delegatesTo(mockedProvisioningSasToken)), (created, context) -> constructedProvisioningSasTokenContexts.add(context)))
         {
-            {
-                new ProvisioningSasToken(mockedProvisioningConnectionString);
-                result = mockedProvisioningSasToken;
-                mockedProvisioningSasToken.toString();
-                result = VALID_SASTOKEN;
-                mockedProvisioningConnectionString.getHostName();
-                result = VALID_HOST_NAME;
-            }
-        };
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+
+
 
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
 
@@ -291,27 +279,26 @@ public class ContractApiHttpTest
                 VALID_PAYLOAD);
 
         // assert
-    }
+
+        }
+}
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_009: [If the provided path contains not valid characters, the request shall throw IllegalArgumentException.*/
     @Test (expected = IllegalArgumentException.class)
-    public void requestThrowsOnWrongPath() throws ProvisioningServiceClientException, IOException
+    public void requestThrowsOnWrongPath() throws Exception
     {
         // arrange
 
-        new NonStrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedProvisioningSasTokenContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<ProvisioningSasToken> constructedProvisioningSasToken = mockConstruction(ProvisioningSasToken.class, withSettings().defaultAnswer(delegatesTo(mockedProvisioningSasToken)), (created, context) -> constructedProvisioningSasTokenContexts.add(context)))
         {
-            {
-                new ProvisioningSasToken(mockedProvisioningConnectionString);
-                result = mockedProvisioningSasToken;
-                mockedProvisioningSasToken.toString();
-                result = VALID_SASTOKEN;
-                mockedProvisioningConnectionString.getHostName();
-                result = VALID_HOST_NAME;
-                new URL((String)any);
-                result = new MalformedURLException();
-            }
-        };
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        // A nonnumeric port makes URL construction fail without opening a connection.
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME + ":invalid");
+
+
 
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
 
@@ -323,41 +310,47 @@ public class ContractApiHttpTest
                 VALID_PAYLOAD);
 
         // assert
-    }
+
+        }
+}
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_010: [The request shall create a new HttpRequest.*/
     @Test
-    public void requestCreatesHttpRequest() throws ProvisioningServiceClientException, IOException
+    public void requestCreatesHttpRequest() throws Exception
     {
         // arrange
-        new Expectations()
+
+        java.util.List<MockedConstruction.Context> constructedProvisioningSasTokenContexts = new java.util.ArrayList<>();
+        java.util.List<MockedConstruction.Context> constructedHttpRequestContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<ProvisioningSasToken> constructedProvisioningSasToken = mockConstruction(ProvisioningSasToken.class, withSettings().defaultAnswer(delegatesTo(mockedProvisioningSasToken)), (created, context) -> constructedProvisioningSasTokenContexts.add(context));
+             MockedConstruction<HttpRequest> constructedHttpRequest = mockConstruction(HttpRequest.class, withSettings().defaultAnswer(delegatesTo(mockedHttpRequest)), (created, context) -> constructedHttpRequestContexts.add(context));
+             MockedStatic<ProvisioningServiceClientExceptionManager> staticProvisioningServiceClientExceptionManager = mockStatic(ProvisioningServiceClientExceptionManager.class))
         {
-            {
-                new ProvisioningSasToken(mockedProvisioningConnectionString);
-                result = mockedProvisioningSasToken;
-                mockedProvisioningSasToken.toString();
-                result = VALID_SASTOKEN;
-                mockedProvisioningConnectionString.getHostName();
-                result = VALID_HOST_NAME;
-                new URL((String)any);
-                result = mockedURL;
-                new HttpRequest(mockedURL, HttpMethod.PUT, VALID_PAYLOAD.getBytes(StandardCharsets.UTF_8));
-                result = mockedHttpRequest;
-                mockedHttpRequest.send();
-                result = mockedHttpResponse;
-                mockedHttpResponse.getStatus();
-                result = VALID_SUCCESS_STATUS;
-                mockedHttpResponse.getErrorReason();
-                result = VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8);
-                mockedHttpResponse.getBody();
-                result = VALID_BODY;
-                mockedHttpResponse.getHeaderFields();
-                result = VALID_HEADER;
-                ProvisioningServiceClientExceptionManager.httpResponseVerification(VALID_SUCCESS_STATUS, VALID_SUCCESS_MESSAGE);
-            }
-        };
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        when(mockedHttpRequest.send()).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getStatus()).thenReturn(VALID_SUCCESS_STATUS);
+        when(mockedHttpResponse.getErrorReason()).thenReturn(VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8));
+        when(mockedHttpResponse.getBody()).thenReturn(VALID_BODY);
+        when(mockedHttpResponse.getHeaderFields()).thenReturn(VALID_HEADER);
+
+
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
-        requestNonStrictExpectations();
+
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        when(mockedHttpRequest.send()).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getStatus()).thenReturn(VALID_SUCCESS_STATUS);
+        when(mockedHttpResponse.getErrorReason()).thenReturn(VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8));
+        when(mockedHttpResponse.getBody()).thenReturn(VALID_BODY);
+        when(mockedHttpResponse.getHeaderFields()).thenReturn(VALID_HEADER);
+
+        try
+        {
+
+
 
         // act
         contractApiHttp.request(
@@ -365,48 +358,76 @@ public class ContractApiHttpTest
                 VALID_PATH,
                 VALID_HEADER,
                 VALID_PAYLOAD);
-    }
+
+        }
+        finally
+        {
+            assertEquals(1L, constructedProvisioningSasTokenContexts.stream().filter(context -> context.arguments().size() == 1 && java.util.Objects.deepEquals(context.arguments().get(0), mockedProvisioningConnectionString)).count());
+            verify(mockedHttpRequest).setHeaderField("authorization", VALID_SASTOKEN);
+            verify(mockedProvisioningConnectionString, atLeastOnce()).getHostName();
+            assertEquals(1L, constructedHttpRequestContexts.stream().filter(context -> context.arguments().size() == 3 && java.util.Objects.deepEquals(context.arguments().get(1), HttpMethod.PUT) && java.util.Objects.deepEquals(context.arguments().get(2), VALID_PAYLOAD.getBytes(StandardCharsets.UTF_8))).count());
+            verify(mockedHttpRequest, atLeastOnce()).send();
+            verify(mockedHttpResponse, atLeastOnce()).getStatus();
+            verify(mockedHttpResponse, atLeastOnce()).getErrorReason();
+            staticProvisioningServiceClientExceptionManager.verify(() -> ProvisioningServiceClientExceptionManager.httpResponseVerification(VALID_SUCCESS_STATUS, VALID_SUCCESS_MESSAGE), atLeastOnce());
+        }
+
+        }
+}
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_011: [If the request get problem creating the HttpRequest, it shall throw ProvisioningServiceClientTransportException.*/
     @Test (expected = ProvisioningServiceClientTransportException.class)
-    public void requestThrowsOnHttpRequestFailed() throws ProvisioningServiceClientException, IOException
+    public void requestThrowsOnHttpRequestFailed() throws Exception
     {
-        // arrange
-        new NonStrictExpectations()
+        IOException failure = new IOException("Cannot open connection");
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        try (MockedConstruction<ProvisioningSasToken> tokens = mockConstruction(ProvisioningSasToken.class,
+                (token, context) -> when(token.toString()).thenReturn(VALID_SASTOKEN));
+             MockedConstruction<URL> urls = mockConstruction(URL.class, (url, context) -> {
+                 when(url.getProtocol()).thenReturn("https");
+                 when(url.openConnection()).thenThrow(failure);
+             }))
         {
+            ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
+            try
             {
-                new ProvisioningSasToken(mockedProvisioningConnectionString);
-                result = mockedProvisioningSasToken;
-                mockedProvisioningSasToken.toString();
-                result = VALID_SASTOKEN;
-                mockedProvisioningConnectionString.getHostName();
-                result = VALID_HOST_NAME;
-                new URL((String)any);
-                result = mockedURL;
-                new HttpRequest(mockedURL, HttpMethod.PUT, VALID_PAYLOAD.getBytes(StandardCharsets.UTF_8));
-                result = new IOException();
+                contractApiHttp.request(HttpMethod.PUT, VALID_PATH, VALID_HEADER, VALID_PAYLOAD);
             }
-        };
-
-        ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
-
-        // act
-        contractApiHttp.request(
-                HttpMethod.PUT,
-                VALID_PATH,
-                VALID_HEADER,
-                VALID_PAYLOAD);
-
-        // assert
+            catch (ProvisioningServiceClientTransportException e)
+            {
+                assertSame(failure, e.getCause());
+                assertEquals(1, urls.constructed().size());
+                verify(urls.constructed().get(0)).openConnection();
+                throw e;
+            }
+        }
     }
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_012: [The request shall fill the http header with the standard parameters.] */
     @Test
-    public void requestCreateHttpHeader() throws ProvisioningServiceClientException, IOException
+    public void requestCreateHttpHeader() throws Exception
     {
         // arrange
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
-        requestNonStrictExpectations();
+
+
+        java.util.List<MockedConstruction.Context> constructedProvisioningSasTokenContexts = new java.util.ArrayList<>();
+        java.util.List<MockedConstruction.Context> constructedHttpRequestContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<ProvisioningSasToken> constructedProvisioningSasToken = mockConstruction(ProvisioningSasToken.class, withSettings().defaultAnswer(delegatesTo(mockedProvisioningSasToken)), (created, context) -> constructedProvisioningSasTokenContexts.add(context));
+             MockedConstruction<HttpRequest> constructedHttpRequest = mockConstruction(HttpRequest.class, withSettings().defaultAnswer(delegatesTo(mockedHttpRequest)), (created, context) -> constructedHttpRequestContexts.add(context));
+             MockedStatic<ProvisioningServiceClientExceptionManager> staticProvisioningServiceClientExceptionManager = mockStatic(ProvisioningServiceClientExceptionManager.class))
+        {
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        when(mockedHttpRequest.send()).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getStatus()).thenReturn(VALID_SUCCESS_STATUS);
+        when(mockedHttpResponse.getErrorReason()).thenReturn(VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8));
+        when(mockedHttpResponse.getBody()).thenReturn(VALID_BODY);
+        when(mockedHttpResponse.getHeaderFields()).thenReturn(VALID_HEADER);
+
+
+
 
         // act
         contractApiHttp.request(
@@ -416,28 +437,20 @@ public class ContractApiHttpTest
                 VALID_PAYLOAD);
 
         // assert
-        new Verifications()
-        {
-            {
-                mockedHttpRequest.setHeaderField("authorization", VALID_SASTOKEN);
-                times = 1;
-                mockedHttpRequest.setHeaderField("Request-Id", "1001");
-                times = 1;
-                mockedHttpRequest.setHeaderField("Accept", "application/json");
-                times = 1;
-                mockedHttpRequest.setHeaderField("Content-Type", "application/json");
-                times = 1;
-                mockedHttpRequest.setHeaderField("Content-Length", String.valueOf(VALID_PAYLOAD.length()));
-                times = 1;
-                mockedHttpRequest.setHeaderField("charset", "utf-8");
-                times = 1;
-            }
-        };
-    }
+
+        verify(mockedHttpRequest, times(1)).setHeaderField("authorization", VALID_SASTOKEN);
+        verify(mockedHttpRequest, times(1)).setHeaderField("Request-Id", "1001");
+        verify(mockedHttpRequest, times(1)).setHeaderField("Accept", "application/json");
+        verify(mockedHttpRequest, times(1)).setHeaderField("Content-Type", "application/json");
+        verify(mockedHttpRequest, times(1)).setHeaderField("Content-Length", String.valueOf(VALID_PAYLOAD.length()));
+        verify(mockedHttpRequest, times(1)).setHeaderField("charset", "utf-8");
+
+        }
+}
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_013: [The request shall add the headerParameters to the http header, if provided.] */
     @Test
-    public void requestAddHttpHeader() throws ProvisioningServiceClientException, IOException
+    public void requestAddHttpHeader() throws Exception
     {
         // arrange
         final Map<String, String> header = new HashMap<String, String>()
@@ -448,7 +461,25 @@ public class ContractApiHttpTest
                 put("key3", "val3");
             }
         };
-        requestNonStrictExpectations();
+
+
+        java.util.List<MockedConstruction.Context> constructedProvisioningSasTokenContexts = new java.util.ArrayList<>();
+        java.util.List<MockedConstruction.Context> constructedHttpRequestContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<ProvisioningSasToken> constructedProvisioningSasToken = mockConstruction(ProvisioningSasToken.class, withSettings().defaultAnswer(delegatesTo(mockedProvisioningSasToken)), (created, context) -> constructedProvisioningSasTokenContexts.add(context));
+             MockedConstruction<HttpRequest> constructedHttpRequest = mockConstruction(HttpRequest.class, withSettings().defaultAnswer(delegatesTo(mockedHttpRequest)), (created, context) -> constructedHttpRequestContexts.add(context));
+             MockedStatic<ProvisioningServiceClientExceptionManager> staticProvisioningServiceClientExceptionManager = mockStatic(ProvisioningServiceClientExceptionManager.class))
+        {
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        when(mockedHttpRequest.send()).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getStatus()).thenReturn(VALID_SUCCESS_STATUS);
+        when(mockedHttpResponse.getErrorReason()).thenReturn(VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8));
+        when(mockedHttpResponse.getBody()).thenReturn(VALID_BODY);
+        when(mockedHttpResponse.getHeaderFields()).thenReturn(VALID_HEADER);
+
+
+
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
 
         // act
@@ -459,26 +490,39 @@ public class ContractApiHttpTest
                 VALID_PAYLOAD);
 
         // assert
-        new Verifications()
-        {
-            {
-                mockedHttpRequest.setHeaderField("key1", "val1");
-                times = 1;
-                mockedHttpRequest.setHeaderField("key2", "val2");
-                times = 1;
-                mockedHttpRequest.setHeaderField("key3", "val3");
-                times = 1;
-            }
-        };
-    }
+
+        verify(mockedHttpRequest, times(1)).setHeaderField("key1", "val1");
+        verify(mockedHttpRequest, times(1)).setHeaderField("key2", "val2");
+        verify(mockedHttpRequest, times(1)).setHeaderField("key3", "val3");
+
+        }
+}
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_014: [The request shall send the request to the Device Provisioning Service by using the HttpRequest.send().*/
     @Test
-    public void requestSendsHttpRequest() throws ProvisioningServiceClientException, IOException
+    public void requestSendsHttpRequest() throws Exception
     {
         // arrange
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
-        requestNonStrictExpectations();
+
+
+        java.util.List<MockedConstruction.Context> constructedProvisioningSasTokenContexts = new java.util.ArrayList<>();
+        java.util.List<MockedConstruction.Context> constructedHttpRequestContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<ProvisioningSasToken> constructedProvisioningSasToken = mockConstruction(ProvisioningSasToken.class, withSettings().defaultAnswer(delegatesTo(mockedProvisioningSasToken)), (created, context) -> constructedProvisioningSasTokenContexts.add(context));
+             MockedConstruction<HttpRequest> constructedHttpRequest = mockConstruction(HttpRequest.class, withSettings().defaultAnswer(delegatesTo(mockedHttpRequest)), (created, context) -> constructedHttpRequestContexts.add(context));
+             MockedStatic<ProvisioningServiceClientExceptionManager> staticProvisioningServiceClientExceptionManager = mockStatic(ProvisioningServiceClientExceptionManager.class))
+        {
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        when(mockedHttpRequest.send()).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getStatus()).thenReturn(VALID_SUCCESS_STATUS);
+        when(mockedHttpResponse.getErrorReason()).thenReturn(VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8));
+        when(mockedHttpResponse.getBody()).thenReturn(VALID_BODY);
+        when(mockedHttpResponse.getHeaderFields()).thenReturn(VALID_HEADER);
+
+
+
 
         // act
         contractApiHttp.request(
@@ -488,38 +532,30 @@ public class ContractApiHttpTest
                 VALID_PAYLOAD);
 
         // assert
-        new Verifications()
-        {
-            {
-                mockedHttpRequest.send();
-                times = 1;
-            }
-        };
-    }
+
+        verify(mockedHttpRequest, times(1)).send();
+
+        }
+}
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_015: [If the HttpRequest failed send the message, the request shall throw ProvisioningServiceClientTransportException, threw by the callee.*/
     @Test (expected = ProvisioningServiceClientException.class)
-    public void requestThrowsOnSendHttpRequestFailed() throws ProvisioningServiceClientException, IOException
+    public void requestThrowsOnSendHttpRequestFailed() throws Exception
     {
         // arrange
 
-        new NonStrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedProvisioningSasTokenContexts = new java.util.ArrayList<>();
+        java.util.List<MockedConstruction.Context> constructedHttpRequestContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<ProvisioningSasToken> constructedProvisioningSasToken = mockConstruction(ProvisioningSasToken.class, withSettings().defaultAnswer(delegatesTo(mockedProvisioningSasToken)), (created, context) -> constructedProvisioningSasTokenContexts.add(context));
+             MockedConstruction<HttpRequest> constructedHttpRequest = mockConstruction(HttpRequest.class, withSettings().defaultAnswer(delegatesTo(mockedHttpRequest)), (created, context) -> constructedHttpRequestContexts.add(context)))
         {
-            {
-                new ProvisioningSasToken(mockedProvisioningConnectionString);
-                result = mockedProvisioningSasToken;
-                mockedProvisioningSasToken.toString();
-                result = VALID_SASTOKEN;
-                mockedProvisioningConnectionString.getHostName();
-                result = VALID_HOST_NAME;
-                new URL((String)any);
-                result = mockedURL;
-                new HttpRequest(mockedURL, HttpMethod.PUT, VALID_PAYLOAD.getBytes(StandardCharsets.UTF_8));
-                result = mockedHttpRequest;
-                mockedHttpRequest.send();
-                result = new ProvisioningServiceClientException();
-            }
-        };
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        doThrow(new IOException("Cannot send request")).when(mockedHttpRequest).send();
+
+
 
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
 
@@ -531,35 +567,30 @@ public class ContractApiHttpTest
                 VALID_PAYLOAD);
 
         // assert
-    }
+
+        }
+}
 
     /* SRS_HTTP_DEVICE_REGISTRATION_CLIENT_21_016: [If the Device Provisioning Service respond to the HttpRequest with any error code, the request shall throw the appropriated ProvisioningServiceClientException, by calling ProvisioningServiceClientExceptionManager.responseVerification().*/
     @Test (expected = ProvisioningServiceClientException.class)
-    public void requestThrowsOnDeviceProvisioningServiceError() throws ProvisioningServiceClientException, IOException
+    public void requestThrowsOnDeviceProvisioningServiceError() throws Exception
     {
         // arrange
 
-        new NonStrictExpectations()
+
+        java.util.List<MockedConstruction.Context> constructedProvisioningSasTokenContexts = new java.util.ArrayList<>();
+        java.util.List<MockedConstruction.Context> constructedHttpRequestContexts = new java.util.ArrayList<>();
+        try (MockedConstruction<ProvisioningSasToken> constructedProvisioningSasToken = mockConstruction(ProvisioningSasToken.class, withSettings().defaultAnswer(delegatesTo(mockedProvisioningSasToken)), (created, context) -> constructedProvisioningSasTokenContexts.add(context));
+             MockedConstruction<HttpRequest> constructedHttpRequest = mockConstruction(HttpRequest.class, withSettings().defaultAnswer(delegatesTo(mockedHttpRequest)), (created, context) -> constructedHttpRequestContexts.add(context)))
         {
-            {
-                new ProvisioningSasToken(mockedProvisioningConnectionString);
-                result = mockedProvisioningSasToken;
-                mockedProvisioningSasToken.toString();
-                result = VALID_SASTOKEN;
-                mockedProvisioningConnectionString.getHostName();
-                result = VALID_HOST_NAME;
-                new URL((String)any);
-                result = mockedURL;
-                new HttpRequest(mockedURL, HttpMethod.PUT, VALID_PAYLOAD.getBytes(StandardCharsets.UTF_8));
-                result = mockedHttpRequest;
-                mockedHttpRequest.send();
-                result = mockedHttpResponse;
-                mockedHttpResponse.getStatus();
-                result = 401;
-                mockedHttpResponse.getErrorReason();
-                result = VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8);
-            }
-        };
+
+        when(mockedProvisioningSasToken.toString()).thenReturn(VALID_SASTOKEN);
+        when(mockedProvisioningConnectionString.getHostName()).thenReturn(VALID_HOST_NAME);
+        when(mockedHttpRequest.send()).thenReturn(mockedHttpResponse);
+        when(mockedHttpResponse.getStatus()).thenReturn(401);
+        when(mockedHttpResponse.getErrorReason()).thenReturn(VALID_SUCCESS_MESSAGE.getBytes(StandardCharsets.UTF_8));
+
+
 
         ContractApiHttp contractApiHttp = ContractApiHttp.createFromConnectionString(mockedProvisioningConnectionString);
 
@@ -571,5 +602,7 @@ public class ContractApiHttpTest
                 VALID_PAYLOAD);
 
         // assert
-    }
+
+        }
+}
 }

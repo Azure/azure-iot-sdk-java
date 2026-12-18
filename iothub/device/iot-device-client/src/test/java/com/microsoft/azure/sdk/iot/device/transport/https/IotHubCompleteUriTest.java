@@ -3,10 +3,9 @@
 
 package com.microsoft.azure.sdk.iot.device.transport.https;
 
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.net.URISyntaxException;
 
@@ -16,10 +15,24 @@ import static org.junit.Assert.assertThat;
 /** Unit tests for IotHubCompleteUri. */
 public class IotHubCompleteUriTest
 {
+    private org.mockito.MockedConstruction<IotHubUri> constructedIotHubUri;
+    private final java.util.List<java.util.List<?>> constructedIotHubUriArguments = new java.util.ArrayList<>();
+    @org.junit.Before
+    public void initializeMockitoScopes()
+    {
+        constructedIotHubUri = mockConstruction(IotHubUri.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockIotHubUri)), (mock, context) -> constructedIotHubUriArguments.add(context.arguments()));
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (constructedIotHubUri != null) constructedIotHubUri.close();
+    }
+
     /** The e-tag will be interpolated where the '%s' is placed. */
     protected static String COMPLETE_PATH_FORMAT = "/messages/devicebound/%s";
 
-    @Mocked IotHubUri mockIotHubUri;
+    IotHubUri mockIotHubUri = mock(IotHubUri.class);
 
     // Tests_SRS_IOTHUBCOMPLETEURI_11_001: [The constructor returns a URI with the format "[iotHubHostname]/devices/[deviceId]/messages/devicebound/[eTag]?api-version=2016-02-03".]
     @Test
@@ -33,12 +46,11 @@ public class IotHubCompleteUriTest
 
         new IotHubCompleteUri(iotHubHostname, deviceId, eTag, null);
 
-        new Verifications()
-        {
-            {
-                new IotHubUri(iotHubHostname, deviceId, completePath, null);
-            }
-        };
+        org.junit.Assert.assertFalse(constructedIotHubUri.constructed().isEmpty());
+        org.junit.Assert.assertEquals(iotHubHostname, constructedIotHubUriArguments.get(0).get(0));
+        org.junit.Assert.assertEquals(deviceId, constructedIotHubUriArguments.get(0).get(1));
+        org.junit.Assert.assertEquals(completePath, constructedIotHubUriArguments.get(0).get(2));
+        org.junit.Assert.assertEquals(null, constructedIotHubUriArguments.get(0).get(3));
     }
 
     // Tests_SRS_IOTHUBCOMPLETEURI_11_002: [The string representation of the IoT Hub event URI shall be constructed with the format "[iotHubHostname]/devices/[deviceId]/messages/devicebound/[eTag]?api-version=2016-02-03".]
@@ -49,13 +61,7 @@ public class IotHubCompleteUriTest
         final String deviceId = "test-deviceid";
         final String eTag = "test-etag";
         final String uriStr = "test-uri-str";
-        new NonStrictExpectations()
-        {
-            {
-                mockIotHubUri.toString();
-                result = uriStr;
-            }
-        };
+        when(mockIotHubUri.toString()).thenReturn(uriStr);
         IotHubCompleteUri completeUri = new IotHubCompleteUri(iotHubHostname, deviceId, eTag, null);
 
         String testUriStr = completeUri.toString();
@@ -71,13 +77,7 @@ public class IotHubCompleteUriTest
         final String deviceId = "test-deviceid";
         final String eTag = "test-etag";
         final String hostname = "test-hostname";
-        new NonStrictExpectations()
-        {
-            {
-                mockIotHubUri.getHostname();
-                result = hostname;
-            }
-        };
+        when(mockIotHubUri.getHostname()).thenReturn(hostname);
         IotHubCompleteUri completeUri = new IotHubCompleteUri(iotHubHostname, deviceId, eTag, null);
 
         String testHostname = completeUri.getHostname();
@@ -93,13 +93,7 @@ public class IotHubCompleteUriTest
         final String deviceId = "test-deviceid";
         final String eTag = "test-etag";
         final String path = "test-path";
-        new NonStrictExpectations()
-        {
-            {
-                mockIotHubUri.getPath();
-                result = path;
-            }
-        };
+        when(mockIotHubUri.getPath()).thenReturn(path);
         IotHubCompleteUri completeUri = new IotHubCompleteUri(iotHubHostname, deviceId, eTag, null);
 
         String testPath = completeUri.getPath();

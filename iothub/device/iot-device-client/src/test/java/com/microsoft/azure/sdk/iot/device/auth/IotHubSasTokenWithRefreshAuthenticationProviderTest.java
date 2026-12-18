@@ -6,14 +6,14 @@
 package com.microsoft.azure.sdk.iot.device.auth;
 
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
-import mockit.Deencapsulation;
-import mockit.Mocked;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import java.io.IOException;
 
 import static junit.framework.TestCase.assertEquals;
 import static junit.framework.TestCase.assertFalse;
+import static org.mockito.Mockito.mock;
 
 public class IotHubSasTokenWithRefreshAuthenticationProviderTest
 {
@@ -51,12 +51,11 @@ public class IotHubSasTokenWithRefreshAuthenticationProviderTest
     private final String expectedDeviceId = "somedeviceid";
     private final String expectedModuleId = "somemoduleid";
     private final String expectedGatewayHostname = "somegatewayhostname";
-    private final String expectedSharedAccessToken = "1234";
+    private final String expectedSharedAccessToken = "SharedAccessSignature sr=scope&sig=signature&se=" + Long.MAX_VALUE;
     private final int expectedTimeToLive = 10;
     private final int expectedTimeBufferPercentage = 10;
 
-    @Mocked
-    IotHubSasToken mockedIotHubSasToken;
+    IotHubSasToken mockedIotHubSasToken = mock(IotHubSasToken.class);
 
     // Tests_SRS_MODULEAUTHENTICATIONWITHTOKENREFRESH_34_001: [If any of the provided arguments are null or empty, this
     // function shall throw an IllegalArgumentException.]
@@ -64,7 +63,7 @@ public class IotHubSasTokenWithRefreshAuthenticationProviderTest
     public void buildAudienceRequiresHostname()
     {
         //act
-        Deencapsulation.invoke(IotHubSasTokenWithRefreshAuthenticationProvider.class, "buildAudience", new Class[] {String.class, String.class, String.class}, null, "1", "2");
+        TestReflection.invoke(IotHubSasTokenWithRefreshAuthenticationProvider.class, "buildAudience", new Class[] {String.class, String.class, String.class}, null, "1", "2");
     }
 
     // Tests_SRS_MODULEAUTHENTICATIONWITHTOKENREFRESH_34_001: [If any of the provided arguments are null or empty, this
@@ -73,7 +72,7 @@ public class IotHubSasTokenWithRefreshAuthenticationProviderTest
     public void buildAudienceRequiresDeviceId()
     {
         //act
-        Deencapsulation.invoke(IotHubSasTokenWithRefreshAuthenticationProvider.class, "buildAudience", new Class[] {String.class, String.class, String.class}, "1", null, "2");
+        TestReflection.invoke(IotHubSasTokenWithRefreshAuthenticationProvider.class, "buildAudience", new Class[] {String.class, String.class, String.class}, "1", null, "2");
     }
 
     // Tests_SRS_MODULEAUTHENTICATIONWITHTOKENREFRESH_34_001: [If any of the provided arguments are null or empty, this
@@ -82,7 +81,7 @@ public class IotHubSasTokenWithRefreshAuthenticationProviderTest
     public void buildAudienceRequiresModuleId()
     {
         //act
-        Deencapsulation.invoke(IotHubSasTokenWithRefreshAuthenticationProvider.class, "buildAudience", new Class[] {String.class, String.class, String.class}, "1", "2", null);
+        TestReflection.invoke(IotHubSasTokenWithRefreshAuthenticationProvider.class, "buildAudience", new Class[] {String.class, String.class, String.class}, "1", "2", null);
     }
 
     // Tests_SRS_MODULEAUTHENTICATIONWITHTOKENREFRESH_34_002: [This function shall return the path
@@ -94,7 +93,7 @@ public class IotHubSasTokenWithRefreshAuthenticationProviderTest
         String expected = expectedHostname + "%2Fdevices%2F" + expectedDeviceId + "%2Fmodules%2F" + expectedModuleId;
 
         //act
-        String actual = Deencapsulation.invoke(IotHubSasTokenWithRefreshAuthenticationProvider.class, "buildAudience", new Class[] {String.class, String.class, String.class}, expectedHostname, expectedDeviceId, expectedModuleId);
+        String actual = TestReflection.invoke(IotHubSasTokenWithRefreshAuthenticationProvider.class, "buildAudience", new Class[] {String.class, String.class, String.class}, expectedHostname, expectedDeviceId, expectedModuleId);
 
         //assert
         assertEquals(expected, actual);
@@ -117,10 +116,10 @@ public class IotHubSasTokenWithRefreshAuthenticationProviderTest
     public void getRenewedSasTokenRefreshesIfNeeded() throws IOException, TransportException
     {
         //arrange
-        final IotHubSasToken oldSasToken = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class}, "", "", "", "", "", 1);
+        final IotHubSasToken oldSasToken = new IotHubSasToken(expectedHostname, expectedDeviceId, null, expectedSharedAccessToken, expectedModuleId, 1);
         final IotHubSasToken newSasToken = mockedIotHubSasToken;
         IotHubImplSasTokenWithRefreshAuthenticationProvider moduleAuthenticationWithTokenRefresh = new IotHubImplSasTokenWithRefreshAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedSharedAccessToken, expectedTimeToLive, expectedTimeBufferPercentage);
-        Deencapsulation.setField(moduleAuthenticationWithTokenRefresh, "sasToken", oldSasToken);
+        TestReflection.setField(moduleAuthenticationWithTokenRefresh, "sasToken", oldSasToken);
         moduleAuthenticationWithTokenRefresh.shouldRefresh = true;
         moduleAuthenticationWithTokenRefresh.nextToken = newSasToken;
 
@@ -135,10 +134,10 @@ public class IotHubSasTokenWithRefreshAuthenticationProviderTest
     public void getRenewedSasTokenForcesRefresh() throws IOException, TransportException
     {
         //arrange
-        final IotHubSasToken oldSasToken = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class}, "", "", "", "", "", 1);
+        final IotHubSasToken oldSasToken = new IotHubSasToken(expectedHostname, expectedDeviceId, null, expectedSharedAccessToken, expectedModuleId, 1);
         final IotHubSasToken newSasToken = mockedIotHubSasToken;
         IotHubImplSasTokenWithRefreshAuthenticationProvider moduleAuthenticationWithTokenRefresh = new IotHubImplSasTokenWithRefreshAuthenticationProvider(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, expectedSharedAccessToken, expectedTimeToLive, expectedTimeBufferPercentage);
-        Deencapsulation.setField(moduleAuthenticationWithTokenRefresh, "sasToken", oldSasToken);
+        TestReflection.setField(moduleAuthenticationWithTokenRefresh, "sasToken", oldSasToken);
         moduleAuthenticationWithTokenRefresh.shouldRefresh = false;
         moduleAuthenticationWithTokenRefresh.nextToken = newSasToken;
 

@@ -7,9 +7,10 @@ package com.microsoft.azure.sdk.iot.device.transport.mqtt.exceptions;
 
 import com.microsoft.azure.sdk.iot.device.transport.ProtocolException;
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
-import mockit.*;
 import org.eclipse.paho.client.mqttv3.MqttException;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 
@@ -17,21 +18,14 @@ import static org.junit.Assert.assertTrue;
 
 public class PahoExceptionTranslatorTest
 {
-    @Mocked
-    MqttException mockedMqttException;
+    MqttException mockedMqttException = mock(MqttException.class);
     
     // Tests_SRS_PahoExceptionTranslator_34_141: [When deriving the TransportException from the provided MqttException, this function shall map REASON_CODE_INVALID_PROTOCOL_VERSION to MqttRejectedProtocolVersionException.]
     @Test
     public void onConnectionLostMapsInvalidProtocolVersionException()
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_INVALID_PROTOCOL_VERSION;
-            }
-        };
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_INVALID_PROTOCOL_VERSION);
 
         //act
         Exception e = PahoExceptionTranslator.convertToMqttException(new MqttException(MqttException.REASON_CODE_INVALID_PROTOCOL_VERSION), "");
@@ -45,13 +39,7 @@ public class PahoExceptionTranslatorTest
     public void onConnectionLostMapsInvalidClientIdException()
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_INVALID_CLIENT_ID;
-            }
-        };
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_INVALID_CLIENT_ID);
 
         //act
         Exception e = PahoExceptionTranslator.convertToMqttException(new MqttException(MqttException.REASON_CODE_INVALID_CLIENT_ID), "");
@@ -65,13 +53,7 @@ public class PahoExceptionTranslatorTest
     public void onConnectionLostMapsBrokerUnavailableException() throws IOException, TransportException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_BROKER_UNAVAILABLE;
-            }
-        };
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_BROKER_UNAVAILABLE);
 
         //act
         Exception e = PahoExceptionTranslator.convertToMqttException(new MqttException(MqttException.REASON_CODE_BROKER_UNAVAILABLE), "");
@@ -85,13 +67,7 @@ public class PahoExceptionTranslatorTest
     public void onConnectionLostMapsFailedAuthenticationException() throws IOException, TransportException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_FAILED_AUTHENTICATION;
-            }
-        };
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_FAILED_AUTHENTICATION);
 
         //act
         Exception e = PahoExceptionTranslator.convertToMqttException(new MqttException(MqttException.REASON_CODE_FAILED_AUTHENTICATION), "");
@@ -105,13 +81,7 @@ public class PahoExceptionTranslatorTest
     public void onConnectionLostMapsNotAuthorizedException() throws IOException, TransportException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_NOT_AUTHORIZED;
-            }
-        };
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_NOT_AUTHORIZED);
 
         //act
         Exception e = PahoExceptionTranslator.convertToMqttException(new MqttException(MqttException.REASON_CODE_NOT_AUTHORIZED), "");
@@ -125,13 +95,7 @@ public class PahoExceptionTranslatorTest
     public void onConnectionLostMapsUnexpectedConnectCodeException() throws IOException, TransportException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_UNEXPECTED_ERROR;
-            }
-        };
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_UNEXPECTED_ERROR);
 
         //act
         Exception e = PahoExceptionTranslator.convertToMqttException(new MqttException(MqttException.REASON_CODE_UNEXPECTED_ERROR), "");
@@ -145,13 +109,7 @@ public class PahoExceptionTranslatorTest
     public void onConnectionLostMapsUnknownPahoException() throws IOException, TransportException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_SSL_CONFIG_ERROR;
-            }
-        };
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_SSL_CONFIG_ERROR);
 
         //act
         Exception e = PahoExceptionTranslator.convertToMqttException(new MqttException(MqttException.REASON_CODE_SSL_CONFIG_ERROR), "");
@@ -165,34 +123,14 @@ public class PahoExceptionTranslatorTest
     public void onConnectionLostMapsRetryableExceptionsCorrectly() throws IOException, TransportException
     {
         //arrange
-        new StrictExpectations()
-        {
-            {
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_SUBSCRIBE_FAILED;
-
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_CLIENT_NOT_CONNECTED;
-
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_TOKEN_INUSE;
-
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_CONNECTION_LOST;
-
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_SERVER_CONNECT_ERROR;
-
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_CLIENT_TIMEOUT;
-
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_WRITE_TIMEOUT;
-
-                mockedMqttException.getReasonCode();
-                result = MqttException.REASON_CODE_MAX_INFLIGHT;
-            }
-        };
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_SUBSCRIBE_FAILED);
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_CLIENT_NOT_CONNECTED);
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_TOKEN_INUSE);
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_CONNECTION_LOST);
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_SERVER_CONNECT_ERROR);
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_CLIENT_TIMEOUT);
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_WRITE_TIMEOUT);
+        when(mockedMqttException.getReasonCode()).thenReturn((int) MqttException.REASON_CODE_MAX_INFLIGHT);
 
         //assert
         assertTrue(PahoExceptionTranslator.convertToMqttException(mockedMqttException, "").isRetryable());

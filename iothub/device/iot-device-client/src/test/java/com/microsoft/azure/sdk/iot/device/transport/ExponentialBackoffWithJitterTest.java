@@ -3,10 +3,9 @@
 
 package com.microsoft.azure.sdk.iot.device.transport;
 
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.security.SecureRandom;
 
@@ -14,8 +13,21 @@ import static org.junit.Assert.*;
 
 public class ExponentialBackoffWithJitterTest
 {
-    @Mocked
-    SecureRandom mockedRandom;
+    private org.mockito.MockedConstruction<SecureRandom> constructedSecureRandom;
+    private final java.util.List<java.util.List<?>> constructedSecureRandomArguments = new java.util.ArrayList<>();
+    @org.junit.Before
+    public void initializeMockitoScopes()
+    {
+        constructedSecureRandom = mockConstruction(SecureRandom.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedRandom)), (mock, context) -> constructedSecureRandomArguments.add(context.arguments()));
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (constructedSecureRandom != null) constructedSecureRandom.close();
+    }
+
+    SecureRandom mockedRandom = mock(SecureRandom.class);
 
     // Tests_SRS_EXPONENTIALBACKOFF_28_001: [If the retryCount is less than or equal to 0, the function shall throw an IllegalArgumentException.]
     @Test(expected = IllegalArgumentException.class)
@@ -35,11 +47,11 @@ public class ExponentialBackoffWithJitterTest
                 10, 2 * 1000, 2 * 1000, 2 * 1000, false);
 
         // assert
-        assertEquals(10, (int) Deencapsulation.getField(exp, "retryCount"));
-        assertEquals(2 * 1000L, (long) Deencapsulation.getField(exp, "minBackoff"));
-        assertEquals(2 * 1000L, (long)Deencapsulation.getField(exp, "maxBackoff"));
-        assertEquals(2 * 1000L, (long)Deencapsulation.getField(exp, "deltaBackoff"));
-        assertFalse((boolean)Deencapsulation.getField(exp, "firstFastRetry"));
+        assertEquals(10, (int) TestReflection.getField(exp, "retryCount"));
+        assertEquals(2 * 1000L, (long) TestReflection.getField(exp, "minBackoff"));
+        assertEquals(2 * 1000L, (long)TestReflection.getField(exp, "maxBackoff"));
+        assertEquals(2 * 1000L, (long)TestReflection.getField(exp, "deltaBackoff"));
+        assertFalse((boolean)TestReflection.getField(exp, "firstFastRetry"));
     }
 
     // Tests_SRS_EXPONENTIALBACKOFF_28_006: [Constructor should have default values retryCount, minBackoff, maxBackoff, deltaBackoff and firstFastRetry]
@@ -50,11 +62,11 @@ public class ExponentialBackoffWithJitterTest
         final RetryPolicy exp = new ExponentialBackoffWithJitter();
 
         // assert
-        assertEquals(Integer.MAX_VALUE, (int) Deencapsulation.getField(exp, "retryCount"));
-        assertEquals(100L, (long) Deencapsulation.getField(exp, "minBackoff"));
-        assertEquals(10 * 1000L, (long) Deencapsulation.getField(exp, "maxBackoff"));
-        assertEquals(100L, (long) Deencapsulation.getField(exp, "deltaBackoff"));
-        assertTrue((boolean)Deencapsulation.getField(exp, "firstFastRetry"));
+        assertEquals(Integer.MAX_VALUE, (int) TestReflection.getField(exp, "retryCount"));
+        assertEquals(100L, (long) TestReflection.getField(exp, "minBackoff"));
+        assertEquals(10 * 1000L, (long) TestReflection.getField(exp, "maxBackoff"));
+        assertEquals(100L, (long) TestReflection.getField(exp, "deltaBackoff"));
+        assertTrue((boolean)TestReflection.getField(exp, "firstFastRetry"));
     }
 
     // Tests_SRS_EXPONENTIALBACKOFF_28_003: [The function shall indicate immediate retry on first retry if firstFastRetry is true]
@@ -98,15 +110,9 @@ public class ExponentialBackoffWithJitterTest
         // arrange
         final RetryPolicy exp = new ExponentialBackoffWithJitter(
                 10, 0, 0, 0, true);
-        Deencapsulation.setField(exp, "random", mockedRandom);
+        TestReflection.setField(exp, "random", mockedRandom);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRandom.nextInt(anyInt);
-                result = 0;
-            }
-        };
+        when(mockedRandom.nextInt(anyInt())).thenReturn(0);
 
         // act
         RetryDecision actual = exp.getRetryDecision(1, null);
@@ -124,15 +130,9 @@ public class ExponentialBackoffWithJitterTest
         // arrange
         final RetryPolicy exp = new ExponentialBackoffWithJitter(
                 10, 10, 100, 0, true);
-        Deencapsulation.setField(exp, "random", mockedRandom);
+        TestReflection.setField(exp, "random", mockedRandom);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRandom.nextInt(anyInt);
-                result = 0;
-            }
-        };
+        when(mockedRandom.nextInt(anyInt())).thenReturn(0);
 
         // act
         RetryDecision actual = exp.getRetryDecision(1, null);
@@ -150,15 +150,9 @@ public class ExponentialBackoffWithJitterTest
         // arrange
         final RetryPolicy exp = new ExponentialBackoffWithJitter(
                 10000, 10, 100, 10, true);
-        Deencapsulation.setField(exp, "random", mockedRandom);
+        TestReflection.setField(exp, "random", mockedRandom);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRandom.nextInt(anyInt);
-                result = 0;
-            }
-        };
+        when(mockedRandom.nextInt(anyInt())).thenReturn(0);
 
         // act
         RetryDecision actual = exp.getRetryDecision(999, null);
@@ -178,15 +172,9 @@ public class ExponentialBackoffWithJitterTest
                 10000, 10, 100, 10, true);
         final double deltaBackoffLowBound = 10 * 0.8;
         final int count = 2;
-        Deencapsulation.setField(exp, "random", mockedRandom);
+        TestReflection.setField(exp, "random", mockedRandom);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRandom.nextInt(anyInt);
-                result = 0;
-            }
-        };
+        when(mockedRandom.nextInt(anyInt())).thenReturn(0);
 
         // act
         RetryDecision actual = exp.getRetryDecision(count, null);

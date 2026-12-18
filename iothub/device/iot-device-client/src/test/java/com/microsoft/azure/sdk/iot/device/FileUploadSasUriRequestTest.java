@@ -3,8 +3,8 @@
 
 package com.microsoft.azure.sdk.iot.device;
 
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -23,7 +23,7 @@ public class FileUploadSasUriRequestTest
     {
         assertNotNull(fileUploadSasUriRequest);
 
-        String blobName = Deencapsulation.getField(fileUploadSasUriRequest, "blobName");
+        String blobName = TestReflection.getField(fileUploadSasUriRequest, "blobName");
         assertEquals(expectedBlobName, blobName);
     }
 

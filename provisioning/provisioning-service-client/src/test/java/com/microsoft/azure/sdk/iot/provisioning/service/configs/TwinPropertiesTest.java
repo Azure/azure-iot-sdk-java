@@ -6,8 +6,13 @@ package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import com.microsoft.azure.sdk.iot.provisioning.service.Helpers;
 
 import static org.junit.Assert.assertEquals;
@@ -81,36 +86,36 @@ public class TwinPropertiesTest
 
     /* SRS_TWIN_PROPERTIES_21_001: [The constructor shall throw IllegalArgumentException if the provided desired property is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnNullDesiredProperty()
+    public void constructorThrowsOnNullDesiredProperty() throws Exception
     {
         // arrange
         // act
-        Deencapsulation.newInstance(TwinProperties.class, new Class[]{TwinCollection.class}, (TwinCollection)null);
+        TestReflection.newInstance(TwinProperties.class, new Class[]{TwinCollection.class}, (TwinCollection)null);
 
         // assert
     }
 
     /* SRS_TWIN_PROPERTIES_21_002: [The constructor shall store the provided desired property converting from the row collection.] */
     @Test
-    public void constructorStoreDesiredProperty()
+    public void constructorStoreDesiredProperty() throws Exception
     {
         // arrange
         // act
-        TwinProperties twinProperties = Deencapsulation.newInstance(TwinProperties.class, PROPERTIES);
+        TwinProperties twinProperties = TestReflection.newInstance(TwinProperties.class, PROPERTIES);
 
         // assert
-        assertEquals(PROPERTIES, Deencapsulation.getField(twinProperties, "desired"));
+        assertEquals(PROPERTIES, TestReflection.getField(twinProperties, "desired"));
     }
 
     /* SRS_TWIN_PROPERTIES_21_003: [The toJsonElement shall return a JsonElement with the information in this class in a JSON format.] */
     @Test
-    public void toJsonElementReturnsJsonElement()
+    public void toJsonElementReturnsJsonElement() throws Exception
     {
         // arrange
-        TwinProperties twinProperties = Deencapsulation.newInstance(TwinProperties.class, PROPERTIES);
+        TwinProperties twinProperties = TestReflection.newInstance(TwinProperties.class, PROPERTIES);
 
         // act
-        JsonElement jsonElement = Deencapsulation.invoke(twinProperties, "toJsonElement");
+        JsonElement jsonElement = TestReflection.invoke(twinProperties, "toJsonElement");
 
         // assert
         Helpers.assertJson(jsonElement.toString(), JSON_ONLY_PROPERTIES);
@@ -118,13 +123,13 @@ public class TwinPropertiesTest
 
     /* SRS_TWIN_PROPERTIES_21_004: [If the desired property is null, the toJsonElement shall not include the `desired` in the final JSON.] */
     @Test
-    public void toJsonElementReturnsEmptyJsonElement()
+    public void toJsonElementReturnsEmptyJsonElement() throws Exception
     {
         // arrange
-        TwinProperties twinProperties = Deencapsulation.newInstance(TwinProperties.class);
+        TwinProperties twinProperties = TestReflection.newInstance(TwinProperties.class);
 
         // act
-        JsonElement jsonElement = Deencapsulation.invoke(twinProperties, "toJsonElement");
+        JsonElement jsonElement = TestReflection.invoke(twinProperties, "toJsonElement");
 
         // assert
         Helpers.assertJson(jsonElement.toString(), "{}");
@@ -132,16 +137,16 @@ public class TwinPropertiesTest
 
     /* SRS_TWIN_PROPERTIES_21_005: [The toJsonElementWithMetadata shall return a JsonElement with the information in this class, including metadata, in a JSON format.] */
     @Test
-    public void toJsonElementWithMetadataReturnsJsonElement()
+    public void toJsonElementWithMetadataReturnsJsonElement() throws Exception
     {
         // arrange
         Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().disableHtmlEscaping().create();
         TwinCollection rawMap = gson.fromJson(JSON_FULL_SAMPLE, TwinCollection.class);
-        TwinProperties twinProperties = Deencapsulation.newInstance(TwinProperties.class, rawMap);
+        TwinProperties twinProperties = TestReflection.newInstance(TwinProperties.class, rawMap);
         String expectedJson = "{\"desired\":" + JSON_FULL_SAMPLE + "}";
 
         // act
-        JsonElement jsonElement = Deencapsulation.invoke(twinProperties, "toJsonElementWithMetadata");
+        JsonElement jsonElement = TestReflection.invoke(twinProperties, "toJsonElementWithMetadata");
 
         // assert
         Helpers.assertJson(jsonElement.toString(), expectedJson);
@@ -149,13 +154,13 @@ public class TwinPropertiesTest
 
     /* SRS_TWIN_PROPERTIES_21_006: [If the desired property is null, the toJsonElementWithMetadata shall not include the `desired` in the final JSON.] */
     @Test
-    public void toJsonElementWithMetadataReturnsEmptyJsonElement()
+    public void toJsonElementWithMetadataReturnsEmptyJsonElement() throws Exception
     {
         // arrange
-        TwinProperties twinProperties = Deencapsulation.newInstance(TwinProperties.class);
+        TwinProperties twinProperties = TestReflection.newInstance(TwinProperties.class);
 
         // act
-        JsonElement jsonElement = Deencapsulation.invoke(twinProperties, "toJsonElementWithMetadata");
+        JsonElement jsonElement = TestReflection.invoke(twinProperties, "toJsonElementWithMetadata");
 
         // assert
         Helpers.assertJson(jsonElement.toString(), "{}");
@@ -163,13 +168,13 @@ public class TwinPropertiesTest
 
     /* SRS_TWIN_PROPERTIES_21_007: [The getDesired shall return a TwinCollection with the stored desired property.] */
     @Test
-    public void getDesiredReturnsDesiredProperty()
+    public void getDesiredReturnsDesiredProperty() throws Exception
     {
         // arrange
-        TwinProperties twinProperties = Deencapsulation.newInstance(TwinProperties.class, PROPERTIES);
+        TwinProperties twinProperties = TestReflection.newInstance(TwinProperties.class, PROPERTIES);
 
         // act
-        TwinCollection desired = Deencapsulation.invoke(twinProperties, "getDesired");
+        TwinCollection desired = TestReflection.invoke(twinProperties, "getDesired");
 
         // assert
         Helpers.assertMap(desired, PROPERTIES);
@@ -177,10 +182,10 @@ public class TwinPropertiesTest
 
     /* SRS_TWIN_PROPERTIES_21_008: [The TwinProperties shall provide an empty constructor to make GSON happy.] */
     @Test
-    public void constructorSucceed()
+    public void constructorSucceed() throws Exception
     {
         // act
-        TwinProperties twinProperties = Deencapsulation.newInstance(TwinProperties.class);
+        TwinProperties twinProperties = TestReflection.newInstance(TwinProperties.class);
 
         // assert
         assertNotNull(twinProperties);

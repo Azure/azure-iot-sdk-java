@@ -7,24 +7,19 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.security;
 
-import com.microsoft.azure.sdk.iot.provisioning.security.SecurityProviderSymmetricKey;
 import com.microsoft.azure.sdk.iot.provisioning.security.exceptions.SecurityProviderException;
-import mockit.*;
-import org.apache.commons.codec.binary.Base32;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
 import org.junit.Test;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import javax.net.ssl.KeyManager;
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.TrustManagerFactory;
 
 import java.nio.charset.StandardCharsets;
 import java.security.*;
-import java.security.cert.Certificate;
-import java.security.cert.CertificateException;
-import java.util.UUID;
 
 import static junit.framework.TestCase.assertEquals;
 
@@ -42,30 +37,6 @@ public class SecurityProviderSymmetricKeyTest
 
     private static final String testPrimaryKey = "12345";
     private static final String testSecondaryKey = "6789";
-
-    @Mocked
-    SecretKeySpec mockedSecretKeySpec;
-
-    @Mocked
-    Mac mockedMac;
-
-    @Mocked
-    MessageDigest mockedMessageDigest;
-
-    @Mocked
-    Base32 mockedBase32;
-
-    @Mocked
-    SSLContext mockedSslContext;
-
-    @Mocked
-    KeyStore mockedKeyStore;
-
-    @Mocked
-    TrustManagerFactory mockedTrustManagerFactory;
-
-    @Mocked
-    UUID mockedUUID;
 
     @Test
     public void testConstructorSucceeds() throws SecurityProviderException
@@ -88,7 +59,6 @@ public class SecurityProviderSymmetricKeyTest
         assertEquals(testSecondaryKey, new String(securityProviderSymmetricKey.getSecondaryKey(), StandardCharsets.UTF_8));
         assertEquals(testRegId, securityProviderSymmetricKey.getRegistrationId());
     }
-
 
     @Test (expected = IllegalArgumentException.class)
     public void testSymmetrickeyNull()
@@ -135,170 +105,119 @@ public class SecurityProviderSymmetricKeyTest
     }
 
     @Test
-    public void testSignData() throws SecurityProviderException
+    public void testSignData() throws Exception
     {
-        final String TEST_SIGNATURE = "testSignature";
-
-        // Semmle flags this as sensitive call, but it is a false positive since it is for test purposes
-        final String TEST_BASE64_DECODED_KEY = "base64DecodedKey"; //lgtm
-
-        final String HMAC_SHA_256 = "HmacSHA256";
-
-        //arrange
-        SecurityProviderSymmetricKey securityProviderSymmetricKey = new SecurityProviderSymmetricKey(testSymKey, testRegId);
-        //act
-        securityProviderSymmetricKey.HMACSignData(TEST_SIGNATURE.getBytes(StandardCharsets.UTF_8), TEST_BASE64_DECODED_KEY.getBytes(StandardCharsets.UTF_8));
-        //assert
-        new Verifications()
+        byte[] signature = "testSignature".getBytes(StandardCharsets.UTF_8);
+        byte[] key = "base64DecodedKey".getBytes(StandardCharsets.UTF_8);
+        Mac mac = mock(Mac.class);
+        try (MockedStatic<Mac> macFactory = mockStatic(Mac.class);
+             MockedConstruction<SecretKeySpec> keys = mockConstruction(SecretKeySpec.class,
+                     (mock, context) -> {
+                         assertEquals("HmacSHA256", context.arguments().get(1));
+                         org.junit.Assert.assertArrayEquals(key, (byte[]) context.arguments().get(0));
+                     }))
         {
-            {
-                new SecretKeySpec((byte[]) any, HMAC_SHA_256);
-                times = 1;
-                mockedMac.doFinal(TEST_SIGNATURE.getBytes(StandardCharsets.UTF_8));
-                times = 1;
-            }
-        };
+            macFactory.when(() -> Mac.getInstance("HmacSHA256")).thenReturn(mac);
+            SecurityProviderSymmetricKey provider = new SecurityProviderSymmetricKey(testSymKey, testRegId);
+            provider.HMACSignData(signature, key);
+            assertEquals(1, keys.constructed().size());
+            verify(mac).doFinal(signature);
+        }
+    }
 
+    @Test
+    public void testSignDataThrowsSecurityProviderExceptionOnNullKey()
+    {
+        SecurityProviderSymmetricKey provider = new SecurityProviderSymmetricKey(testSymKey, testRegId);
+        try (MockedStatic<Mac> macFactory = mockStatic(Mac.class);
+             MockedConstruction<SecretKeySpec> keys = mockConstruction(SecretKeySpec.class))
+        {
+            org.junit.Assert.assertThrows(SecurityProviderException.class,
+                    () -> provider.HMACSignData("testSignature".getBytes(StandardCharsets.UTF_8), null));
+            macFactory.verifyNoInteractions();
+            assertEquals(0, keys.constructed().size());
+        }
+    }
+
+    @Test
+    public void testSignDataThrowsSecurityProviderExceptionOnEmptyKey()
+    {
+        SecurityProviderSymmetricKey provider = new SecurityProviderSymmetricKey(testSymKey, testRegId);
+        try (MockedStatic<Mac> macFactory = mockStatic(Mac.class);
+             MockedConstruction<SecretKeySpec> keys = mockConstruction(SecretKeySpec.class))
+        {
+            org.junit.Assert.assertThrows(SecurityProviderException.class,
+                    () -> provider.HMACSignData("testSignature".getBytes(StandardCharsets.UTF_8), new byte[0]));
+            macFactory.verifyNoInteractions();
+            assertEquals(0, keys.constructed().size());
+        }
+    }
+
+    @Test
+    public void testSignDataThrowsSecurityProviderExceptionOnNullSignature()
+    {
+        SecurityProviderSymmetricKey provider = new SecurityProviderSymmetricKey(testSymKey, testRegId);
+        try (MockedStatic<Mac> macFactory = mockStatic(Mac.class);
+             MockedConstruction<SecretKeySpec> keys = mockConstruction(SecretKeySpec.class))
+        {
+            org.junit.Assert.assertThrows(SecurityProviderException.class,
+                    () -> provider.HMACSignData(null, "base64DecodedKey".getBytes(StandardCharsets.UTF_8)));
+            macFactory.verifyNoInteractions();
+            assertEquals(0, keys.constructed().size());
+        }
+    }
+
+    @Test
+    public void testSignDataThrowsSecurityProviderExceptionOnEmptySignature()
+    {
+        SecurityProviderSymmetricKey provider = new SecurityProviderSymmetricKey(testSymKey, testRegId);
+        try (MockedStatic<Mac> macFactory = mockStatic(Mac.class);
+             MockedConstruction<SecretKeySpec> keys = mockConstruction(SecretKeySpec.class))
+        {
+            org.junit.Assert.assertThrows(SecurityProviderException.class,
+                    () -> provider.HMACSignData(new byte[0], "base64DecodedKey".getBytes(StandardCharsets.UTF_8)));
+            macFactory.verifyNoInteractions();
+            assertEquals(0, keys.constructed().size());
+        }
     }
 
     @Test (expected = SecurityProviderException.class)
-    public void testSignDataThrowsSecurityProviderExceptionOnNullKey() throws SecurityProviderException
+    public void testSignDataThrowsSecurityProviderExceptionOnInvalidKey() throws Exception
     {
-        final String TEST_SIGNATURE = "testSignature";
-        final String TEST_BASE64_DECODED_KEY = "";
-        final String HMAC_SHA_256 = "HmacSHA256";
-        //arrange
-        SecurityProviderSymmetricKey securityProviderSymmetricKey = new SecurityProviderSymmetricKey(testSymKey, testRegId);
-        //act
-        securityProviderSymmetricKey.HMACSignData(TEST_SIGNATURE.getBytes(StandardCharsets.UTF_8), null);
-        //assert
-        new Verifications()
+        Mac mac = mock(Mac.class);
+        try (MockedStatic<Mac> macFactory = mockStatic(Mac.class);
+             MockedConstruction<SecretKeySpec> keys = mockConstruction(SecretKeySpec.class,
+                     (mock, context) -> assertEquals("HmacSHA256", context.arguments().get(1))))
         {
+            macFactory.when(() -> Mac.getInstance("HmacSHA256")).thenReturn(mac);
+            doThrow(new InvalidKeyException()).when(mac).init(any(Key.class));
+            SecurityProviderSymmetricKey provider = new SecurityProviderSymmetricKey(testSymKey, testRegId);
+            try
             {
-                new SecretKeySpec((byte[]) any, HMAC_SHA_256);
-                times = 1;
-                mockedMac.doFinal(TEST_SIGNATURE.getBytes(StandardCharsets.UTF_8));
-                times = 1;
+                provider.HMACSignData("testSignature".getBytes(StandardCharsets.UTF_8),
+                        "InvalidKey".getBytes(StandardCharsets.UTF_8));
             }
-        };
-    }
-
-    @Test (expected = SecurityProviderException.class)
-    public void testSignDataThrowsSecurityProviderExceptionOnEmptyKey() throws SecurityProviderException
-    {
-        final String TEST_SIGNATURE = "testSignature";
-        final String TEST_BASE64_DECODED_KEY = "";
-        final String HMAC_SHA_256 = "HmacSHA256";
-        //arrange
-        SecurityProviderSymmetricKey securityProviderSymmetricKey = new SecurityProviderSymmetricKey(testSymKey, testRegId);
-        //act
-        securityProviderSymmetricKey.HMACSignData(TEST_SIGNATURE.getBytes(StandardCharsets.UTF_8), "".getBytes(StandardCharsets.UTF_8));
-        //assert
-        new Verifications()
-        {
+            finally
             {
-                new SecretKeySpec((byte[]) any, HMAC_SHA_256);
-                times = 1;
-                mockedMac.doFinal(TEST_SIGNATURE.getBytes(StandardCharsets.UTF_8));
-                times = 1;
+                assertEquals(1, keys.constructed().size());
+                verify(mac).init(any(SecretKeySpec.class));
+                verify(mac, never()).doFinal(any(byte[].class));
             }
-        };
-    }
-
-    @Test (expected = SecurityProviderException.class)
-    public void testSignDataThrowsSecurityProviderExceptionOnNullSignature() throws SecurityProviderException
-    {
-        final String TEST_SIGNATURE = "testSignature";
-        final String TEST_BASE64_DECODED_KEY = "";
-        final String HMAC_SHA_256 = "HmacSHA256";
-        //arrange
-        SecurityProviderSymmetricKey securityProviderSymmetricKey = new SecurityProviderSymmetricKey(testSymKey, testRegId);
-        //act
-        securityProviderSymmetricKey.HMACSignData(null, TEST_BASE64_DECODED_KEY.getBytes(StandardCharsets.UTF_8));
-        //assert
-        new Verifications()
-        {
-            {
-                new SecretKeySpec((byte[]) any, HMAC_SHA_256);
-                times = 1;
-                mockedMac.doFinal(TEST_SIGNATURE.getBytes(StandardCharsets.UTF_8));
-                times = 1;
-            }
-        };
-    }
-
-    @Test (expected = SecurityProviderException.class)
-    public void testSignDataThrowsSecurityProviderExceptionOnEmptySignature() throws SecurityProviderException
-    {
-        final String TEST_SIGNATURE = "testSignature";
-        final String TEST_BASE64_DECODED_KEY = "";
-        final String HMAC_SHA_256 = "HmacSHA256";
-        //arrange
-        SecurityProviderSymmetricKey securityProviderSymmetricKey = new SecurityProviderSymmetricKey(testSymKey, testRegId);
-        //act
-        securityProviderSymmetricKey.HMACSignData("".getBytes(StandardCharsets.UTF_8), TEST_BASE64_DECODED_KEY.getBytes(StandardCharsets.UTF_8));
-        //assert
-        new Verifications()
-        {
-            {
-                new SecretKeySpec((byte[]) any, HMAC_SHA_256);
-                times = 1;
-                mockedMac.doFinal(TEST_SIGNATURE.getBytes(StandardCharsets.UTF_8));
-                times = 1;
-            }
-        };
-    }
-
-    @Test (expected = SecurityProviderException.class)
-    public void testSignDataThrowsSecurityProviderExceptionOnInvalidKey() throws SecurityProviderException, InvalidKeyException
-    {
-        final String TEST_SIGNATURE = "testSignature";
-
-        // Semmle flags this as sensitive call, but it is a false positive since it is for test purposes
-        final String TEST_BASE64_DECODED_KEY = "InvalidKey"; // lgtm
-
-        final String HMAC_SHA_256 = "HmacSHA256";
-        new Expectations()
-        {
-            {
-                mockedMac.init((Key) any);
-                result = new InvalidKeyException();
-            }
-        };
-        //arrange
-        SecurityProviderSymmetricKey securityProviderSymmetricKey = new SecurityProviderSymmetricKey(testSymKey, testRegId);
-        //act
-        securityProviderSymmetricKey.HMACSignData(TEST_SIGNATURE.getBytes(StandardCharsets.UTF_8), TEST_BASE64_DECODED_KEY.getBytes(StandardCharsets.UTF_8));
-        //assert
-        new Verifications()
-        {
-            {
-                new SecretKeySpec((byte[]) any, HMAC_SHA_256);
-                times = 1;
-                mockedMac.doFinal(TEST_SIGNATURE.getBytes(StandardCharsets.UTF_8));
-                times = 0;
-            }
-        };
+        }
     }
 
     @Test
     public void getSSLContextSucceeds() throws SecurityProviderException, KeyManagementException, NoSuchAlgorithmException
     {
-        //arrange
-        new Expectations()
+        SSLContext sslContext = mock(SSLContext.class);
+        try (MockedStatic<SSLContext> factory = mockStatic(SSLContext.class))
         {
-            {
-                SSLContext.getInstance("TLSv1.2");
-                result = mockedSslContext;
-
-                mockedSslContext.init(null, null, (SecureRandom) any);
-            }
-        };
-
-        SecurityProviderSymmetricKey securityProviderSymmetricKey = new SecurityProviderSymmetricKey(testSymKey, testRegId);
-
-        //act
-        securityProviderSymmetricKey.getSSLContext();
+            factory.when(() -> SSLContext.getInstance("TLSv1.2")).thenReturn(sslContext);
+            SecurityProviderSymmetricKey provider = new SecurityProviderSymmetricKey(testSymKey, testRegId);
+            org.junit.Assert.assertSame(sslContext, provider.getSSLContext());
+            factory.verify(() -> SSLContext.getInstance("TLSv1.2"));
+            verify(sslContext).init(isNull(), isNull(), any(SecureRandom.class));
+        }
     }
 
     @Test (expected = IllegalArgumentException.class)

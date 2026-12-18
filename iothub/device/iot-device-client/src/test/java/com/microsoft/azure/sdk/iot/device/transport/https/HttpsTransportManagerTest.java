@@ -10,8 +10,9 @@ import com.microsoft.azure.sdk.iot.device.edge.DirectMethodResponse;
 import com.microsoft.azure.sdk.iot.device.transport.IotHubTransportMessage;
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
 import com.microsoft.azure.sdk.iot.device.transport.https.exceptions.HubOrDeviceIdNotFoundException;
-import mockit.*;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 import java.net.URI;
@@ -28,24 +29,52 @@ import static org.junit.Assert.*;
  */
 public class HttpsTransportManagerTest
 {
-    @Mocked
-    private ClientConfiguration mockConfig;
-    @Mocked
-    private HttpsIotHubConnection mockConn;
-    @Mocked
-    private Message mockMsg;
-    @Mocked
-    private IotHubTransportMessage mockTransportMsg;
-    @Mocked
-    private HttpsSingleMessage mockHttpsMessage;
-    @Mocked
-    private HttpsResponse mockResponseMessage;
-    @Mocked
-    private IotHubTransportMessage mockedTransportMessage;
-    @Mocked
-    private DirectMethodRequest mockedDirectMethodRequest;
-    @Mocked
-    private DirectMethodResponse mockedDirectMethodResponse;
+    private org.mockito.MockedConstruction<IotHubTransportMessage> constructedIotHubTransportMessage;
+    private final java.util.List<java.util.List<?>> constructedIotHubTransportMessageArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<DirectMethodResponse> constructedDirectMethodResponse;
+    private final java.util.List<java.util.List<?>> constructedDirectMethodResponseArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<HttpsIotHubConnection> constructedHttpsIotHubConnection;
+    private final java.util.List<java.util.List<?>> constructedHttpsIotHubConnectionArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<Message> constructedMessage;
+    private final java.util.List<java.util.List<?>> constructedMessageArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<HttpsSingleMessage> constructedHttpsSingleMessage;
+    private final java.util.List<java.util.List<?>> constructedHttpsSingleMessageArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<HttpsResponse> constructedHttpsResponse;
+    private final java.util.List<java.util.List<?>> constructedHttpsResponseArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedStatic<HttpsSingleMessage> singleMessages;
+    @org.junit.Before
+    public void initializeMockitoScopes()
+    {
+        singleMessages = mockStatic(HttpsSingleMessage.class);
+        constructedIotHubTransportMessage = mockConstruction(IotHubTransportMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockTransportMsg)), (mock, context) -> constructedIotHubTransportMessageArguments.add(context.arguments()));
+        constructedDirectMethodResponse = mockConstruction(DirectMethodResponse.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedDirectMethodResponse)), (mock, context) -> constructedDirectMethodResponseArguments.add(context.arguments()));
+        constructedHttpsIotHubConnection = mockConstruction(HttpsIotHubConnection.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockConn)), (mock, context) -> constructedHttpsIotHubConnectionArguments.add(context.arguments()));
+        constructedMessage = mockConstruction(Message.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockMsg)), (mock, context) -> constructedMessageArguments.add(context.arguments()));
+        constructedHttpsSingleMessage = mockConstruction(HttpsSingleMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockHttpsMessage)), (mock, context) -> constructedHttpsSingleMessageArguments.add(context.arguments()));
+        constructedHttpsResponse = mockConstruction(HttpsResponse.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockResponseMessage)), (mock, context) -> constructedHttpsResponseArguments.add(context.arguments()));
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (singleMessages != null) singleMessages.close();
+        if (constructedIotHubTransportMessage != null) constructedIotHubTransportMessage.close();
+        if (constructedDirectMethodResponse != null) constructedDirectMethodResponse.close();
+        if (constructedHttpsIotHubConnection != null) constructedHttpsIotHubConnection.close();
+        if (constructedMessage != null) constructedMessage.close();
+        if (constructedHttpsSingleMessage != null) constructedHttpsSingleMessage.close();
+        if (constructedHttpsResponse != null) constructedHttpsResponse.close();
+    }
+
+    private ClientConfiguration mockConfig = mock(ClientConfiguration.class, RETURNS_DEEP_STUBS);
+    private HttpsIotHubConnection mockConn = mock(HttpsIotHubConnection.class);
+    private Message mockMsg = mock(Message.class, RETURNS_DEEP_STUBS);
+    private IotHubTransportMessage mockTransportMsg = mock(IotHubTransportMessage.class, RETURNS_DEEP_STUBS);
+    private HttpsSingleMessage mockHttpsMessage = mock(HttpsSingleMessage.class, RETURNS_DEEP_STUBS);
+    private HttpsResponse mockResponseMessage = mock(HttpsResponse.class);
+    private IotHubTransportMessage mockedTransportMessage = mock(IotHubTransportMessage.class, RETURNS_DEEP_STUBS);
+    private DirectMethodRequest mockedDirectMethodRequest = mock(DirectMethodRequest.class);
+    private DirectMethodResponse mockedDirectMethodResponse = mock(DirectMethodResponse.class);
 
 
     /* Tests_SRS_HTTPSTRANSPORTMANAGER_21_001: [The constructor shall store the device client configuration `config`.] */
@@ -56,10 +85,10 @@ public class HttpsTransportManagerTest
         final ClientConfiguration config = mockConfig;
 
         // act
-        HttpsTransportManager httpsTransportManager = Deencapsulation.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, config);
+        HttpsTransportManager httpsTransportManager = TestReflection.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, config);
 
         // assert
-        assertEquals(config, Deencapsulation.getField(httpsTransportManager, "config"));
+        assertEquals(config, TestReflection.getField(httpsTransportManager, "config"));
     }
 
     /* Tests_SRS_HTTPSTRANSPORTMANAGER_21_002: [If the provided `config` is null, the constructor shall throws IllegalArgumentException.] */
@@ -70,7 +99,7 @@ public class HttpsTransportManagerTest
         final ClientConfiguration config = null;
 
         // act
-        Deencapsulation.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, config);
+        TestReflection.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, config);
     }
 
 
@@ -81,34 +110,17 @@ public class HttpsTransportManagerTest
         // arrange
         final HttpsIotHubConnection httpsIotHubConnection = mockConn;
         final String uriPath = "/files/notifications";
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.newInstance(HttpsIotHubConnection.class, new Class[] {ClientConfiguration.class}, mockConfig);
-                result = httpsIotHubConnection;
-                Deencapsulation.invoke(HttpsSingleMessage.class, "parseHttpsJsonMessage", new Class[] {Message.class}, mockTransportMsg);
-                result = mockHttpsMessage;
-                mockTransportMsg.getIotHubMethod();
-                result = HttpsMethod.POST;
-                mockTransportMsg.getUriPath();
-                result = uriPath;
-                httpsIotHubConnection.sendHttpsMessage(mockHttpsMessage, (HttpsMethod)any, (String)any, (Map) any);
-                result = mockResponseMessage;
-            }
-        };
-        HttpsTransportManager httpsTransportManager = Deencapsulation.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
+        singleMessages.when(() -> HttpsSingleMessage.parseHttpsJsonMessage(mockTransportMsg)).thenReturn(mockHttpsMessage);
+        when(mockTransportMsg.getIotHubMethod()).thenReturn(HttpsMethod.POST);
+        when(mockTransportMsg.getUriPath()).thenReturn(uriPath);
+        when(httpsIotHubConnection.sendHttpsMessage(eq(mockHttpsMessage), nullable(HttpsMethod.class), nullable(String.class), nullable(Map.class))).thenReturn(mockResponseMessage);
+        HttpsTransportManager httpsTransportManager = TestReflection.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
 
         // act
-        Deencapsulation.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
+        TestReflection.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
 
         // assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(HttpsSingleMessage.class, "parseHttpsJsonMessage", new Class[] {Message.class}, mockTransportMsg);
-                times = 1;
-            }
-        };
+        singleMessages.verify(() -> HttpsSingleMessage.parseHttpsJsonMessage(mockTransportMsg));
     }
 
     /* Tests_SRS_HTTPSTRANSPORTMANAGER_21_008: [If send failed to parse the message, it shall bypass the exception.] */
@@ -118,19 +130,11 @@ public class HttpsTransportManagerTest
         // arrange
         final HttpsIotHubConnection httpsIotHubConnection = mockConn;
         final String uriPath = "/files/notifications";
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.newInstance(HttpsIotHubConnection.class, new Class[] {ClientConfiguration.class}, mockConfig);
-                result = httpsIotHubConnection;
-                Deencapsulation.invoke(HttpsSingleMessage.class, "parseHttpsJsonMessage", new Class[] {Message.class}, mockTransportMsg);
-                result = new IllegalArgumentException();
-            }
-        };
-        HttpsTransportManager httpsTransportManager = Deencapsulation.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
+        singleMessages.when(() -> HttpsSingleMessage.parseHttpsJsonMessage(mockTransportMsg)).thenThrow(new IllegalArgumentException());
+        HttpsTransportManager httpsTransportManager = TestReflection.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
 
         // act
-        Deencapsulation.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
+        TestReflection.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
     }
 
     /* Tests_SRS_HTTPSTRANSPORTMANAGER_21_009: [If the IotHubMethod is `GET`, the send shall set the httpsMethod as `GET`.] */
@@ -140,34 +144,17 @@ public class HttpsTransportManagerTest
         // arrange
         final HttpsIotHubConnection httpsIotHubConnection = mockConn;
         final String uriPath = "/files/notifications";
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.newInstance(HttpsIotHubConnection.class, new Class[] {ClientConfiguration.class}, mockConfig);
-                result = httpsIotHubConnection;
-                Deencapsulation.invoke(HttpsSingleMessage.class, "parseHttpsJsonMessage", new Class[] {Message.class}, mockTransportMsg);
-                result = mockHttpsMessage;
-                mockTransportMsg.getIotHubMethod();
-                result = HttpsMethod.GET;
-                mockTransportMsg.getUriPath();
-                result = uriPath;
-                httpsIotHubConnection.sendHttpsMessage(mockHttpsMessage, (HttpsMethod)any, (String)any, (Map) any);
-                result = mockResponseMessage;
-            }
-        };
-        HttpsTransportManager httpsTransportManager = Deencapsulation.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
+        singleMessages.when(() -> HttpsSingleMessage.parseHttpsJsonMessage(mockTransportMsg)).thenReturn(mockHttpsMessage);
+        when(mockTransportMsg.getIotHubMethod()).thenReturn(HttpsMethod.GET);
+        when(mockTransportMsg.getUriPath()).thenReturn(uriPath);
+        when(httpsIotHubConnection.sendHttpsMessage(eq(mockHttpsMessage), nullable(HttpsMethod.class), nullable(String.class), nullable(Map.class))).thenReturn(mockResponseMessage);
+        HttpsTransportManager httpsTransportManager = TestReflection.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
 
         // act
-        Deencapsulation.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
+        TestReflection.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
 
         // assert
-        new Verifications()
-        {
-            {
-                httpsIotHubConnection.sendHttpsMessage(mockHttpsMessage, HttpsMethod.GET, (String)any, (Map) any);
-                times = 1;
-            }
-        };
+        verify(httpsIotHubConnection, times(1)).sendHttpsMessage(eq(mockHttpsMessage), eq(HttpsMethod.GET), nullable(String.class), nullable(Map.class));
     }
 
     /* Tests_SRS_HTTPSTRANSPORTMANAGER_21_010: [If the IotHubMethod is `POST`, the send shall set the httpsMethod as `POST`.] */
@@ -177,34 +164,17 @@ public class HttpsTransportManagerTest
         // arrange
         final HttpsIotHubConnection httpsIotHubConnection = mockConn;
         final String uriPath = "/files/notifications";
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.newInstance(HttpsIotHubConnection.class, new Class[] {ClientConfiguration.class}, mockConfig);
-                result = httpsIotHubConnection;
-                Deencapsulation.invoke(HttpsSingleMessage.class, "parseHttpsJsonMessage", new Class[] {Message.class}, mockTransportMsg);
-                result = mockHttpsMessage;
-                mockTransportMsg.getIotHubMethod();
-                result = HttpsMethod.POST;
-                mockTransportMsg.getUriPath();
-                result = uriPath;
-                httpsIotHubConnection.sendHttpsMessage(mockHttpsMessage, (HttpsMethod)any, (String)any, (Map) any);
-                result = mockResponseMessage;
-            }
-        };
-        HttpsTransportManager httpsTransportManager = Deencapsulation.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
+        singleMessages.when(() -> HttpsSingleMessage.parseHttpsJsonMessage(mockTransportMsg)).thenReturn(mockHttpsMessage);
+        when(mockTransportMsg.getIotHubMethod()).thenReturn(HttpsMethod.POST);
+        when(mockTransportMsg.getUriPath()).thenReturn(uriPath);
+        when(httpsIotHubConnection.sendHttpsMessage(eq(mockHttpsMessage), nullable(HttpsMethod.class), nullable(String.class), nullable(Map.class))).thenReturn(mockResponseMessage);
+        HttpsTransportManager httpsTransportManager = TestReflection.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
 
         // act
-        Deencapsulation.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
+        TestReflection.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
 
         // assert
-        new Verifications()
-        {
-            {
-                httpsIotHubConnection.sendHttpsMessage(mockHttpsMessage, HttpsMethod.POST, (String)any, (Map) any);
-                times = 1;
-            }
-        };
+        verify(httpsIotHubConnection, times(1)).sendHttpsMessage(eq(mockHttpsMessage), eq(HttpsMethod.POST), nullable(String.class), nullable(Map.class));
     }
 
     /* Tests_SRS_HTTPSTRANSPORTMANAGER_21_011: [If the IotHubMethod is not `GET` or `POST`, the send shall throws IllegalArgumentException.] */
@@ -214,21 +184,12 @@ public class HttpsTransportManagerTest
         // arrange
         final HttpsIotHubConnection httpsIotHubConnection = mockConn;
         final String uriPath = "/files/notifications";
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.newInstance(HttpsIotHubConnection.class, new Class[] {ClientConfiguration.class}, mockConfig);
-                result = httpsIotHubConnection;
-                Deencapsulation.invoke(HttpsSingleMessage.class, "parseHttpsJsonMessage", new Class[] {Message.class}, mockTransportMsg);
-                result = mockHttpsMessage;
-                mockTransportMsg.getIotHubMethod();
-                result = null;
-            }
-        };
-        HttpsTransportManager httpsTransportManager = Deencapsulation.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
+        singleMessages.when(() -> HttpsSingleMessage.parseHttpsJsonMessage(mockTransportMsg)).thenReturn(mockHttpsMessage);
+        doReturn(null).when(mockTransportMsg).getIotHubMethod();
+        HttpsTransportManager httpsTransportManager = TestReflection.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
 
         // act
-        Deencapsulation.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
+        TestReflection.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
     }
 
     /* Tests_SRS_HTTPSTRANSPORTMANAGER_21_012: [The send shall set the httpsPath with the uriPath in the message.] */
@@ -239,34 +200,17 @@ public class HttpsTransportManagerTest
         // arrange
         final HttpsIotHubConnection httpsIotHubConnection = mockConn;
         final String uriPath = "/files/notifications";
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.newInstance(HttpsIotHubConnection.class, new Class[] {ClientConfiguration.class}, mockConfig);
-                result = httpsIotHubConnection;
-                Deencapsulation.invoke(HttpsSingleMessage.class, "parseHttpsJsonMessage", new Class[] {Message.class}, mockTransportMsg);
-                result = mockHttpsMessage;
-                mockTransportMsg.getIotHubMethod();
-                result = HttpsMethod.POST;
-                mockTransportMsg.getUriPath();
-                result = uriPath;
-                httpsIotHubConnection.sendHttpsMessage(mockHttpsMessage, (HttpsMethod)any, (String)any, (Map) any);
-                result = mockResponseMessage;
-            }
-        };
-        HttpsTransportManager httpsTransportManager = Deencapsulation.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
+        singleMessages.when(() -> HttpsSingleMessage.parseHttpsJsonMessage(mockTransportMsg)).thenReturn(mockHttpsMessage);
+        when(mockTransportMsg.getIotHubMethod()).thenReturn(HttpsMethod.POST);
+        when(mockTransportMsg.getUriPath()).thenReturn(uriPath);
+        when(httpsIotHubConnection.sendHttpsMessage(eq(mockHttpsMessage), nullable(HttpsMethod.class), nullable(String.class), nullable(Map.class))).thenReturn(mockResponseMessage);
+        HttpsTransportManager httpsTransportManager = TestReflection.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
 
         // act
-        Deencapsulation.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
+        TestReflection.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
 
         // assert
-        new Verifications()
-        {
-            {
-                httpsIotHubConnection.sendHttpsMessage(mockHttpsMessage, HttpsMethod.POST, uriPath, (Map) any);
-                times = 1;
-            }
-        };
+        verify(httpsIotHubConnection, times(1)).sendHttpsMessage(eq(mockHttpsMessage), eq(HttpsMethod.POST), eq(uriPath), nullable(Map.class));
     }
 
     /* Tests_SRS_HTTPSTRANSPORTMANAGER_21_014: [If `sendHttpsMessage` failed, the send shall bypass the exception.] */
@@ -276,25 +220,14 @@ public class HttpsTransportManagerTest
         // arrange
         final HttpsIotHubConnection httpsIotHubConnection = mockConn;
         final String uriPath = "/files/notifications";
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.newInstance(HttpsIotHubConnection.class, new Class[] {ClientConfiguration.class}, mockConfig);
-                result = httpsIotHubConnection;
-                Deencapsulation.invoke(HttpsSingleMessage.class, "parseHttpsJsonMessage", new Class[] {Message.class}, mockTransportMsg);
-                result = mockHttpsMessage;
-                mockTransportMsg.getIotHubMethod();
-                result = HttpsMethod.POST;
-                mockTransportMsg.getUriPath();
-                result = uriPath;
-                httpsIotHubConnection.sendHttpsMessage(mockHttpsMessage, (HttpsMethod)any, (String)any, (Map) any);
-                result = new IOException();
-            }
-        };
-        HttpsTransportManager httpsTransportManager = Deencapsulation.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
+        singleMessages.when(() -> HttpsSingleMessage.parseHttpsJsonMessage(mockTransportMsg)).thenReturn(mockHttpsMessage);
+        when(mockTransportMsg.getIotHubMethod()).thenReturn(HttpsMethod.POST);
+        when(mockTransportMsg.getUriPath()).thenReturn(uriPath);
+        doAnswer(invocation -> { throw new IOException(); }).when(httpsIotHubConnection).sendHttpsMessage(eq(mockHttpsMessage), nullable(HttpsMethod.class), nullable(String.class), nullable(Map.class));
+        HttpsTransportManager httpsTransportManager = TestReflection.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
 
         // act
-        Deencapsulation.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
+        TestReflection.invoke(httpsTransportManager, "send", new Class[] {IotHubTransportMessage.class, Map.class}, mockTransportMsg, new HashMap<String, String>());
     }
 
     /* Tests_SRS_HTTPSTRANSPORTMANAGER_21_015: [The receive shall receive and bypass message from `HttpsIotHubConnection`, by calling `receiveMessage`.] */
@@ -304,28 +237,14 @@ public class HttpsTransportManagerTest
         // arrange
         final HttpsIotHubConnection httpsIotHubConnection = mockConn;
         final String uriPath = "/files/notifications";
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.newInstance(HttpsIotHubConnection.class, new Class[] {ClientConfiguration.class}, mockConfig);
-                result = httpsIotHubConnection;
-                httpsIotHubConnection.receiveMessage();
-                result = mockedTransportMessage;
-            }
-        };
-        HttpsTransportManager httpsTransportManager = Deencapsulation.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
+        when(httpsIotHubConnection.receiveMessage()).thenReturn(mockedTransportMessage);
+        HttpsTransportManager httpsTransportManager = TestReflection.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
 
         // act
-        Deencapsulation.invoke(httpsTransportManager, "receive");
+        TestReflection.invoke(httpsTransportManager, "receive");
 
         // assert
-        new Verifications()
-        {
-            {
-                httpsIotHubConnection.receiveMessage();
-                times = 1;
-            }
-        };
+        verify(httpsIotHubConnection, times(1)).receiveMessage();
     }
 
     /* Tests_SRS_HTTPSTRANSPORTMANAGER_21_016: [If `receiveMessage` failed, the receive shall bypass the exception.] */
@@ -335,19 +254,11 @@ public class HttpsTransportManagerTest
         // arrange
         final HttpsIotHubConnection httpsIotHubConnection = mockConn;
         final String uriPath = "/files/notifications";
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.newInstance(HttpsIotHubConnection.class, new Class[] {ClientConfiguration.class}, mockConfig);
-                result = httpsIotHubConnection;
-                httpsIotHubConnection.receiveMessage();
-                result = new IOException();
-            }
-        };
-        HttpsTransportManager httpsTransportManager = Deencapsulation.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
+        doAnswer(invocation -> { throw new IOException(); }).when(httpsIotHubConnection).receiveMessage();
+        HttpsTransportManager httpsTransportManager = TestReflection.newInstance(HttpsTransportManager.class, new Class[] {ClientConfiguration.class}, mockConfig);
 
         // act
-        Deencapsulation.invoke(httpsTransportManager, "receive");
+        TestReflection.invoke(httpsTransportManager, "receive");
     }
 
     //Tests_SRS_HTTPSTRANSPORTMANAGER_34_017: [This function shall call invokeMethod with the provided request and
@@ -356,7 +267,7 @@ public class HttpsTransportManagerTest
     public void invokeMethodOnModuleSuccess() throws TransportException, IOException, URISyntaxException
     {
         //arrange
-        final HttpsTransportManager transportManager = new HttpsTransportManager(mockConfig);
+        final HttpsTransportManager transportManager = spy(new HttpsTransportManager(mockConfig));
         final String expectedDeviceId = "myDevice";
         final String expectedModuleId = "myModule";
         final String expectedSenderDeviceId = "mySenderDevice";
@@ -365,40 +276,21 @@ public class HttpsTransportManagerTest
         final String expectedResponseBody = "some body";
 
         //assert
-        new Expectations(HttpsTransportManager.class)
-        {
-            {
-                mockedDirectMethodRequest.toJson();
-                result = expectedMethodRequestJson;
-
-                new IotHubTransportMessage(expectedMethodRequestJson);
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.setIotHubMethod(HttpsMethod.POST);
-
-                mockedTransportMessage.setUriPath("/twins/" + expectedDeviceId + "/modules/" + expectedModuleId +"/methods");
-
-                mockConfig.getDeviceId();
-                result = expectedSenderDeviceId;
-
-                mockConfig.getModuleId();
-                result = expectedSenderModuleId;
-
-                transportManager.send(mockedTransportMessage, (Map) any);
-                result = mockResponseMessage;
-
-                mockResponseMessage.getStatus();
-                result = 200;
-
-                mockResponseMessage.getBody();
-                result = expectedResponseBody.getBytes(StandardCharsets.UTF_8);
-
-                new DirectMethodResponse(expectedResponseBody);
-            }
-        };
+        when(mockedDirectMethodRequest.toJson()).thenReturn(expectedMethodRequestJson);
+        when(mockConfig.getDeviceId()).thenReturn(expectedSenderDeviceId);
+        when(mockConfig.getModuleId()).thenReturn(expectedSenderModuleId);
+        doReturn(mockResponseMessage).when(transportManager).send(any(IotHubTransportMessage.class), nullable(Map.class));
+        when(mockResponseMessage.getStatus()).thenReturn(200);
+        when(mockResponseMessage.getBody()).thenReturn(expectedResponseBody.getBytes(StandardCharsets.UTF_8));
 
         //act
         transportManager.invokeMethod(mockedDirectMethodRequest, expectedDeviceId, expectedModuleId);
+        verify(mockTransportMsg).setIotHubMethod(HttpsMethod.POST);
+        verify(mockTransportMsg).setUriPath("/twins/myDevice/modules/myModule/methods");
+        verify(transportManager).send(same(constructedIotHubTransportMessage.constructed().get(0)),
+            eq(java.util.Collections.singletonMap("x-ms-edge-moduleId", expectedSenderDeviceId + "/" + expectedSenderModuleId)));
+        assertEquals(expectedMethodRequestJson, constructedIotHubTransportMessageArguments.get(0).get(0));
+        assertEquals(expectedResponseBody, constructedDirectMethodResponseArguments.get(0).get(0));
     }
 
     //Tests_SRS_HTTPSTRANSPORTMANAGER_34_018: [If a moduleId is provided, this function shall call invokeMethod with the provided request and
@@ -413,7 +305,7 @@ public class HttpsTransportManagerTest
     public void invokeMethodOnDeviceSuccess() throws TransportException, IOException, URISyntaxException
     {
         //arrange
-        final HttpsTransportManager transportManager = new HttpsTransportManager(mockConfig);
+        final HttpsTransportManager transportManager = spy(new HttpsTransportManager(mockConfig));
         final String expectedDeviceId = "myDevice";
         final String expectedModuleId = "myModule";
         final String expectedSenderDeviceId = "mySenderDevice";
@@ -422,40 +314,21 @@ public class HttpsTransportManagerTest
         final String expectedResponseBody = "some body";
 
         //assert
-        new Expectations(HttpsTransportManager.class)
-        {
-            {
-                mockedDirectMethodRequest.toJson();
-                result = expectedMethodRequestJson;
-
-                new IotHubTransportMessage(expectedMethodRequestJson);
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.setIotHubMethod(HttpsMethod.POST);
-
-                mockedTransportMessage.setUriPath("/twins/" + expectedDeviceId + "/methods");
-
-                mockConfig.getDeviceId();
-                result = expectedSenderDeviceId;
-
-                mockConfig.getModuleId();
-                result = expectedSenderModuleId;
-
-                transportManager.send(mockedTransportMessage, (Map) any);
-                result = mockResponseMessage;
-
-                mockResponseMessage.getStatus();
-                result = 204;
-
-                mockResponseMessage.getBody();
-                result = expectedResponseBody.getBytes(StandardCharsets.UTF_8);
-
-                new DirectMethodResponse(expectedResponseBody);
-            }
-        };
+        when(mockedDirectMethodRequest.toJson()).thenReturn(expectedMethodRequestJson);
+        when(mockConfig.getDeviceId()).thenReturn(expectedSenderDeviceId);
+        when(mockConfig.getModuleId()).thenReturn(expectedSenderModuleId);
+        doReturn(mockResponseMessage).when(transportManager).send(any(IotHubTransportMessage.class), nullable(Map.class));
+        when(mockResponseMessage.getStatus()).thenReturn(204);
+        when(mockResponseMessage.getBody()).thenReturn(expectedResponseBody.getBytes(StandardCharsets.UTF_8));
 
         //act
         transportManager.invokeMethod(mockedDirectMethodRequest, expectedDeviceId, "");
+        verify(mockTransportMsg).setIotHubMethod(HttpsMethod.POST);
+        verify(mockTransportMsg).setUriPath("/twins/myDevice/methods");
+        verify(transportManager).send(same(constructedIotHubTransportMessage.constructed().get(0)),
+            eq(java.util.Collections.singletonMap("x-ms-edge-moduleId", expectedSenderDeviceId + "/" + expectedSenderModuleId)));
+        assertEquals(expectedMethodRequestJson, constructedIotHubTransportMessageArguments.get(0).get(0));
+        assertEquals(expectedResponseBody, constructedDirectMethodResponseArguments.get(0).get(0));
     }
 
 
@@ -464,7 +337,7 @@ public class HttpsTransportManagerTest
     public void invokeMethodThrowsForNullRequest() throws TransportException, IOException, URISyntaxException
     {
         //arrange
-        final HttpsTransportManager transportManager = new HttpsTransportManager(mockConfig);
+        final HttpsTransportManager transportManager = spy(new HttpsTransportManager(mockConfig));
         final String expectedDeviceId = "myDevice";
 
         //act
@@ -476,11 +349,11 @@ public class HttpsTransportManagerTest
     public void invokeMethodThrowsForNullUri() throws TransportException, IOException, URISyntaxException
     {
         //arrange
-        final HttpsTransportManager transportManager = new HttpsTransportManager(mockConfig);
+        final HttpsTransportManager transportManager = spy(new HttpsTransportManager(mockConfig));
         final String expectedDeviceId = "myDevice";
 
         //act
-        Deencapsulation.invoke(transportManager, "invokeMethod", new Class[] {DirectMethodRequest.class, URI.class}, mockedDirectMethodRequest, (URI) null);
+        TestReflection.invoke(transportManager, "invokeMethod", new Class[] {DirectMethodRequest.class, URI.class}, mockedDirectMethodRequest, (URI) null);
     }
 
 
@@ -489,7 +362,7 @@ public class HttpsTransportManagerTest
     public void invokeMethodOnDeviceThrowsIfIotHubRespondsWithErrorCode() throws TransportException, IOException, URISyntaxException
     {
         //arrange
-        final HttpsTransportManager transportManager = new HttpsTransportManager(mockConfig);
+        final HttpsTransportManager transportManager = spy(new HttpsTransportManager(mockConfig));
         final String expectedDeviceId = "myDevice";
         final String expectedSenderDeviceId = "mySenderDevice";
         final String expectedSenderModuleId = "mySenderModule";
@@ -497,35 +370,12 @@ public class HttpsTransportManagerTest
         final String expectedResponseBody = "some body";
 
         //assert
-        new Expectations(HttpsTransportManager.class)
-        {
-            {
-                mockedDirectMethodRequest.toJson();
-                result = expectedMethodRequestJson;
-
-                new IotHubTransportMessage(expectedMethodRequestJson);
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.setIotHubMethod(HttpsMethod.POST);
-
-                mockedTransportMessage.setUriPath("/twins/" + expectedDeviceId + "/methods");
-
-                mockConfig.getDeviceId();
-                result = expectedSenderDeviceId;
-
-                mockConfig.getModuleId();
-                result = expectedSenderModuleId;
-
-                transportManager.send(mockedTransportMessage, (Map) any);
-                result = mockResponseMessage;
-
-                mockResponseMessage.getStatus();
-                result = 404;
-
-                mockResponseMessage.getBody();
-                result = expectedResponseBody.getBytes(StandardCharsets.UTF_8);
-            }
-        };
+        when(mockedDirectMethodRequest.toJson()).thenReturn(expectedMethodRequestJson);
+        when(mockConfig.getDeviceId()).thenReturn(expectedSenderDeviceId);
+        when(mockConfig.getModuleId()).thenReturn(expectedSenderModuleId);
+        doReturn(mockResponseMessage).when(transportManager).send(any(IotHubTransportMessage.class), nullable(Map.class));
+        when(mockResponseMessage.getStatus()).thenReturn(404);
+        when(mockResponseMessage.getBody()).thenReturn(expectedResponseBody.getBytes(StandardCharsets.UTF_8));
 
         //act
         transportManager.invokeMethod(mockedDirectMethodRequest, expectedDeviceId, "");
@@ -538,29 +388,19 @@ public class HttpsTransportManagerTest
     public void sendFileUploadMessageSuccessWithModule() throws TransportException, IOException, URISyntaxException
     {
         //arrange
-        final HttpsTransportManager transportManager = new HttpsTransportManager(mockConfig);
+        final HttpsTransportManager transportManager = spy(new HttpsTransportManager(mockConfig));
         final String expectedDeviceId = "myDevice";
         final String expectedModuleId = "myModule";
 
         //assert
-        new Expectations(HttpsTransportManager.class)
-        {
-            {
-                mockConfig.getDeviceId();
-                result = expectedDeviceId;
-
-                mockConfig.getModuleId();
-                result = expectedModuleId;
-
-                mockedTransportMessage.setUriPath("/devices/" + expectedDeviceId + "/modules/" + expectedModuleId + "/files");
-
-                transportManager.send(mockedTransportMessage, (Map) any);
-                result = mockResponseMessage;
-            }
-        };
+        when(mockConfig.getDeviceId()).thenReturn(expectedDeviceId);
+        when(mockConfig.getModuleId()).thenReturn(expectedModuleId);
+        doReturn(mockResponseMessage).when(transportManager).send(eq(mockedTransportMessage), nullable(Map.class));
 
         //act
         transportManager.getFileUploadSasUri(mockedTransportMessage);
+        verify(mockedTransportMessage).setUriPath("/devices/myDevice/modules/myModule/files");
+        verify(transportManager).send(eq(mockedTransportMessage), eq(java.util.Collections.emptyMap()));
     }
 
     //Tests_SRS_HTTPSTRANSPORTMANAGER_34_028 [This function shall set the uri path of the provided message to the
@@ -570,28 +410,18 @@ public class HttpsTransportManagerTest
     public void sendFileUploadMessageSuccessWithoutModule() throws TransportException, IOException, URISyntaxException
     {
         //arrange
-        final HttpsTransportManager transportManager = new HttpsTransportManager(mockConfig);
+        final HttpsTransportManager transportManager = spy(new HttpsTransportManager(mockConfig));
         final String expectedDeviceId = "myDevice";
 
         //assert
-        new Expectations(HttpsTransportManager.class)
-        {
-            {
-                mockConfig.getDeviceId();
-                result = expectedDeviceId;
-
-                mockConfig.getModuleId();
-                result = "";
-
-                mockedTransportMessage.setUriPath("/devices/" + expectedDeviceId + "/files");
-
-                transportManager.send(mockedTransportMessage, (Map) any);
-                result = mockResponseMessage;
-            }
-        };
+        when(mockConfig.getDeviceId()).thenReturn(expectedDeviceId);
+        when(mockConfig.getModuleId()).thenReturn("");
+        doReturn(mockResponseMessage).when(transportManager).send(eq(mockedTransportMessage), nullable(Map.class));
 
         //act
         transportManager.getFileUploadSasUri(mockedTransportMessage);
+        verify(mockedTransportMessage).setUriPath("/devices/myDevice/files");
+        verify(transportManager).send(eq(mockedTransportMessage), eq(java.util.Collections.emptyMap()));
     }
 
     //Tests_SRS_HTTPSTRANSPORTMANAGER_34_029 [This function shall set the uri path of the provided message to the
@@ -601,29 +431,19 @@ public class HttpsTransportManagerTest
     public void sendFileUploadNotificationMessageSuccessWithModule() throws TransportException, IOException, URISyntaxException
     {
         //arrange
-        final HttpsTransportManager transportManager = new HttpsTransportManager(mockConfig);
+        final HttpsTransportManager transportManager = spy(new HttpsTransportManager(mockConfig));
         final String expectedDeviceId = "myDevice";
         final String expectedModuleId = "myModule";
 
         //assert
-        new Expectations(HttpsTransportManager.class)
-        {
-            {
-                mockConfig.getDeviceId();
-                result = expectedDeviceId;
-
-                mockConfig.getModuleId();
-                result = expectedModuleId;
-
-                mockedTransportMessage.setUriPath("/devices/" + expectedDeviceId + "/modules/" + expectedModuleId + "/files/notifications");
-
-                transportManager.send(mockedTransportMessage, (Map) any);
-                result = mockResponseMessage;
-            }
-        };
+        when(mockConfig.getDeviceId()).thenReturn(expectedDeviceId);
+        when(mockConfig.getModuleId()).thenReturn(expectedModuleId);
+        doReturn(mockResponseMessage).when(transportManager).send(eq(mockedTransportMessage), nullable(Map.class));
 
         //act
         transportManager.sendFileUploadNotification(mockedTransportMessage);
+        verify(mockedTransportMessage).setUriPath("/devices/myDevice/modules/myModule/files/notifications");
+        verify(transportManager).send(eq(mockedTransportMessage), eq(java.util.Collections.emptyMap()));
     }
 
     //Tests_SRS_HTTPSTRANSPORTMANAGER_34_029 [This function shall set the uri path of the provided message to the
@@ -633,27 +453,17 @@ public class HttpsTransportManagerTest
     public void sendFileUploadNotificationMessageSuccessWithoutModule() throws TransportException, IOException, URISyntaxException
     {
         //arrange
-        final HttpsTransportManager transportManager = new HttpsTransportManager(mockConfig);
+        final HttpsTransportManager transportManager = spy(new HttpsTransportManager(mockConfig));
         final String expectedDeviceId = "myDevice";
 
         //assert
-        new Expectations(HttpsTransportManager.class)
-        {
-            {
-                mockConfig.getDeviceId();
-                result = expectedDeviceId;
-
-                mockConfig.getModuleId();
-                result = "";
-
-                mockedTransportMessage.setUriPath("/devices/" + expectedDeviceId + "/files/notifications");
-
-                transportManager.send(mockedTransportMessage, (Map) any);
-                result = mockResponseMessage;
-            }
-        };
+        when(mockConfig.getDeviceId()).thenReturn(expectedDeviceId);
+        when(mockConfig.getModuleId()).thenReturn("");
+        doReturn(mockResponseMessage).when(transportManager).send(eq(mockedTransportMessage), nullable(Map.class));
 
         //act
         transportManager.sendFileUploadNotification(mockedTransportMessage);
+        verify(mockedTransportMessage).setUriPath("/devices/myDevice/files/notifications");
+        verify(transportManager).send(eq(mockedTransportMessage), eq(java.util.Collections.emptyMap()));
     }
 }

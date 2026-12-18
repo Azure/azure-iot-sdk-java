@@ -5,12 +5,12 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp;
 
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.integration.junit4.JMockit;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import org.apache.qpid.proton.amqp.Symbol;
 import org.apache.qpid.proton.amqp.messaging.Target;
+import org.apache.qpid.proton.amqp.messaging.Source;
 import org.apache.qpid.proton.amqp.transport.SenderSettleMode;
 import org.apache.qpid.proton.engine.Delivery;
 import org.apache.qpid.proton.engine.Link;
@@ -19,57 +19,77 @@ import org.apache.qpid.proton.engine.Sender;
 import org.apache.qpid.proton.engine.Session;
 import org.junit.Assert;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-
 import java.io.IOException;
 import java.util.Map;
 
 /** Unit tests for AmqpConnection.
  * Coverage : 100% method, 100% line */
-@RunWith(JMockit.class)
 public class AmqpDeviceOperationsTest
 {
+    private org.mockito.MockedConstruction<Target> TargetConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> TargetConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<AmqpMessage> AmqpMessageConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> AmqpMessageConstructionContexts = new java.util.ArrayList<>();
+    private final java.util.List<org.junit.function.ThrowingRunnable> mockChecks = new java.util.ArrayList<>();
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockedReceiverLink = mock(Receiver.class, RETURNS_DEEP_STUBS);
+        mockedSenderLink = mock(Sender.class, RETURNS_DEEP_STUBS);
+        mockedDelivery = mock(Delivery.class, RETURNS_DEEP_STUBS);
+        mockedAmqpMessage = mock(AmqpMessage.class, RETURNS_DEEP_STUBS);
+        mockedSession = mock(Session.class, RETURNS_DEEP_STUBS);
+        mockedLink = mock(Link.class, RETURNS_DEEP_STUBS);
+        mockedTarget = mock(Target.class, RETURNS_DEEP_STUBS);
+        TargetConstruction = mockConstruction(Target.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedTarget)), (mock, context) -> TargetConstructionContexts.add(context));
+        AmqpMessageConstruction = mockConstruction(AmqpMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedAmqpMessage)), (mock, context) -> AmqpMessageConstructionContexts.add(context));
+    }
+
+    @org.junit.After
+    public void closeMocks() throws Throwable
+    {
+        try
+        {
+            for (org.junit.function.ThrowingRunnable check : mockChecks) check.run();
+        }
+        finally
+        {
+            if (AmqpMessageConstruction != null) AmqpMessageConstruction.close();
+            if (TargetConstruction != null) TargetConstruction.close();
+        }
+    }
+
     private static final String TEST_SENDER_LINK_NAME = "provision_sender_link";
     private static final String TEST_RECEIVER_LINK_NAME = "provision_receiver_link";
 
-    @Mocked
     private Receiver mockedReceiverLink;
 
-    @Mocked
     private Sender mockedSenderLink;
 
-    @Mocked
     private Delivery mockedDelivery;
 
-    @Mocked
     private AmqpMessage mockedAmqpMessage;
 
-    @Mocked
     private Session mockedSession;
 
-    @Mocked
     private Link mockedLink;
 
-    @Mocked
     private Target mockedTarget;
 
     @Test
-    public void AmqpDeviceOperationsSucceeds()
+    public void AmqpDeviceOperationsSucceeds() throws Exception
     {
         new AmqpDeviceOperations();
     }
 
     @Test
-    public void ReceiverMessageFromLinkReturnNullOnLinkNameNull() throws IOException
+    public void ReceiverMessageFromLinkReturnNullOnLinkNameNull() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         AmqpMessage result = amqpDeviceOperation.receiverMessageFromLink(null);
@@ -79,16 +99,12 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test
-    public void ReceiverMessageFromLinkReturnNullOnLinkNameEmpty() throws IOException
+    public void ReceiverMessageFromLinkReturnNullOnLinkNameEmpty() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         AmqpMessage result = amqpDeviceOperation.receiverMessageFromLink("");
@@ -98,16 +114,12 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test
-    public void ReceiverMessageFromLinkReceiverLinkNull() throws IOException
+    public void ReceiverMessageFromLinkReceiverLinkNull() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         AmqpMessage result = amqpDeviceOperation.receiverMessageFromLink(TEST_SENDER_LINK_NAME);
@@ -117,31 +129,19 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test
-    public void ReceiverMessageFromLinkWrongName() throws IOException
+    public void ReceiverMessageFromLinkWrongName() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        Deencapsulation.setField(amqpDeviceOperation, "receiverLink", mockedReceiverLink);
+        TestReflection.setField(amqpDeviceOperation, "receiverLink", mockedReceiverLink);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedReceiverLink.current();
-                result = mockedDelivery;
-
-                mockedDelivery.isReadable();
-                result = true;
-
-                mockedDelivery.pending();
-                result = 10;
-
-                mockedReceiverLink.recv((byte[])any, 0, anyInt);
-                mockedReceiverLink.advance();
-
-                mockedAmqpMessage.decode((byte[])any, 0, anyInt);
-            }
-        };
+        doReturn(mockedDelivery).when(mockedReceiverLink).current();
+        doReturn(true).when(mockedDelivery).isReadable();
+        doReturn(10).when(mockedDelivery).pending();
+        mockChecks.add(() -> verify(mockedReceiverLink, never()).recv(nullable(byte[].class), eq(0), anyInt()));
+        mockChecks.add(() -> verify(mockedReceiverLink, never()).advance());
+        mockChecks.add(() -> verify(mockedAmqpMessage, never()).decode(nullable(byte[].class), eq(0), anyInt()));
 
         // Act
         AmqpMessage result = amqpDeviceOperation.receiverMessageFromLink("WRONG_LINK_NAME");
@@ -151,31 +151,19 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test
-    public void ReceiverMessageFromLinkSucceeds() throws IOException
+    public void ReceiverMessageFromLinkSucceeds() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        Deencapsulation.setField(amqpDeviceOperation, "receiverLink", mockedReceiverLink);
+        TestReflection.setField(amqpDeviceOperation, "receiverLink", mockedReceiverLink);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedReceiverLink.current();
-                result = mockedDelivery;
-
-                mockedDelivery.isReadable();
-                result = true;
-
-                mockedDelivery.pending();
-                result = 10;
-
-                mockedReceiverLink.recv((byte[])any, 0, anyInt);
-                mockedReceiverLink.advance();
-
-                mockedAmqpMessage.decode((byte[])any, 0, anyInt);
-            }
-        };
+        doReturn(mockedDelivery).when(mockedReceiverLink).current();
+        doReturn(true).when(mockedDelivery).isReadable();
+        doReturn(10).when(mockedDelivery).pending();
+        mockChecks.add(() -> verify(mockedReceiverLink, times(1)).recv(nullable(byte[].class), eq(0), anyInt()));
+        mockChecks.add(() -> verify(mockedReceiverLink, times(1)).advance());
+        mockChecks.add(() -> verify(mockedAmqpMessage, times(1)).decode(nullable(byte[].class), eq(0), anyInt()));
 
         // Act
         AmqpMessage result = amqpDeviceOperation.receiverMessageFromLink(TEST_RECEIVER_LINK_NAME);
@@ -185,27 +173,17 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test
-    public void openLinksSucceeds() throws IOException, IllegalArgumentException
+    public void openLinksSucceeds() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedSession.receiver(anyString);
-                result = mockedReceiverLink;
-
-                mockedReceiverLink.setProperties((Map< Symbol, Object>)any);
-                mockedReceiverLink.open();
-
-                mockedSession.sender(anyString);
-                result = mockedSenderLink;
-
-                mockedSenderLink.setProperties((Map< Symbol, Object>)any);
-                mockedSenderLink.open();
-            }
-        };
+        doReturn(mockedReceiverLink).when(mockedSession).receiver(nullable(String.class));
+        mockChecks.add(() -> verify(mockedReceiverLink, times(1)).setProperties((Map< Symbol, Object>)any()));
+        mockChecks.add(() -> verify(mockedReceiverLink, times(1)).open());
+        doReturn(mockedSenderLink).when(mockedSession).sender(nullable(String.class));
+        mockChecks.add(() -> verify(mockedSenderLink, times(1)).setProperties((Map< Symbol, Object>)any()));
+        mockChecks.add(() -> verify(mockedSenderLink, times(1)).open());
 
         // Act
         amqpDeviceOperation.openLinks(mockedSession);
@@ -214,16 +192,12 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test (expected = IllegalArgumentException.class)
-    public void openLinksThrowsOnSessionNull() throws IOException, IllegalArgumentException
+    public void openLinksThrowsOnSessionNull() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         amqpDeviceOperation.openLinks(null);
@@ -232,7 +206,7 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test
-    public void isRecieverLinkTagFalseSucceeds() throws IOException, IllegalArgumentException
+    public void isRecieverLinkTagFalseSucceeds() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
@@ -245,7 +219,7 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test
-    public void isRecieverLinkTagTrueSucceeds() throws IOException, IllegalArgumentException
+    public void isRecieverLinkTagTrueSucceeds() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
@@ -258,7 +232,7 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test (expected = IllegalArgumentException.class)
-    public void initLinkThrowOnLinkNull() throws IOException, IllegalArgumentException
+    public void initLinkThrowOnLinkNull() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
@@ -270,25 +244,15 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test
-    public void initLinkSenderSuccess() throws IOException, IllegalArgumentException
+    public void initLinkSenderSuccess() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedLink.getName();
-                result = TEST_SENDER_LINK_NAME;
-
-                new Target();
-                result = mockedTarget;
-
-                mockedTarget.setAddress(anyString);
-                mockedLink.setTarget(mockedTarget);
-                mockedLink.setSenderSettleMode(SenderSettleMode.UNSETTLED);
-            }
-        };
+        doReturn(TEST_SENDER_LINK_NAME).when(mockedLink).getName();
+        mockChecks.add(() -> verify(mockedTarget, times(1)).setAddress(nullable(String.class)));
+        mockChecks.add(() -> verify(mockedLink, times(1)).setTarget(TargetConstruction.constructed().get(0)));
+        mockChecks.add(() -> verify(mockedLink, times(1)).setSenderSettleMode(SenderSettleMode.UNSETTLED));
 
         // Act
         amqpDeviceOperation.initLink(mockedLink);
@@ -297,42 +261,34 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test
-    public void initLinkReceiverSuccess() throws IOException, IllegalArgumentException
+    public void initLinkReceiverSuccess() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        new NonStrictExpectations()
+        doReturn(TEST_RECEIVER_LINK_NAME).when(mockedLink).getName();
+        try (org.mockito.MockedConstruction<Source> sources = mockConstruction(Source.class))
         {
-            {
-                mockedLink.getName();
-                result = TEST_RECEIVER_LINK_NAME;
+            // Act
+            amqpDeviceOperation.initLink(mockedLink);
 
-                mockedTarget.setAddress(anyString);
-                mockedLink.setTarget(mockedTarget);
-                mockedLink.setSenderSettleMode(SenderSettleMode.UNSETTLED);
-            }
-        };
-
-        // Act
-        amqpDeviceOperation.initLink(mockedLink);
-
-        //assert
+            //assert
+            Assert.assertEquals(1, sources.constructed().size());
+            Source source = sources.constructed().get(0);
+            verify(source).setAddress(nullable(String.class));
+            verify(mockedLink).setSource(source);
+            verify(mockedLink, never()).setTarget(any());
+            verify(mockedLink, never()).setSenderSettleMode(any());
+        }
     }
 
     @Test (expected = Exception.class)
-    public void initLinkThrowsOnGetName() throws IOException, IllegalArgumentException
+    public void initLinkThrowsOnGetName() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedLink.getName();
-                result = new Exception();
-            }
-        };
+        doAnswer(invocation -> { throw new Exception(); }).when(mockedLink).getName();
 
         // Act
         amqpDeviceOperation.initLink(mockedLink);
@@ -341,19 +297,14 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test
-    public void sendMessageSuccess() throws IOException, IllegalArgumentException
+    public void sendMessageSuccess() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        Deencapsulation.setField(amqpDeviceOperation, "senderLink", mockedSenderLink);
+        TestReflection.setField(amqpDeviceOperation, "senderLink", mockedSenderLink);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedSenderLink.delivery((byte[])any);
-            }
-        };
+        mockChecks.add(() -> verify(mockedSenderLink, times(1)).delivery(nullable(byte[].class)));
 
         byte[] tag = new byte[10];
         byte[] data = new byte[10];
@@ -365,21 +316,16 @@ public class AmqpDeviceOperationsTest
     }
 
     @Test
-    public void closeLinksSuccess() throws IOException, IllegalArgumentException
+    public void closeLinksSuccess() throws Exception
     {
         // Arrange
         AmqpDeviceOperations amqpDeviceOperation = new AmqpDeviceOperations();
 
-        Deencapsulation.setField(amqpDeviceOperation, "receiverLink", mockedReceiverLink);
-        Deencapsulation.setField(amqpDeviceOperation, "senderLink", mockedSenderLink);
+        TestReflection.setField(amqpDeviceOperation, "receiverLink", mockedReceiverLink);
+        TestReflection.setField(amqpDeviceOperation, "senderLink", mockedSenderLink);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedReceiverLink.close();
-                mockedSenderLink.close();
-            }
-        };
+        mockChecks.add(() -> verify(mockedReceiverLink, times(1)).close());
+        mockChecks.add(() -> verify(mockedSenderLink, times(1)).close());
 
         // Act
         amqpDeviceOperation.closeLinks();

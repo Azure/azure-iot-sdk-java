@@ -13,8 +13,18 @@ import com.microsoft.azure.sdk.iot.device.transport.ExponentialBackoffWithJitter
 import com.microsoft.azure.sdk.iot.device.transport.RetryPolicy;
 import com.microsoft.azure.sdk.iot.provisioning.security.SecurityProvider;
 import com.microsoft.azure.sdk.iot.provisioning.security.exceptions.SecurityProviderException;
-import mockit.*;
 import org.junit.Test;
+import java.util.Collections;
+import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.Before;
+import org.junit.After;
+import org.mockito.MockedConstruction;
+import org.mockito.exceptions.base.MockitoException;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -30,40 +40,57 @@ import static org.junit.Assert.*;
  */
 public class InternalClientTest
 {
+    private final DirectMethod mockedMethod = mock(DirectMethod.class);
+    private MockedConstruction<IotHubConnectionString> constructedIotHubConnectionString;
+    private final List<List<?>> argumentsIotHubConnectionString = new ArrayList<>();
+    private MockedConstruction<ClientConfiguration> constructedClientConfiguration;
+    private final List<List<?>> argumentsClientConfiguration = new ArrayList<>();
+    private MockedConstruction<DeviceIO> constructedDeviceIO;
+    private final List<List<?>> argumentsDeviceIO = new ArrayList<>();
+    private MockedConstruction<DirectMethod> constructedDirectMethod;
+    private final List<List<?>> argumentsDirectMethod = new ArrayList<>();
+
+    @Before
+    public void setUpMockito() throws Exception
+    {
+        constructedIotHubConnectionString = mockConstruction(IotHubConnectionString.class, withSettings().defaultAnswer(delegatesTo(mockIotHubConnectionString)), (mock, context) -> argumentsIotHubConnectionString.add(context.arguments()));
+        constructedClientConfiguration = mockConstruction(ClientConfiguration.class, withSettings().defaultAnswer(delegatesTo(mockConfig)), (mock, context) -> argumentsClientConfiguration.add(context.arguments()));
+        constructedDeviceIO = mockConstruction(DeviceIO.class, withSettings().defaultAnswer(delegatesTo(mockDeviceIO)), (mock, context) -> argumentsDeviceIO.add(context.arguments()));
+        constructedDirectMethod = mockConstruction(DirectMethod.class, withSettings().defaultAnswer(delegatesTo(mockedMethod)), (mock, context) -> argumentsDirectMethod.add(context.arguments()));
+    }
+
+    @After
+    public void tearDownMockito()
+    {
+        constructedDirectMethod.closeOnDemand();
+        constructedDeviceIO.closeOnDemand();
+        constructedClientConfiguration.closeOnDemand();
+        constructedIotHubConnectionString.closeOnDemand();
+    }
+
     private static final Object NULL_OBJECT = null;
 
-    @Mocked
-    MessageSentCallback mockedMessageSentCallback;
+    MessageSentCallback mockedMessageSentCallback = mock(MessageSentCallback.class);
 
-    @Mocked
-    ClientConfiguration mockConfig;
+    ClientConfiguration mockConfig = mock(ClientConfiguration.class);
 
-    @Mocked
-    IotHubConnectionString mockIotHubConnectionString;
+    IotHubConnectionString mockIotHubConnectionString = mock(IotHubConnectionString.class);
 
-    @Mocked
-    DeviceIO mockDeviceIO;
+    DeviceIO mockDeviceIO = mock(DeviceIO.class);
 
-    @Mocked
-    FileUpload mockFileUpload;
+    FileUpload mockFileUpload = mock(FileUpload.class);
 
-    @Mocked
-    IotHubSasTokenAuthenticationProvider mockIotHubSasTokenAuthenticationProvider;
+    IotHubSasTokenAuthenticationProvider mockIotHubSasTokenAuthenticationProvider = mock(IotHubSasTokenAuthenticationProvider.class);
 
-    @Mocked
-    IotHubAuthenticationProvider mockIotHubAuthenticationProvider;
+    IotHubAuthenticationProvider mockIotHubAuthenticationProvider = mock(IotHubAuthenticationProvider.class);
 
-    @Mocked
-    SecurityProvider mockSecurityProvider;
+    SecurityProvider mockSecurityProvider = mock(SecurityProvider.class);
 
-    @Mocked
-    IotHubConnectionStatusChangeCallback mockedIotHubConnectionStatusChangeCallback;
+    IotHubConnectionStatusChangeCallback mockedIotHubConnectionStatusChangeCallback = mock(IotHubConnectionStatusChangeCallback.class);
 
-    @Mocked
-    ProductInfo mockedProductInfo;
+    ProductInfo mockedProductInfo = mock(ProductInfo.class);
 
-    @Mocked
-    ProxySettings mockProxySettings;
+    ProxySettings mockProxySettings = mock(ProxySettings.class);
 
     /* Tests_SRS_INTERNALCLIENT_21_004: [If the connection string is null or empty, the function shall throw an IllegalArgumentException.] */
     @Test (expected = IllegalArgumentException.class)
@@ -74,7 +101,7 @@ public class InternalClientTest
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
 
         // act
-        Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class}, mockIotHubConnectionString, protocol);
+        new InternalClient(mockIotHubConnectionString, protocol, null);
     }
 
     //Tests_SRS_INTERNALCLIENT_34_065: [The provided uri and device id will be used to create an iotHubConnectionString that will be saved in config.]
@@ -87,30 +114,24 @@ public class InternalClientTest
         final String expectedUri = "some uri";
         final String expectedDeviceId = "some device id";
         final IotHubClientProtocol expectedProtocol = IotHubClientProtocol.HTTPS;
-        new StrictExpectations()
-        {
-            {
-                new IotHubConnectionString(expectedUri, expectedDeviceId, null, null);
-                result = mockIotHubConnectionString;
-            }
-        };
 
         //act
         new DeviceClient(expectedUri, expectedDeviceId, mockSecurityProvider, expectedProtocol);
 
         //assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.newInstance(ClientConfiguration.class, new Class[] {IotHubConnectionString.class, SecurityProvider.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, mockSecurityProvider, (IotHubClientProtocol) any, null);
-                times = 1;
+        assertEquals(1, constructedClientConfiguration.constructed().size());
+        assertEquals(1, constructedDeviceIO.constructed().size());
 
-                Deencapsulation.newInstance("com.microsoft.azure.sdk.iot.device.DeviceIO",
-                        new Class[] {ClientConfiguration.class},
-                        any);
-                times = 1;
-            }
-        };
+        assertEquals(1, argumentsDeviceIO.size());
+        assertEquals(1, argumentsClientConfiguration.size());
+        assertEquals(1, argumentsIotHubConnectionString.size());
+        assertEquals(expectedUri, argumentsIotHubConnectionString.get(0).get(0));
+        assertEquals(expectedDeviceId, argumentsIotHubConnectionString.get(0).get(1));
+        assertEquals(null, argumentsIotHubConnectionString.get(0).get(2));
+        assertEquals(null, argumentsIotHubConnectionString.get(0).get(3));
+        assertEquals(constructedIotHubConnectionString.constructed().get(0), argumentsClientConfiguration.get(0).get(0));
+        assertEquals(mockSecurityProvider, argumentsClientConfiguration.get(0).get(1));
+        assertEquals(null, argumentsClientConfiguration.get(0).get(3));
     }
 
     //Tests_SRS_INTERNALCLIENT_34_065: [The provided uri and device id will be used to create an iotHubConnectionString that will be saved in config.]
@@ -123,25 +144,22 @@ public class InternalClientTest
         final String expectedUri = "some uri";
         final String expectedDeviceId = "some device id";
         final IotHubClientProtocol expectedProtocol = IotHubClientProtocol.HTTPS;
-        new StrictExpectations()
-        {
-            {
-                new IotHubConnectionString(expectedUri, expectedDeviceId, null, null);
-                result = mockIotHubConnectionString;
-            }
-        };
 
         final ClientOptions clientOptions = ClientOptions.builder().build();
         //act
         final DeviceClient dc = new DeviceClient(expectedUri, expectedDeviceId, mockSecurityProvider, expectedProtocol, clientOptions);
 
-        new Verifications()
-        {
-            {
-                Deencapsulation.newInstance(ClientConfiguration.class, new Class[] {IotHubConnectionString.class, SecurityProvider.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, mockSecurityProvider, (IotHubClientProtocol) any, clientOptions);
-                times = 1;
-            }
-        };
+        assertEquals(1, constructedClientConfiguration.constructed().size());
+
+        assertEquals(1, argumentsClientConfiguration.size());
+        assertEquals(1, argumentsIotHubConnectionString.size());
+        assertEquals(expectedUri, argumentsIotHubConnectionString.get(0).get(0));
+        assertEquals(expectedDeviceId, argumentsIotHubConnectionString.get(0).get(1));
+        assertEquals(null, argumentsIotHubConnectionString.get(0).get(2));
+        assertEquals(null, argumentsIotHubConnectionString.get(0).get(3));
+        assertEquals(constructedIotHubConnectionString.constructed().get(0), argumentsClientConfiguration.get(0).get(0));
+        assertEquals(mockSecurityProvider, argumentsClientConfiguration.get(0).get(1));
+        assertEquals(clientOptions, argumentsClientConfiguration.get(0).get(3));
     }
 
     //Tests_SRS_INTERNALCLIENT_34_073: [If the provided securityProvider is null, this function shall throw an IllegalArgumentException.]
@@ -154,7 +172,7 @@ public class InternalClientTest
         final IotHubClientProtocol expectedProtocol = IotHubClientProtocol.HTTPS;
 
         //act
-        Deencapsulation.newInstance(InternalClient.class, new Class[] {String.class, String.class, SecurityProvider.class, IotHubClientProtocol.class}, expectedUri, expectedDeviceId, null, expectedProtocol, 1, 1);
+        TestReflection.newInstance(InternalClient.class, new Class[] {String.class, String.class, SecurityProvider.class, IotHubClientProtocol.class, ClientOptions.class}, expectedUri, expectedDeviceId, null, expectedProtocol, null);
     }
 
     //Tests_SRS_INTERNALCLIENT_34_074: [If the provided uri is null, this function shall throw an IllegalArgumentException.]
@@ -167,7 +185,7 @@ public class InternalClientTest
         final IotHubClientProtocol expectedProtocol = IotHubClientProtocol.HTTPS;
 
         //act
-        Deencapsulation.newInstance(InternalClient.class, new Class[] {String.class, String.class, SecurityProvider.class, IotHubClientProtocol.class}, null, expectedDeviceId, mockSecurityProvider, expectedProtocol, 1, 1);
+        TestReflection.newInstance(InternalClient.class, new Class[] {String.class, String.class, SecurityProvider.class, IotHubClientProtocol.class, ClientOptions.class}, null, expectedDeviceId, mockSecurityProvider, expectedProtocol, null);
     }
 
     //Tests_SRS_INTERNALCLIENT_34_075: [If the provided deviceId is null, this function shall throw an IllegalArgumentException.]
@@ -180,7 +198,7 @@ public class InternalClientTest
         final IotHubClientProtocol expectedProtocol = IotHubClientProtocol.HTTPS;
 
         //act
-        Deencapsulation.newInstance(InternalClient.class, new Class[] {String.class, String.class, SecurityProvider.class, IotHubClientProtocol.class}, expectedUri, null, mockSecurityProvider, expectedProtocol, 1, 1);
+        TestReflection.newInstance(InternalClient.class, new Class[] {String.class, String.class, SecurityProvider.class, IotHubClientProtocol.class, ClientOptions.class}, expectedUri, null, mockSecurityProvider, expectedProtocol, null);
     }
 
     //Tests_SRS_INTERNALCLIENT_34_072: [If the provided protocol is null, this function shall throw an IllegalArgumentException.]
@@ -192,9 +210,9 @@ public class InternalClientTest
         final String expectedDeviceId = "some device id";
 
         //act
-        Deencapsulation.newInstance(InternalClient.class, new Class[] {String.class, String.class, SecurityProvider.class, IotHubClientProtocol.class}, expectedUri, expectedDeviceId, mockSecurityProvider, null, 1, 1);
+        TestReflection.newInstance(InternalClient.class, new Class[] {String.class, String.class, SecurityProvider.class, IotHubClientProtocol.class, ClientOptions.class}, expectedUri, expectedDeviceId, mockSecurityProvider, null, null);
     }
-    
+
     /* Tests_SRS_INTERNALCLIENT_21_005: [If protocol is null, the function shall throw an IllegalArgumentException.] */
     @Test (expected = IllegalArgumentException.class)
     public void constructorNullProtocolThrows() throws URISyntaxException, IOException
@@ -203,83 +221,62 @@ public class InternalClientTest
         final IotHubClientProtocol protocol = null;
 
         // act
-        Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class}, mockIotHubConnectionString, protocol);
+        new InternalClient(mockIotHubConnectionString, protocol, null);
     }
 
     /* Tests_SRS_INTERNALCLIENT_21_002: [The constructor shall initialize the IoT Hub transport for the protocol specified, creating a instance of the deviceIO.] */
-    @Test (expected = IllegalArgumentException.class)
+    @Test
     public void constructorBadDeviceIOThrows() throws URISyntaxException, IOException
     {
-        //arrange
-        final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-
-        // act
-        Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class}, mockIotHubConnectionString, protocol);
-
-        // assert
-        new Verifications()
+        constructedDeviceIO.close();
+        try (MockedConstruction<DeviceIO> failingDeviceIO = mockConstruction(
+            DeviceIO.class, (mock, context) -> {
+                assertEquals(Collections.singletonList(constructedClientConfiguration.constructed().get(0)), context.arguments());
+                throw new IllegalArgumentException();
+            }))
         {
-            {
-                Deencapsulation.newInstance(IotHubConnectionString.class, mockIotHubConnectionString);
-                times = 1;
-                Deencapsulation.newInstance(ClientConfiguration.class, any, ClientConfiguration.AuthType.SAS_TOKEN);
-                times = 1;
-                Deencapsulation.newInstance("com.microsoft.azure.sdk.iot.device.DeviceIO",
-                        new Class[] {ClientConfiguration.class, IotHubClientProtocol.class},
-                        any, protocol);
-                times = 1;
-            }
-        };
+            MockitoException failure = assertThrows(MockitoException.class,
+                () -> new InternalClient(mockIotHubConnectionString, IotHubClientProtocol.AMQPS, null));
+            assertTrue(failure.getCause() instanceof IllegalArgumentException);
+            assertEquals(1, constructedClientConfiguration.constructed().size());
+            assertEquals(Arrays.asList(mockIotHubConnectionString, IotHubClientProtocol.AMQPS, null), argumentsClientConfiguration.get(0));
+        }
     }
 
     /* Tests_SRS_INTERNALCLIENT_21_003: [The constructor shall save the connection configuration using the object ClientConfiguration.] */
-    @Test (expected = IllegalArgumentException.class)
+    @Test
     public void constructorBadDeviceClientConfigThrows() throws URISyntaxException, IOException
     {
-        //arrange
-        final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-
-        // act
-        Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class}, mockIotHubConnectionString, protocol);
-
-        // assert
-        new Verifications()
+        constructedClientConfiguration.close();
+        try (MockedConstruction<ClientConfiguration> failingConfig = mockConstruction(
+            ClientConfiguration.class, (mock, context) -> {
+                assertEquals(Arrays.asList(mockIotHubConnectionString, IotHubClientProtocol.AMQPS, null), context.arguments());
+                throw new IllegalArgumentException();
+            }))
         {
-            {
-                Deencapsulation.newInstance(ClientConfiguration.class, any, ClientConfiguration.AuthType.SAS_TOKEN);
-                times = 1;
-                Deencapsulation.newInstance("com.microsoft.azure.sdk.iot.device.DeviceIO",
-                        new Class[] {ClientConfiguration.class, IotHubClientProtocol.class},
-                        any, protocol);
-                times = 0;
-            }
-        };
+            MockitoException failure = assertThrows(MockitoException.class,
+                () -> new InternalClient(mockIotHubConnectionString, IotHubClientProtocol.AMQPS, null));
+            assertTrue(failure.getCause() instanceof IllegalArgumentException);
+            assertEquals(0, constructedDeviceIO.constructed().size());
+        }
     }
 
     /* Tests_SRS_INTERNALCLIENT_21_006: [The open shall open the deviceIO connection.] */
     @Test
-    public void openOpensDeviceIOSuccess() throws IOException, URISyntaxException
+    public void openOpensDeviceIOSuccess() throws IOException, URISyntaxException, IotHubClientException
     {
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
 
         // act
-        Deencapsulation.invoke(client, "open", false);
+        TestReflection.invoke(client, "open", false);
 
         // assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.newInstance("com.microsoft.azure.sdk.iot.device.DeviceIO",
-                        new Class[] {ClientConfiguration.class},
-                        any);
-                times = 1;
+        assertEquals(1, constructedDeviceIO.constructed().size());
+        verify(mockDeviceIO).open(false);
 
-                Deencapsulation.invoke(mockDeviceIO, "open", false);
-                times = 1;
-            }
-        };
+        assertEquals(1, argumentsDeviceIO.size());
     }
 
     /* Tests_SRS_INTERNALCLIENT_21_008: [The close shall close the deviceIO connection.] */
@@ -288,20 +285,14 @@ public class InternalClientTest
     {
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
         client.open(false);
 
         // act
-        Deencapsulation.invoke(client, "close");
+        TestReflection.invoke(client, "close");
 
         // assert
-        new Verifications()
-        {
-            {
-                mockDeviceIO.close();
-                times = 1;
-            }
-        };
+        verify(mockDeviceIO).close();
     }
 
     /* Tests_SRS_INTERNALCLIENT_21_009: [If the closing a connection via deviceIO is not successful, the close shall throw IOException.] */
@@ -310,20 +301,14 @@ public class InternalClientTest
     {
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-        new NonStrictExpectations()
-        {
-            {
-                mockDeviceIO.close();
-                result = new IOException();
-            }
-        };
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        doAnswer(invocation -> { throw new IOException(); }).when(mockDeviceIO).close();
+        InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
         client.open(false);
 
         // act
         try
         {
-            Deencapsulation.invoke(client, "close");
+            TestReflection.invoke(client, "close");
         }
         catch (Exception expected)
         {
@@ -331,103 +316,73 @@ public class InternalClientTest
         }
 
         // assert
-        new Verifications()
-        {
-            {
-                mockDeviceIO.close();
-                times = 1;
-            }
-        };
+        verify(mockDeviceIO).close();
     }
 
     /* Tests_SRS_INTERNALCLIENT_21_010: [The sendEventAsync shall asynchronously send the message using the deviceIO connection.] */
     @Test
-    public void sendEventAsyncSendsSuccess(
-            @Mocked final Message mockMessage,
-            @Mocked final MessageSentCallback mockCallback)
+    public void sendEventAsyncSendsSuccess()
             throws IOException, URISyntaxException, IotHubClientException
     {
+        Message mockMessage = mock(Message.class);
+        MessageSentCallback mockCallback = mock(MessageSentCallback.class);
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         final Map<String, Object> context = new HashMap<>();
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
-        Deencapsulation.setField(client, "config", mockConfig);
+        InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        TestReflection.setField(client, "config", mockConfig);
         client.open(false);
 
         // act
-        Deencapsulation.invoke(client, "sendEventAsync", mockMessage, mockCallback, context);
+        TestReflection.invoke(client, "sendEventAsync", mockMessage, mockCallback, context);
 
         // assert
-        new Verifications()
-        {
-            {
-                mockDeviceIO.sendEventAsync(mockMessage, mockCallback, context, mockConfig.getDeviceId());
-                times = 1;
-            }
-        };
+        verify(mockDeviceIO).sendEventAsync(mockMessage, mockCallback, context, mockConfig.getDeviceId());
     }
 
     //Tests_SRS_INTERNALCLIENT_34_045: [This function shall set the provided message's connection device id to the config's saved device id.]
     @Test
-    public void sendEventAsyncSetsConnectionDeviceId(
-            @Mocked final Message mockMessage,
-            @Mocked final MessageSentCallback mockCallback)
+    public void sendEventAsyncSetsConnectionDeviceId()
             throws IOException, URISyntaxException, IotHubClientException
     {
+        Message mockMessage = mock(Message.class);
+        MessageSentCallback mockCallback = mock(MessageSentCallback.class);
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         final Map<String, Object> context = new HashMap<>();
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
-        Deencapsulation.setField(client, "config", mockConfig);
+        InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        TestReflection.setField(client, "config", mockConfig);
         client.open(false);
         final String expectedDeviceId = "some device";
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.getDeviceId();
-                result = expectedDeviceId;
-            }
-        };
+        when(mockConfig.getDeviceId()).thenReturn(expectedDeviceId);
 
         // act
-        Deencapsulation.invoke(client, "sendEventAsync", mockMessage, mockCallback, context);
+        TestReflection.invoke(client, "sendEventAsync", mockMessage, mockCallback, context);
 
         // assert
-        new Verifications()
-        {
-            {
-                mockMessage.setConnectionDeviceId(expectedDeviceId);
-                times = 1;
-            }
-        };
+        verify(mockMessage).setConnectionDeviceId(expectedDeviceId);
     }
 
     /* Tests_SRS_INTERNALCLIENT_21_011: [If starting to send via deviceIO is not successful, the sendEventAsync shall bypass the threw exception.] */
     // Tests_SRS_INTERNALCLIENT_12_001: [The function shall call deviceIO.sendEventAsync with the client's config parameter to enable multiplexing.]
     @Test
-    public void sendEventAsyncBadSendThrows(
-            @Mocked final Message mockMessage,
-            @Mocked final MessageSentCallback mockCallback)
+    public void sendEventAsyncBadSendThrows()
             throws IOException, URISyntaxException, IotHubClientException
     {
+        Message mockMessage = mock(Message.class);
+        MessageSentCallback mockCallback = mock(MessageSentCallback.class);
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         final Map<String, Object> context = new HashMap<>();
-        new NonStrictExpectations()
-        {
-            {
-                mockDeviceIO.sendEventAsync(mockMessage, mockCallback, context, null);
-                result = new IllegalStateException();
-            }
-        };
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
-        Deencapsulation.setField(client, "config", mockConfig);
+        doThrow(new IllegalStateException()).when(mockDeviceIO).sendEventAsync(mockMessage, mockCallback, context, null);
+        InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        TestReflection.setField(client, "config", mockConfig);
         client.open(false);
 
         // act
         try
         {
-            Deencapsulation.invoke(client, "sendEventAsync", mockMessage, mockCallback, context);
+            TestReflection.invoke(client, "sendEventAsync", mockMessage, mockCallback, context);
         }
         catch (IllegalStateException expected)
         {
@@ -435,38 +390,26 @@ public class InternalClientTest
         }
 
         // assert
-        new Verifications()
-        {
-            {
-                mockDeviceIO.sendEventAsync(mockMessage, mockCallback, context, mockConfig.getDeviceId());
-                times = 1;
-            }
-        };
+        verify(mockDeviceIO).sendEventAsync(mockMessage, mockCallback, context, mockConfig.getDeviceId());
     }
 
     // Tests_SRS_INTERNALCLIENT_11_013: [The function shall set the message callback, with its associated context.]
     // Tests_SRS_INTERNALCLIENT_12_001: [The function shall call deviceIO.sendEventAsync with the client's config parameter to enable multiplexing.]
     @Test
-    public void setMessageCallbackSetsMessageCallback(
-            @Mocked final MessageCallback mockCallback)
+    public void setMessageCallbackSetsMessageCallback()
             throws IOException, URISyntaxException
     {
+        MessageCallback mockCallback = mock(MessageCallback.class);
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         final Map<String, Object> context = new HashMap<>();
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
 
         // act
-        Deencapsulation.invoke(client, "setMessageCallbackInternal", mockCallback, context);
+        TestReflection.invoke(client, "setMessageCallbackInternal", mockCallback, context);
 
         // assert
-        new Verifications()
-        {
-            {
-                mockConfig.setMessageCallback(mockCallback, context);
-                times = 1;
-            }
-        };
+        verify(mockConfig).setMessageCallback(mockCallback, context);
     }
 
     // Tests_SRS_INTERNALCLIENT_11_014: [If the callback is null but the context is non-null, the function shall throw an IllegalArgumentException.]
@@ -474,47 +417,30 @@ public class InternalClientTest
     public void setMessageCallbackRejectsNullCallbackAndNonnullContext()
             throws IOException, URISyntaxException
     {
-        //arrange
-        final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-        final Map<String, Object> context = new HashMap<>();
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class}, mockIotHubConnectionString, protocol);
-
-        // act
-        Deencapsulation.invoke(client, "setMessageCallback", new Class[] {MessageCallback.class, Object.class}, null, context);
+        InternalClient client = new InternalClient(mockIotHubConnectionString, IotHubClientProtocol.AMQPS, null);
+        client.setMessageCallbackInternal(null, new HashMap<String, Object>());
     }
 
     /*
     Tests_SRS_INTERNALCLIENT_25_038: [**This method shall subscribe to device methods by calling subscribeToMethodsAsync on DirectMethod object which it created.**]**
      */
     @Test
-    public void subscribeToDeviceMethodSucceeds(@Mocked final SubscriptionAcknowledgedCallback mockedStatusCB,
-                                                @Mocked final MethodCallback mockedDeviceMethodCB,
-                                                @Mocked final DirectMethod mockedMethod) throws IOException, URISyntaxException, IotHubClientException
+    public void subscribeToDeviceMethodSucceeds() throws IOException, URISyntaxException, IotHubClientException
     {
+        SubscriptionAcknowledgedCallback mockedStatusCB = mock(SubscriptionAcknowledgedCallback.class);
+        MethodCallback mockedDeviceMethodCB = mock(MethodCallback.class);
         //arrange
-        
+
         final IotHubClientProtocol protocol = IotHubClientProtocol.MQTT;
-        new NonStrictExpectations()
-        {
-            {
-                mockDeviceIO.isOpen();
-                result = true;
-            }
-        };
-        final InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        when(mockDeviceIO.isOpen()).thenReturn(true);
+        final InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
         client.open(false);
 
         //act
         client.subscribeToMethodsAsync(mockedDeviceMethodCB, NULL_OBJECT, mockedStatusCB, NULL_OBJECT);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedMethod.subscribeToDirectMethods(mockedDeviceMethodCB, any);
-                times = 1;
-            }
-        };
+        verify(mockedMethod).subscribeToDirectMethods(eq(mockedDeviceMethodCB), any());
 
     }
 
@@ -522,21 +448,16 @@ public class InternalClientTest
     Tests_SRS_INTERNALCLIENT_25_036: [**If the client has not been open, the function shall throw an IOException.**]**
      */
     @Test (expected = IllegalStateException.class)
-    public void subscribeToDeviceMethodThrowsIfClientNotOpen(@Mocked final SubscriptionAcknowledgedCallback mockedStatusCB,
-                                                             @Mocked final MethodCallback mockedDeviceMethodCB)
+    public void subscribeToDeviceMethodThrowsIfClientNotOpen()
             throws IOException, URISyntaxException
     {
+        SubscriptionAcknowledgedCallback mockedStatusCB = mock(SubscriptionAcknowledgedCallback.class);
+        MethodCallback mockedDeviceMethodCB = mock(MethodCallback.class);
         //arrange
-        
+
         final IotHubClientProtocol protocol = IotHubClientProtocol.MQTT;
-        new NonStrictExpectations()
-        {
-            {
-                mockDeviceIO.isOpen();
-                result = false;
-            }
-        };
-        final InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        when(mockDeviceIO.isOpen()).thenReturn(false);
+        final InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
 
         //act
         client.subscribeToMethodsAsync(mockedDeviceMethodCB, NULL_OBJECT, mockedStatusCB, NULL_OBJECT);
@@ -546,65 +467,42 @@ public class InternalClientTest
     Tests_SRS_INTERNALCLIENT_25_037: [**If deviceMethodCallback or deviceMethodStatusCallback is null, the function shall throw an IllegalArgumentException.**]**
      */
     @Test (expected = IllegalArgumentException.class)
-    public void subscribeToDeviceMethodThrowsIfDeviceMethodCallbackNull(@Mocked final MessageSentCallback mockedStatusCB)
+    public void subscribeToDeviceMethodThrowsIfDeviceMethodCallbackNull()
             throws IOException, URISyntaxException, IotHubClientException
     {
-        //arrange
-        
-        final IotHubClientProtocol protocol = IotHubClientProtocol.MQTT;
-        new NonStrictExpectations()
-        {
-            {
-                mockDeviceIO.isOpen();
-                result = true;
-            }
-        };
-        final InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class}, mockIotHubConnectionString, protocol);
-        client.open(false);
-
-        //act
-        Deencapsulation.invoke(client, "subscribeToMethodsAsync", new Class[] {MethodCallback.class, Object.class, MessageSentCallback.class, Object.class}, null, null, mockedStatusCB, null);
+        when(mockDeviceIO.isOpen()).thenReturn(true);
+        InternalClient client = new InternalClient(mockIotHubConnectionString, IotHubClientProtocol.MQTT, null);
+        client.subscribeToMethodsAsync(null, null, mock(SubscriptionAcknowledgedCallback.class), null);
     }
 
     @Test (expected = IllegalArgumentException.class)
-    public void subscribeToDeviceMethodThrowsIfDeviceMethodStatusCallbackNull(@Mocked final MethodCallback mockedDeviceMethodCB)
+    public void subscribeToDeviceMethodThrowsIfDeviceMethodStatusCallbackNull()
             throws IOException, URISyntaxException, IotHubClientException
     {
+        MethodCallback mockedDeviceMethodCB = mock(MethodCallback.class);
         //arrange
-        
+
         final IotHubClientProtocol protocol = IotHubClientProtocol.MQTT;
-        new NonStrictExpectations()
-        {
-            {
-                mockDeviceIO.isOpen();
-                result = true;
-            }
-        };
-        final InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class}, mockIotHubConnectionString, protocol);
+        when(mockDeviceIO.isOpen()).thenReturn(true);
+        final InternalClient client = new InternalClient(mockIotHubConnectionString, protocol, null);
         client.open(false);
 
         //act
-        Deencapsulation.invoke(client, "subscribeToMethodsAsync", mockedDeviceMethodCB, null, null, null);
+        TestReflection.invoke(client, "subscribeToMethodsAsync", mockedDeviceMethodCB, null, null, null);
     }
 
     /*
     Tests_SRS_INTERNALCLIENT_25_039: [**This method shall update the deviceMethodCallback if called again, but it shall not subscribe twice.**]**
      */
     @Test
-    public void subscribeToDeviceMethodWorksEvenWhenCalledTwice(@Mocked final SubscriptionAcknowledgedCallback mockedStatusCB,
-                                                                @Mocked final MethodCallback mockedDeviceMethodCB,
-                                                                @Mocked final DirectMethod mockedMethod) throws IOException, URISyntaxException, IotHubClientException
+    public void subscribeToDeviceMethodWorksEvenWhenCalledTwice() throws IOException, URISyntaxException, IotHubClientException
     {
+        SubscriptionAcknowledgedCallback mockedStatusCB = mock(SubscriptionAcknowledgedCallback.class);
+        MethodCallback mockedDeviceMethodCB = mock(MethodCallback.class);
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.MQTT;
-        new NonStrictExpectations()
-        {
-            {
-                mockDeviceIO.isOpen();
-                result = true;
-            }
-        };
-        final InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        when(mockDeviceIO.isOpen()).thenReturn(true);
+        final InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
         client.open(false);
         client.subscribeToMethodsAsync(mockedDeviceMethodCB, NULL_OBJECT, mockedStatusCB, NULL_OBJECT);
 
@@ -612,13 +510,7 @@ public class InternalClientTest
         client.subscribeToMethodsAsync(mockedDeviceMethodCB, NULL_OBJECT, mockedStatusCB, NULL_OBJECT);
 
         // assert
-        new Verifications()
-        {
-            {
-                mockedMethod.subscribeToDirectMethods(mockedDeviceMethodCB, any);
-                times = 2;
-            }
-        };
+        verify(mockedMethod, times(2)).subscribeToDirectMethods(eq(mockedDeviceMethodCB), any());
     }
 
     //Tests_SRS_INTERNALCLIENT_99_003: [If the callback is null the method shall throw an IllegalArgument exception.]
@@ -626,14 +518,8 @@ public class InternalClientTest
     public void registerConnectionStateCallbackNullCallback()
             throws IllegalArgumentException, URISyntaxException, IOException
     {
-        //arrange
-        
-        final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-
-        final InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class}, mockIotHubConnectionString, protocol);
-
-        //act
-        Deencapsulation.invoke(client, "registerConnectionStateCallback", null, null);
+        InternalClient client = new InternalClient(mockIotHubConnectionString, IotHubClientProtocol.AMQPS, null);
+        TestReflection.invoke(client, "registerConnectionStateCallback", new Class<?>[] {IotHubConnectionStatusChangeCallback.class, Object.class}, null, null);
     }
 
     // Tests_SRS_INTERNALCLIENT_12_028: [The constructor shall shall set the config, deviceIO and tranportClient to null.]
@@ -641,11 +527,11 @@ public class InternalClientTest
     public void unusedConstructor()
     {
         // act
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class);
+        InternalClient client = TestReflection.newInstance(InternalClient.class);
 
         // assert
-        assertNull(Deencapsulation.getField(client, "config"));
-        assertNull(Deencapsulation.getField(client, "deviceIO"));
+        assertNull(TestReflection.getField(client, "config"));
+        assertNull(TestReflection.getField(client, "deviceIO"));
     }
 
     //Tests_SRS_INTERNALCLIENT_28_001: [The function shall set the device config's RetryPolicy .]
@@ -653,22 +539,16 @@ public class InternalClientTest
     public void setRetryPolicySetPolicy() throws URISyntaxException
     {
         //arrange
-        
+
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
-        Deencapsulation.setField(client, "config", mockConfig);
+        InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        TestReflection.setField(client, "config", mockConfig);
 
         //act
-        Deencapsulation.invoke(client, "setRetryPolicy", new ExponentialBackoffWithJitter());
+        TestReflection.invoke(client, "setRetryPolicy", new ExponentialBackoffWithJitter());
 
         //assert
-        new Verifications()
-        {
-            {
-                mockConfig.setRetryPolicy((RetryPolicy) any);
-                times = 1;
-            }
-        };
+        verify(mockConfig).setRetryPolicy((RetryPolicy) any());
     }
 
     // Tests_SRS_INTERNALCLIENT_34_070: [The function shall set the device config's operation timeout .]
@@ -676,23 +556,17 @@ public class InternalClientTest
     public void setDeviceOperationTimeoutSetsConfig() throws URISyntaxException
     {
         //arrange
-        
+
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+        InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
         final long expectedTimeout = 1034;
-        Deencapsulation.setField(client, "config", mockConfig);
+        TestReflection.setField(client, "config", mockConfig);
 
         //act
-        Deencapsulation.invoke(client, "setOperationTimeout", expectedTimeout);
+        TestReflection.invoke(client, "setOperationTimeout", expectedTimeout);
 
         //assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(mockConfig, "setOperationTimeout", expectedTimeout);
-                times = 1;
-            }
-        };
+        verify(mockConfig).setOperationTimeout(expectedTimeout);
     }
 
     // Tests_SRS_INTERNALCLIENT_34_071: [This function shall return the product info saved in config.]
@@ -700,22 +574,18 @@ public class InternalClientTest
     public void getProductInfoFetchesFromConfig() throws URISyntaxException
     {
         //arrange
-        
-        final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-        InternalClient client = Deencapsulation.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
 
-        new StrictExpectations()
-        {
-            {
-                mockConfig.getProductInfo();
-                result = mockedProductInfo;
-            }
-        };
+        final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
+        InternalClient client = TestReflection.newInstance(InternalClient.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class, ClientOptions.class}, mockIotHubConnectionString, protocol, null);
+
+        when(mockConfig.getProductInfo()).thenReturn(mockedProductInfo);
 
         //act
-        ProductInfo productInfo = Deencapsulation.invoke(client, "getProductInfo"); 
+        ProductInfo productInfo = TestReflection.invoke(client, "getProductInfo");
 
         //assert
         assertEquals(mockedProductInfo, productInfo);
+
+        verify(mockConfig).getProductInfo();
     }
 }

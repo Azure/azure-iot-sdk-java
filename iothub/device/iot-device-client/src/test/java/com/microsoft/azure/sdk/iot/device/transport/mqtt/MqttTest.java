@@ -9,12 +9,13 @@ import com.microsoft.azure.sdk.iot.device.transport.ProtocolException;
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
 import com.microsoft.azure.sdk.iot.device.transport.IotHubListener;
 import com.microsoft.azure.sdk.iot.device.transport.IotHubTransportMessage;
-import mockit.*;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.eclipse.paho.client.mqttv3.*;
 import org.junit.Before;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
@@ -35,6 +36,43 @@ import static org.junit.Assert.*;
 @SuppressWarnings("ThrowableNotThrown")
 public class MqttTest
 {
+    private org.mockito.MockedConstruction<TransportException> constructedTransportException;
+    private final java.util.List<java.util.List<?>> constructedTransportExceptionArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MqttMessage> constructedMqttMessage;
+    private final java.util.List<java.util.List<?>> constructedMqttMessageArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MqttAsyncClient> constructedMqttAsyncClient;
+    private final java.util.List<java.util.List<?>> constructedMqttAsyncClientArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MqttConnectOptions> constructedMqttConnectOptions;
+    private final java.util.List<java.util.List<?>> constructedMqttConnectOptionsArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<Message> constructedMessage;
+    private final java.util.List<java.util.List<?>> constructedMessageArguments = new java.util.ArrayList<>();
+    @org.junit.Before
+    public void initializeMockitoScopes() throws MqttException
+    {
+        when(mockMqttAsyncClient.getPendingDeliveryTokens()).thenReturn(new IMqttDeliveryToken[0]);
+        when(mockMqttAsyncClient.connect(mockMqttConnectionOptions)).thenReturn(mockMqttToken);
+        when(mockMqttAsyncClient.publish(anyString(), any(MqttMessage.class))).thenReturn(mockMqttDeliveryToken);
+        constructedTransportException = mockConstruction(TransportException.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedTransportException)), (mock, context) -> constructedTransportExceptionArguments.add(context.arguments()));
+        constructedMqttMessage = mockConstruction(MqttMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockMqttMessage)), (mock, context) -> constructedMqttMessageArguments.add(context.arguments()));
+        constructedMqttAsyncClient = mockConstruction(MqttAsyncClient.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockMqttAsyncClient)), (mock, context) -> constructedMqttAsyncClientArguments.add(context.arguments()));
+        constructedMqttConnectOptions = mockConstruction(MqttConnectOptions.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockMqttConnectionOptions)), (mock, context) -> constructedMqttConnectOptionsArguments.add(context.arguments()));
+        constructedMessage = mockConstruction(Message.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedMessage)), (mock, context) -> constructedMessageArguments.add(context.arguments()));
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (constructedTransportException != null) constructedTransportException.close();
+        if (constructedMqttMessage != null) constructedMqttMessage.close();
+        if (constructedMqttAsyncClient != null) constructedMqttAsyncClient.close();
+        if (constructedMqttConnectOptions != null) constructedMqttConnectOptions.close();
+        if (constructedMessage != null) constructedMessage.close();
+    }
+
+    private org.slf4j.Logger mockLogger = mock(org.slf4j.Logger.class);
+    private TransportException mockedTransportException = mock(TransportException.class);
+    private Message mockedMessage = mock(Message.class, RETURNS_DEEP_STUBS);
+
     private static final String expectedInputName = "someInputName";
     private static final String expectedModuleId = "someModuleId";
     private static final String CLIENT_ID = "test.iothub";
@@ -44,38 +82,27 @@ public class MqttTest
     private Message expectedMessage;
     private static final String EXPECTED_EXPIRED_SAS_TOKEN = "SharedAccessSignature sr=hostname&sig=Signature&se=0";
 
-    @Mocked
-    private IMqttDeliveryToken mockMqttDeliveryToken;
+    private IMqttDeliveryToken mockMqttDeliveryToken = mock(IMqttDeliveryToken.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    private MqttAsyncClient mockMqttAsyncClient;
+    private MqttAsyncClient mockMqttAsyncClient = mock(MqttAsyncClient.class);
 
-    @Mocked
-    private IMqttToken mockMqttToken;
+    private IMqttToken mockMqttToken = mock(IMqttToken.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    private MqttConnectOptions mockMqttConnectionOptions;
+    private MqttConnectOptions mockMqttConnectionOptions = mock(MqttConnectOptions.class);
 
-    @Mocked
-    private MqttException mockMqttException;
+    private MqttException mockMqttException = new MqttException(MqttException.REASON_CODE_CLIENT_EXCEPTION);
 
-    @Mocked
-    private MqttMessage mockMqttMessage;
+    private MqttMessage mockMqttMessage = mock(MqttMessage.class);
 
-    @Mocked
-    private IotHubSasToken mockSASToken;
+    private IotHubSasToken mockSASToken = mock(IotHubSasToken.class);
 
-    @Mocked
-    private ClientConfiguration mockClientConfiguration;
+    private ClientConfiguration mockClientConfiguration = mock(ClientConfiguration.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    private IotHubListener mockedIotHubListener;
+    private IotHubListener mockedIotHubListener = mock(IotHubListener.class);
 
-    @Mocked
-    private ProtocolException mockedProtocolException;
+    private ProtocolException mockedProtocolException = mock(ProtocolException.class);
 
-    @Mocked
-    private MqttMessageListener mockedMessageListener;
+    private MqttMessageListener mockedMessageListener = mock(MqttMessageListener.class);
 
     @Before
     public void setUp()
@@ -96,63 +123,37 @@ public class MqttTest
         if (withParameters)
         {
             MqttMessaging mqttMessaging = new MqttMessaging(CLIENT_ID, mockedMessageListener, "", false, mockMqttConnectionOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
-            Deencapsulation.invoke(mqttMessaging, "setListener", new Class[]{IotHubListener.class}, listener);
-            Deencapsulation.invoke(mqttMessaging, "setMqttAsyncClient", mockMqttAsyncClient);
+            TestReflection.invoke(mqttMessaging, "setListener", new Class[]{IotHubListener.class}, listener);
+            TestReflection.invoke(mqttMessaging, "setMqttAsyncClient", mockMqttAsyncClient);
             return mqttMessaging;
         }
         else
         {
             MqttTwin mqttTwin = new MqttTwin(null, mockMqttConnectionOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
-            Deencapsulation.invoke(mqttTwin, "setListener", new Class[]{IotHubListener.class}, listener);
-            Deencapsulation.invoke(mqttTwin, "setMqttAsyncClient", mockMqttAsyncClient);
+            TestReflection.invoke(mqttTwin, "setListener", new Class[]{IotHubListener.class}, listener);
+            TestReflection.invoke(mqttTwin, "setMqttAsyncClient", mockMqttAsyncClient);
             return mqttTwin;
         }
     }
 
     private void baseConnectExpectation() throws MqttException
     {
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = false;
-                mockMqttAsyncClient.connect();
-                result = mockMqttToken;
-                mockMqttToken.waitForCompletion();
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(false);
+        when(mockMqttAsyncClient.connect(mockMqttConnectionOptions)).thenReturn(mockMqttToken);
     }
 
     private void baseDisconnectExpectations() throws MqttException
     {
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                mockMqttAsyncClient.disconnect();
-                result = mockMqttToken;
-                mockMqttToken.waitForCompletion();
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        when(mockMqttAsyncClient.disconnect()).thenReturn(mockMqttToken);
     }
 
     private void basePublishExpectations(final Message mockedMessage) throws MqttException
     {
         final byte[] payload = {0x61, 0x62, 0x63};
-        new NonStrictExpectations()
-        {
-            {
-                mockedMessage.getBytes();
-                result = payload;
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                new MqttMessage(payload);
-                result = mockMqttMessage;
-                mockMqttAsyncClient.publish(MOCK_PARSE_TOPIC, mockMqttMessage);
-                result = mockMqttDeliveryToken;
-            }
-        };
+        when(mockedMessage.getBytes()).thenReturn(payload);
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        when(mockMqttAsyncClient.publish(MOCK_PARSE_TOPIC, mockMqttMessage)).thenReturn(mockMqttDeliveryToken);
     }
 
     //Tests_SRS_Mqtt_25_005: [The function shall establish an MQTT connection with an IoT Hub using the provided host name, user name, device ID, and sas token.]
@@ -163,23 +164,15 @@ public class MqttTest
         //arrange
         baseConnectExpectation();
         Mqtt mockMqtt = instantiateMqtt(true, mockedIotHubListener);
-        Deencapsulation.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
+        TestReflection.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
 
         //act
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                minTimes = 1;
-                mockMqttAsyncClient.connect(mockMqttConnectionOptions);
-                times = 1;
-                mockMqttToken.waitForCompletion(anyLong);
-                times = 1;
-            }
-        };
+        verify(mockMqttAsyncClient, atLeast(1)).isConnected();
+        verify(mockMqttAsyncClient, times(1)).connect(mockMqttConnectionOptions);
+        verify(mockMqttToken, times(1)).waitForCompletion(anyLong());
     }
 
     /*
@@ -189,31 +182,17 @@ public class MqttTest
     public void connectDoesNothingIfAlreadyConnected() throws TransportException, MqttException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
         Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
+        TestReflection.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
 
         //act
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                minTimes = 1;
-                mockMqttAsyncClient.connect(mockMqttConnectionOptions);
-                times = 0;
-                mockMqttToken.waitForCompletion();
-                times = 0;
-            }
-        };
+        verify(mockMqttAsyncClient, atLeast(1)).isConnected();
+        verify(mockMqttAsyncClient, times(0)).connect(mockMqttConnectionOptions);
+        verify(mockMqttToken, times(0)).waitForCompletion();
     }
 
     /*
@@ -226,19 +205,13 @@ public class MqttTest
         baseConnectExpectation();
         baseDisconnectExpectations();
         Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
-        Deencapsulation.invoke(mockMqtt, "disconnect");
+        TestReflection.invoke(mockMqtt, "disconnect");
 
         //assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(mockMqttAsyncClient, "close");
-                times = 1;
-            }
-        };
+        TestReflection.invoke(verify(mockMqttAsyncClient, times(1)), "close");
     }
 
     //Tests_SRS_Mqtt_34_055: [If an MQTT connection is connected, the function shall disconnect that connection.]
@@ -248,26 +221,14 @@ public class MqttTest
         baseConnectExpectation();
         baseDisconnectExpectations();
         Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.invoke(mockMqtt, "connect");
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.invoke(mockMqttAsyncClient, "isConnected");
-                result = true;
-            }
-        };
+        TestReflection.invoke(mockMqtt, "connect");
+        when(TestReflection.invoke(mockMqttAsyncClient, "isConnected")).thenReturn(true);
 
         //act
-        Deencapsulation.invoke(mockMqtt, "disconnect");
+        TestReflection.invoke(mockMqtt, "disconnect");
 
         //assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(mockMqttAsyncClient, "disconnect");
-                times = 1;
-            }
-        };
+        TestReflection.invoke(verify(mockMqttAsyncClient, times(1)), "disconnect");
     }
 
     //Tests_SRS_Mqtt_34_055: [If an MQTT connection is connected, the function shall disconnect that connection.]
@@ -278,31 +239,19 @@ public class MqttTest
         baseConnectExpectation();
         baseDisconnectExpectations();
         Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.invoke(mockMqtt, "connect");
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.invoke(mockMqttAsyncClient, "isConnected");
-                result = false;
-            }
-        };
+        TestReflection.invoke(mockMqtt, "connect");
+        when(TestReflection.invoke(mockMqttAsyncClient, "isConnected")).thenReturn(false);
 
         //act
-        Deencapsulation.invoke(mockMqtt, "disconnect");
+        TestReflection.invoke(mockMqtt, "disconnect");
 
         //assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(mockMqttAsyncClient, "disconnect");
-                times = 0;
-            }
-        };
+        TestReflection.invoke(verify(mockMqttAsyncClient, times(0)), "disconnect");
     }
 
     //Tests_SRS_Mqtt_25_014: [The function shall publish message payload on the publishTopic specified to the IoT Hub given in the configuration.]
     @Test
-    public void publishSucceedsWhenConnected(final @Mocked Message mockedMessage) throws TransportException, MqttException
+    public void publishSucceedsWhenConnected() throws TransportException, MqttException
     {
         //arrange
         baseConnectExpectation();
@@ -310,50 +259,38 @@ public class MqttTest
 
         final byte[] payload = {0x61, 0x62, 0x63};
         Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
-        Deencapsulation.invoke(mockMqtt, "publish", MOCK_PARSE_TOPIC, mockedMessage);
+        TestReflection.invoke(mockMqtt, "publish", MOCK_PARSE_TOPIC, mockedMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                minTimes = 2;
-                mockMqttAsyncClient.publish(MOCK_PARSE_TOPIC, mockMqttMessage);
-                times = 1;
-            }
-        };
+        verify(mockMqttAsyncClient, atLeast(2)).isConnected();
+        verify(mockMqttAsyncClient, times(1)).publish(MOCK_PARSE_TOPIC, constructedMqttMessage.constructed().get(0));
+        org.junit.Assert.assertArrayEquals(payload, (byte[]) constructedMqttMessageArguments.get(0).get(0));
     }
 
     /*
     **Tests_SRS_Mqtt_25_012: [If the MQTT connection is closed, the function shall throw a TransportException.]
      */
     @Test(expected = TransportException.class)
-    public void publishFailsWhenNotConnected(final @Mocked Message mockedMessage) throws TransportException
+    public void publishFailsWhenNotConnected() throws TransportException
     {
         //arrange
         final byte[] payload = {0x61, 0x62, 0x63};
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = false;
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(false);
         Mqtt mockMqtt = instantiateMqtt(true);
 
         //act
-        Deencapsulation.invoke(mockMqtt, "publish", MOCK_PARSE_TOPIC, mockedMessage);
+        TestReflection.invoke(mockMqtt, "publish", MOCK_PARSE_TOPIC, mockedMessage);
     }
 
     /*
     **Tests_SRS_Mqtt_25_012: [If the MQTT connection is closed, the function shall throw a TransportException.]
     */
     @Test (expected = TransportException.class)
-    public void publishFailsWhenConnectionBrokenWhilePublishing(final @Mocked Message mockedMessage) throws TransportException
+    public void publishFailsWhenConnectionBrokenWhilePublishing() throws TransportException
     {
         //arrange
         final byte[] payload = {0x61, 0x62, 0x63};
@@ -362,21 +299,13 @@ public class MqttTest
                 mockMqttDeliveryToken, mockMqttDeliveryToken, mockMqttDeliveryToken,
                 mockMqttDeliveryToken, mockMqttDeliveryToken, mockMqttDeliveryToken
         };
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                mockMqttAsyncClient.getPendingDeliveryTokens();
-                result = testTokens;
-                mockMqttAsyncClient.isConnected();
-                result = false;
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        when(mockMqttAsyncClient.getPendingDeliveryTokens()).thenReturn(testTokens);
+        when(mockMqttAsyncClient.isConnected()).thenReturn(false);
         Mqtt mockMqtt = instantiateMqtt(true);
 
         //act
-        Deencapsulation.invoke(mockMqtt, "publish", MOCK_PARSE_TOPIC, mockedMessage);
+        TestReflection.invoke(mockMqtt, "publish", MOCK_PARSE_TOPIC, mockedMessage);
     }
 
 
@@ -384,99 +313,60 @@ public class MqttTest
      **Tests_SRS_Mqtt_25_047: [If the Mqtt Client Async throws MqttException, the function shall throw a ProtocolException with the message.]
      */
     @Test(expected = ProtocolException.class)
-    public void publishThrowsIOExceptionWhenAnyOfTheAsyncMethodsThrow(final @Mocked Message mockedMessage) throws MqttException, TransportException
+    public void publishThrowsIOExceptionWhenAnyOfTheAsyncMethodsThrow() throws MqttException, TransportException
     {
         //arrange
         basePublishExpectations(mockedMessage);
         final byte[] payload = {0x61, 0x62, 0x63};
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                new MqttMessage(payload);
-                result = mockMqttMessage;
-                mockMqttAsyncClient.publish(MOCK_PARSE_TOPIC, mockMqttMessage);
-                result = mockMqttException;
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        doThrow(mockMqttException).when(mockMqttAsyncClient).publish(eq(MOCK_PARSE_TOPIC), any(MqttMessage.class));
         Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
-        Deencapsulation.invoke(mockMqtt, "publish", MOCK_PARSE_TOPIC, mockedMessage);
+        TestReflection.invoke(mockMqtt, "publish", MOCK_PARSE_TOPIC, mockedMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                minTimes = 1;
-            }
-        };
+        verify(mockMqttAsyncClient, atLeast(1)).isConnected();
     }
 
     /*
     **Tests_SRS_Mqtt_25_013: [If the either publishTopic or payload is null or empty, the function shall throw an IllegalArgumentException.]
      */
     @Test(expected = IllegalArgumentException.class)
-    public void publishThrowsExceptionWhenPublishTopicIsNull(final @Mocked Message mockedMessage) throws TransportException
+    public void publishThrowsExceptionWhenPublishTopicIsNull() throws TransportException
     {
         //arrange
         final byte[] payload = {0x61, 0x62, 0x63};
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
         Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
-        Deencapsulation.invoke(mockMqtt, "publish", String.class, payload, mockedMessage);
+        TestReflection.invoke(mockMqtt, "publish", String.class, payload, mockedMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                minTimes = 1;
-            }
-        };
+        verify(mockMqttAsyncClient, atLeast(1)).isConnected();
     }
 
     /*
     **Tests_SRS_Mqtt_25_013: [If the either publishTopic or payload is null or empty, the function shall throw an IllegalArgumentException.]
     */
     @Test(expected = IllegalArgumentException.class)
-    public void publishThrowsExceptionWhenPayloadIsNull(final @Mocked Message mockedMessage) throws TransportException
+    public void publishThrowsExceptionWhenPayloadIsNull() throws TransportException
     {
         //arrange
         final byte[] payload = null;
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
         Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
-        Deencapsulation.invoke(mockMqtt, "publish", MOCK_PARSE_TOPIC, byte[].class, mockedMessage);
+        TestReflection.invoke(mockMqtt, "publish", MOCK_PARSE_TOPIC, byte[].class, mockedMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                minTimes = 1;
-            }
-        };
+        verify(mockMqttAsyncClient, atLeast(1)).isConnected();
     }
 
     /*
@@ -487,32 +377,18 @@ public class MqttTest
     {
         //arrange
         baseConnectExpectation();
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                mockMqttAsyncClient.subscribe(MOCK_PARSE_TOPIC, anyInt);
-                result = mockMqttToken;
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        when(mockMqttAsyncClient.subscribe(eq(MOCK_PARSE_TOPIC), anyInt())).thenReturn(mockMqttToken);
         Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
-        Deencapsulation.invoke(mockMqtt, "subscribe", MOCK_PARSE_TOPIC);
+        TestReflection.invoke(mockMqtt, "subscribe", MOCK_PARSE_TOPIC);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                minTimes = 1;
-                mockMqttAsyncClient.subscribe(MOCK_PARSE_TOPIC, anyInt);
-                times = 1;
-            }
-        };
+        verify(mockMqttAsyncClient, atLeast(1)).isConnected();
+        verify(mockMqttAsyncClient, times(1)).subscribe(eq(MOCK_PARSE_TOPIC), anyInt());
     }
 
     /*
@@ -522,27 +398,15 @@ public class MqttTest
     public void subscribeFailsWhenNotConnected() throws TransportException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = false;
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(false);
 
         Mqtt mockMqtt = instantiateMqtt(true);
 
         //act
-        Deencapsulation.invoke(mockMqtt, "subscribe", MOCK_PARSE_TOPIC);
+        TestReflection.invoke(mockMqtt, "subscribe", MOCK_PARSE_TOPIC);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                minTimes = 1;
-            }
-        };
+        verify(mockMqttAsyncClient, atLeast(1)).isConnected();
     }
 
     @Test(expected = TransportException.class)
@@ -552,7 +416,7 @@ public class MqttTest
         Mqtt mockMqtt = instantiateMqtt(false);
 
         //act
-        Deencapsulation.invoke(mockMqtt, "subscribe", MOCK_PARSE_TOPIC);
+        TestReflection.invoke(mockMqtt, "subscribe", MOCK_PARSE_TOPIC);
     }
 
     /*
@@ -564,10 +428,10 @@ public class MqttTest
         //arrange
 
         Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
-        Deencapsulation.invoke(mockMqtt, "subscribe", String.class);
+        TestReflection.invoke(mockMqtt, "subscribe", String.class);
     }
 
     /*
@@ -579,32 +443,18 @@ public class MqttTest
         //arrange
         baseConnectExpectation();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                mockMqttAsyncClient.subscribe(MOCK_PARSE_TOPIC, anyInt);
-                result = mockMqttException;
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        doAnswer(invocation -> { throw mockMqttException; }).when(mockMqttAsyncClient).subscribe(eq(MOCK_PARSE_TOPIC), anyInt());
 
         Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
-        Deencapsulation.invoke(mockMqtt, "subscribe", MOCK_PARSE_TOPIC);
+        TestReflection.invoke(mockMqtt, "subscribe", MOCK_PARSE_TOPIC);
 
-        new Verifications()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                minTimes = 1;
-                mockMqttAsyncClient.subscribe(MOCK_PARSE_TOPIC, anyInt);
-                times = 1;
-            }
-        };
+        verify(mockMqttAsyncClient, atLeast(1)).isConnected();
+        verify(mockMqttAsyncClient, times(1)).subscribe(eq(MOCK_PARSE_TOPIC), anyInt());
     }
 
     // Tests_SRS_Mqtt_34_023: [This method shall call peekMessage to get the message payload from the received Messages queue corresponding to the messaging client's operation.]
@@ -617,22 +467,15 @@ public class MqttTest
         baseConnectExpectation();
 
        final Mqtt mockMqtt = new MqttMessaging(CLIENT_ID, null, "", false, mockMqttConnectionOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
-       Deencapsulation.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
-       new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                mockMqttMessage.getPayload();
-                result = payload;
-            }
-        };
+       TestReflection.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
+       when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        when(mockMqttMessage.getPayload()).thenReturn(payload);
 
        Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
         testreceivedMessages.add(new MutablePair<>(MOCK_PARSE_TOPIC, mockMqttMessage));
-       Deencapsulation.setField(mockMqtt, "receivedMessages", testreceivedMessages);
+       TestReflection.setField(mockMqtt, "receivedMessages", testreceivedMessages);
 
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
         Message receivedMessage = mockMqtt.receive();
@@ -662,22 +505,15 @@ public class MqttTest
         baseConnectExpectation();
 
         final Mqtt mockMqtt = new MqttMessaging(CLIENT_ID, null, "", false, mockMqttConnectionOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
-        Deencapsulation.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                mockMqttMessage.getPayload();
-                result = payload;
-            }
-        };
+        TestReflection.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        when(mockMqttMessage.getPayload()).thenReturn(payload);
 
         Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
-        Deencapsulation.setField(mockMqtt, "receivedMessages", testreceivedMessages);
+        TestReflection.setField(mockMqtt, "receivedMessages", testreceivedMessages);
         testreceivedMessages.add(new MutablePair<>(MOCK_PARSE_TOPIC_WITH_INPUT_NAME, mockMqttMessage));
 
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
         Message receivedMessage = mockMqtt.receive();
@@ -695,17 +531,11 @@ public class MqttTest
         final byte[] payload = {0x61, 0x62, 0x63};
         baseConnectExpectation();
         final Mqtt mockMqtt = new MqttMessaging(CLIENT_ID,  null, "", false, mockMqttConnectionOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
-        Deencapsulation.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
+        TestReflection.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
 
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
         Message receivedMessage = mockMqtt.receive();
@@ -724,22 +554,16 @@ public class MqttTest
         final byte[] actualPayload = {0x61, 0x62, 0x63};
         baseConnectExpectation();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttMessage.getPayload();
-                result = actualPayload;
-            }
-        };
+        when(mockMqttMessage.getPayload()).thenReturn(actualPayload);
 
         mockMqtt = instantiateMqtt(true);
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
         mockMqtt.messageArrived(MOCK_PARSE_TOPIC, new MqttMessage(actualPayload));
 
         //assert
-        Queue<Pair<String, MqttMessage>> actualQueue = Deencapsulation.getField(mockMqtt, "receivedMessages");
+        Queue<Pair<String, MqttMessage>> actualQueue = TestReflection.getField(mockMqtt, "receivedMessages");
         Pair<String, MqttMessage> messagePair = actualQueue.poll();
         assertNotNull(messagePair);
         assertEquals(messagePair.getKey(), MOCK_PARSE_TOPIC);
@@ -751,38 +575,28 @@ public class MqttTest
             assertEquals(actualPayload[i], receivedPayload[i]);
         }
 
-        new Verifications()
-        {
-            {
-                mockedMessageListener.onMessageArrived(anyInt);
-                times = 1;
-            }
-        };
+        verify(mockedMessageListener, times(1)).onMessageArrived(anyInt());
     }
 
     //Tests_SRS_Mqtt_34_045: [If this object has a saved listener, this function shall notify the listener that connection was lost.]
     @Test
-    public void connectionLostAttemptsToReconnectWithSASTokenStillValid(final @Mocked TransportException mockedTransportException) throws IOException, MqttException
+    public void connectionLostAttemptsToReconnectWithSASTokenStillValid() throws IOException, MqttException
     {
         //arrange
         Mqtt mockMqtt;
         final Throwable t = new Throwable();
 
-        new StrictExpectations()
-        {
-            {
-                new TransportException(t);
-                result = mockedTransportException;
-                mockedIotHubListener.onConnectionLost(mockedTransportException, anyString);
-            }
-        };
+
 
         //act
         try
         {
             mockMqtt = instantiateMqtt(true, mockedIotHubListener);
-            Deencapsulation.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
+            TestReflection.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
             mockMqtt.connectionLost(t);
+            assertEquals(t, constructedTransportExceptionArguments.get(0).get(0));
+            verify(mockedIotHubListener).onConnectionLost(
+                eq(constructedTransportException.constructed().get(0)), nullable(String.class));
         }
         catch (Exception e)
         {
@@ -801,7 +615,7 @@ public class MqttTest
             //arrange
             MqttMessaging testMqttClient = new MqttMessaging("deviceId", null, "", false, mockMqttConnectionOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, byte[]>> testreceivedMessages = new ConcurrentLinkedQueue<>();
-            Deencapsulation.setField(testMqttClient, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testMqttClient, "receivedMessages", testreceivedMessages);
 
             //act
             receivedMessage = testMqttClient.receive();
@@ -825,22 +639,15 @@ public class MqttTest
         baseConnectExpectation();
 
         final Mqtt mockMqtt = new MqttMessaging(CLIENT_ID, null, "", false, mockMqttConnectionOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
-        Deencapsulation.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                mockMqttMessage.getPayload();
-                result = payload;
-            }
-        };
+        TestReflection.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        when(mockMqttMessage.getPayload()).thenReturn(payload);
 
         Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
-        Deencapsulation.setField(mockMqtt, "receivedMessages", testreceivedMessages);
+        TestReflection.setField(mockMqtt, "receivedMessages", testreceivedMessages);
         testreceivedMessages.add(new MutablePair<>(mockParseTopicInvalidPropertyFormat, mockMqttMessage));
 
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
         mockMqtt.receive();
@@ -858,23 +665,16 @@ public class MqttTest
         baseConnectExpectation();
 
         final Mqtt mockMqtt = new MqttMessaging(CLIENT_ID, null, "", false, mockMqttConnectionOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
-        Deencapsulation.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
+        TestReflection.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                mockMqttMessage.getPayload();
-                result = payload;
-            }
-        };
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        when(mockMqttMessage.getPayload()).thenReturn(payload);
 
         Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
-        Deencapsulation.setField(mockMqtt, "receivedMessages", testreceivedMessages);
+        TestReflection.setField(mockMqtt, "receivedMessages", testreceivedMessages);
         testreceivedMessages.add(new MutablePair<>(mockParseTopicNoCustomProperties, mockMqttMessage));
 
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
         Message receivedMessage = mockMqtt.receive();
@@ -895,22 +695,15 @@ public class MqttTest
         baseConnectExpectation();
 
         final Mqtt mockMqtt = new MqttMessaging(CLIENT_ID, null, "", false, mockMqttConnectionOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
-        Deencapsulation.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                mockMqttMessage.getPayload();
-                result = payload;
-            }
-        };
+        TestReflection.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        when(mockMqttMessage.getPayload()).thenReturn(payload);
 
         Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
-        Deencapsulation.setField(mockMqtt, "receivedMessages", testreceivedMessages);
+        TestReflection.setField(mockMqtt, "receivedMessages", testreceivedMessages);
         testreceivedMessages.add(new MutablePair<>(mockParseTopicWithUnusualCharacters, mockMqttMessage));
 
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         //act
         Message receivedMessage = mockMqtt.receive();
@@ -948,21 +741,14 @@ public class MqttTest
         baseConnectExpectation();
 
         final Mqtt mockMqtt = new MqttMessaging(CLIENT_ID, null, "", false, mockMqttConnectionOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
-        Deencapsulation.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.isConnected();
-                result = true;
-                mockMqttMessage.getPayload();
-                result = payload;
-            }
-        };
+        TestReflection.invoke(mockMqtt, "setMqttAsyncClient", mockMqttAsyncClient);
+        when(mockMqttAsyncClient.isConnected()).thenReturn(true);
+        when(mockMqttMessage.getPayload()).thenReturn(payload);
 
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
 
         Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
-        Deencapsulation.setField(mockMqtt, "receivedMessages", testreceivedMessages);
+        TestReflection.setField(mockMqtt, "receivedMessages", testreceivedMessages);
         testreceivedMessages.add(new MutablePair<>(mockParseTopicWithUnusualCharacters, mockMqttMessage));
 
         //act
@@ -985,7 +771,7 @@ public class MqttTest
 
     //Tests_SRS_Mqtt_34_042: [If this object has a saved listener, that listener shall be notified of the successfully delivered message.]
     @Test
-    public void deliveryCompleteNotifiesListener(@Mocked final org.slf4j.Logger mockLogger) throws TransportException
+    public void deliveryCompleteNotifiesListener() throws TransportException
     {
         //arrange
         final int expectedMessageId = 13;
@@ -995,32 +781,18 @@ public class MqttTest
         Map<Integer, Message> unacknowledgedMessages = new HashMap<>();
         unacknowledgedMessages.put(12, otherMessage);
         unacknowledgedMessages.put(expectedMessageId, expectedMessage);
-        Deencapsulation.setField(mockMqtt, "unacknowledgedSentMessages", unacknowledgedMessages);
+        TestReflection.setField(mockMqtt, "unacknowledgedSentMessages", unacknowledgedMessages);
         final String deviceId = "someDeviceId";
-        Deencapsulation.setField(mockMqtt, "deviceId", deviceId);
-        Deencapsulation.setField(mockMqtt, "log", mockLogger);
-        new Expectations()
-        {
-            {
-                mockMqttDeliveryToken.getMessageId();
-                result = expectedMessageId;
-            }
-        };
+        TestReflection.setField(mockMqtt, "deviceId", deviceId);
+        when(mockMqttDeliveryToken.getMessageId()).thenReturn(expectedMessageId);
 
         //act
         mockMqtt.deliveryComplete(mockMqttDeliveryToken);
 
         //assert
         assertEquals("unacknowledgedSentMessages should have removed the sent message!", 1, unacknowledgedMessages.size());
-        new Verifications()
-        {
-            {
-                mockedIotHubListener.onMessageSent(expectedMessage, deviceId, null);
-                times = 1;
-                mockedIotHubListener.onMessageSent(otherMessage, deviceId, null);
-                times = 0;
-            }
-        };
+        verify(mockedIotHubListener, times(1)).onMessageSent(expectedMessage, deviceId, null);
+        verify(mockedIotHubListener, times(0)).onMessageSent(otherMessage, deviceId, null);
     }
 
     //Tests_SRS_Mqtt_34_056: [If the acknowledged message is of type
@@ -1039,26 +811,14 @@ public class MqttTest
         Map<Integer, Message> unacknowledgedMessages = new HashMap<>();
         unacknowledgedMessages.put(12, otherMessage);
         unacknowledgedMessages.put(expectedMessageId, expectedMessage);
-        Deencapsulation.setField(mockMqtt, "unacknowledgedSentMessages", unacknowledgedMessages);
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttDeliveryToken.getMessageId();
-                result = expectedMessageId;
-            }
-        };
+        TestReflection.setField(mockMqtt, "unacknowledgedSentMessages", unacknowledgedMessages);
+        when(mockMqttDeliveryToken.getMessageId()).thenReturn(expectedMessageId);
 
         //act
         mockMqtt.deliveryComplete(mockMqttDeliveryToken);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedIotHubListener.onMessageSent(expectedMessage, null, null);
-                times = 0;
-            }
-        };
+        verify(mockedIotHubListener, times(0)).onMessageSent(expectedMessage, null, null);
     }
 
     //Tests_SRS_Mqtt_34_056: [If the acknowledged message is of type
@@ -1077,26 +837,14 @@ public class MqttTest
         Map<Integer, Message> unacknowledgedMessages = new HashMap<>();
         unacknowledgedMessages.put(12, otherMessage);
         unacknowledgedMessages.put(expectedMessageId, expectedMessage);
-        Deencapsulation.setField(mockMqtt, "unacknowledgedSentMessages", unacknowledgedMessages);
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttDeliveryToken.getMessageId();
-                result = expectedMessageId;
-            }
-        };
+        TestReflection.setField(mockMqtt, "unacknowledgedSentMessages", unacknowledgedMessages);
+        when(mockMqttDeliveryToken.getMessageId()).thenReturn(expectedMessageId);
 
         //act
         mockMqtt.deliveryComplete(mockMqttDeliveryToken);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedIotHubListener.onMessageSent(expectedMessage, null, null);
-                times = 0;
-            }
-        };
+        verify(mockedIotHubListener, times(0)).onMessageSent(expectedMessage, null, null);
     }
 
     //Tests_SRS_Mqtt_34_056: [If the acknowledged message is of type
@@ -1115,26 +863,14 @@ public class MqttTest
         Map<Integer, Message> unacknowledgedMessages = new HashMap<>();
         unacknowledgedMessages.put(12, otherMessage);
         unacknowledgedMessages.put(expectedMessageId, expectedMessage);
-        Deencapsulation.setField(mockMqtt, "unacknowledgedSentMessages", unacknowledgedMessages);
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttDeliveryToken.getMessageId();
-                result = expectedMessageId;
-            }
-        };
+        TestReflection.setField(mockMqtt, "unacknowledgedSentMessages", unacknowledgedMessages);
+        when(mockMqttDeliveryToken.getMessageId()).thenReturn(expectedMessageId);
 
         //act
         mockMqtt.deliveryComplete(mockMqttDeliveryToken);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedIotHubListener.onMessageSent(expectedMessage, null, null);
-                times = 0;
-            }
-        };
+        verify(mockedIotHubListener, times(0)).onMessageSent(expectedMessage, null, null);
     }
 
     //Tests_SRS_Mqtt_25_011: [If an MQTT connection is unable to be closed for any reason, the function shall throw a TransportException.]
@@ -1143,25 +879,14 @@ public class MqttTest
     {
         //arrange
         final Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
+        TestReflection.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
         final MqttException mqttException = new MqttException(new Throwable());
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.invoke(mockMqttAsyncClient, "isConnected");
-                result = mqttException;
-            }
-        };
+        TestReflection.invoke(doAnswer(invocation -> { throw mqttException; }).when(mockMqttAsyncClient), "isConnected");
 
         //act
-        Deencapsulation.invoke(mockMqtt, "disconnect");
+        TestReflection.invoke(mockMqtt, "disconnect");
 
-        new Verifications()
-        {
-            {
-                mockMqttAsyncClient.close();
-            }
-        };
+        verify(mockMqttAsyncClient, atLeastOnce()).close();
     }
 
     //Tests_SRS_Mqtt_34_044: [If an MqttException is encountered while connecting, this function shall throw the associated ProtocolException.]
@@ -1170,19 +895,13 @@ public class MqttTest
     {
         //arrange
         final Mqtt mockMqtt = instantiateMqtt(true);
-        Deencapsulation.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
-        Deencapsulation.setField(mockMqtt, "stateLock", new Object());
+        TestReflection.setField(mockMqtt, "mqttAsyncClient", mockMqttAsyncClient);
+        TestReflection.setField(mockMqtt, "stateLock", new Object());
 
         final MqttException mqttException = new MqttException(new Throwable());
-        new NonStrictExpectations()
-        {
-            {
-                mockMqttAsyncClient.connect((MqttConnectOptions) any);
-                result = mqttException;
-            }
-        };
+        doAnswer(invocation -> { throw mqttException; }).when(mockMqttAsyncClient).connect(nullable(MqttConnectOptions.class));
 
         //act
-        Deencapsulation.invoke(mockMqtt, "connect");
+        TestReflection.invoke(mockMqtt, "connect");
     }
 }

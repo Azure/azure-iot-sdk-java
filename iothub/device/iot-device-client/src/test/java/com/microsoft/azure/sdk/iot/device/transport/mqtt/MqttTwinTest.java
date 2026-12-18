@@ -8,13 +8,15 @@ import com.microsoft.azure.sdk.iot.device.Message;
 import com.microsoft.azure.sdk.iot.device.MessageType;
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
 import com.microsoft.azure.sdk.iot.device.transport.IotHubTransportMessage;
-import mockit.*;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.eclipse.paho.client.mqttv3.MqttAsyncClient;
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.MqttMessage;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+import static com.microsoft.azure.sdk.iot.device.transport.mqtt.MqttTestMocking.mockClient;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -30,32 +32,50 @@ import static org.junit.Assert.*;
  */
 public class MqttTwinTest
 {
+    private org.mockito.MockedConstruction<MqttAsyncClient> constructedMqttAsyncClient;
+    private final java.util.List<java.util.List<?>> constructedMqttAsyncClientArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MqttConnectOptions> constructedMqttConnectOptions;
+    private final java.util.List<java.util.List<?>> constructedMqttConnectOptionsArguments = new java.util.ArrayList<>();
+    @org.junit.Before
+    public void initializeMockitoScopes()
+    {
+        constructedMqttAsyncClient = mockConstruction(MqttAsyncClient.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedMqttConnection)), (mock, context) -> constructedMqttAsyncClientArguments.add(context.arguments()));
+        constructedMqttConnectOptions = mockConstruction(MqttConnectOptions.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedConnectOptions)), (mock, context) -> constructedMqttConnectOptionsArguments.add(context.arguments()));
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (constructedMqttAsyncClient != null) constructedMqttAsyncClient.close();
+        if (constructedMqttConnectOptions != null) constructedMqttConnectOptions.close();
+    }
+
+    private Mqtt mockMqtt = mock(Mqtt.class);
+    private IotHubTransportMessage mockMessage = mock(IotHubTransportMessage.class);
+
     final String resTopic = "$iothub/twin/res/#";
     final Integer mockVersion = 5;
     final String mockReqId = String.valueOf(100);
 
-    @Mocked
-    IOException mockIOException;
+    IOException mockIOException = new IOException("test subscribe failure");
 
-    @Mocked
-    MqttAsyncClient mockedMqttConnection;
+    MqttAsyncClient mockedMqttConnection = mock(MqttAsyncClient.class);
 
-    @Mocked
-    MqttConnectOptions mockedConnectOptions;
+    MqttConnectOptions mockedConnectOptions = mock(MqttConnectOptions.class);
 
     /*
     **Tests_SRS_MQTTDEVICETWIN_25_001: [The constructor shall instantiate super class without any parameters.]
     **Tests_SRS_MQTTDEVICETWIN_25_002: [The constructor shall construct device twin response subscribeTopic.]
      */
     @Test
-    public void constructorConstructsSubscribeTopicForTwin(@Mocked final Mqtt mockMqtt) throws TransportException
+    public void constructorConstructsSubscribeTopicForTwin() throws TransportException
     {
         //arrange
 
         //act
-        MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
+        MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
         //assert
-        String actualSubscribeTopic = Deencapsulation.getField(testTwin, "subscribeTopic");
+        String actualSubscribeTopic = TestReflection.getField(testTwin, "subscribeTopic");
         assertNotNull(actualSubscribeTopic);
         assertEquals(actualSubscribeTopic, resTopic);
     }
@@ -63,40 +83,28 @@ public class MqttTwinTest
     **Tests_SRS_MQTTDEVICETWIN_25_019: [start method shall subscribe to twin response topic ($iothub/twin/res/#) if connected.]
      */
     @Test
-    public void startSubscribesToDeviceTwinResponse(@Mocked final Mqtt mockMqtt) throws TransportException
+    public void startSubscribesToDeviceTwinResponse() throws TransportException
     {
         //arrange
-        MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
+        MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
 
         //act
 
         testTwin.start();
         //assert
 
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(mockMqtt, "subscribe", resTopic);
-                times = 1;
-            }
-        };
+        TestReflection.invoke(verify(mockMqtt, times(1)), "subscribe", resTopic);
     }
     /*
     **Tests_SRS_MQTTDEVICETWIN_25_019: [start method shall subscribe to twin response topic ($iothub/twin/res/#) if connected and throw IoException otherwise.]
      */
     @Test (expected = IOException.class)
-    public void startThrowsExceptionIfSubscribesFails(@Mocked final Mqtt mockMqtt) throws TransportException
+    public void startThrowsExceptionIfSubscribesFails() throws TransportException
     {
         //arrange
-        new StrictExpectations()
-        {
-            {
-                Deencapsulation.invoke(mockMqtt, "subscribe", resTopic);
-                result = mockIOException;
-            }
-        };
+        TestReflection.invoke(doAnswer(invocation -> { throw mockIOException; }).when(mockMqtt), "subscribe", resTopic);
 
-        MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
+        MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
 
         //act
         testTwin.start();
@@ -106,67 +114,42 @@ public class MqttTwinTest
     **Tests_SRS_MQTTDEVICETWIN_25_024: [send method shall build the get request topic of the format mentioned in spec ($iothub/twin/GET/?$rid={request id}) if the operation is of type DEVICE_OPERATION_TWIN_GET_REQUEST.]
      */
     @Test
-    public void sendPublishesMessageForGetTwinOnCorrectTopic(@Mocked final Mqtt mockMqtt, @Mocked final IotHubTransportMessage mockMessage) throws TransportException
+    public void sendPublishesMessageForGetTwinOnCorrectTopic() throws TransportException
     {
         //arrange
         final byte[] actualPayload = {0x61, 0x62, 0x63};
         final String expectedTopic = "$iothub/twin/GET/?$rid="+mockReqId;
-        MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
+        MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
         testTwin.start();
-        new NonStrictExpectations()
-        {
-            {
-                mockMessage.getBytes();
-                result = actualPayload;
-                mockMessage.getMessageType();
-                result = MessageType.DEVICE_TWIN;
-                mockMessage.getDeviceOperationType();
-                result = DEVICE_OPERATION_TWIN_GET_REQUEST;
-                mockMessage.getRequestId();
-                result = mockReqId;
-            }
-        };
+        when(mockMessage.getBytes()).thenReturn(actualPayload);
+        when(mockMessage.getMessageType()).thenReturn(MessageType.DEVICE_TWIN);
+        when(mockMessage.getDeviceOperationType()).thenReturn(DEVICE_OPERATION_TWIN_GET_REQUEST);
+        when(mockMessage.getRequestId()).thenReturn(mockReqId);
 
         //act
         testTwin.send(mockMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMessage.getBytes();
-                times = 1;
-                Deencapsulation.invoke(mockMqtt, "publish", expectedTopic, mockMessage);
-                times = 1;
-            }
-        };
+        verify(mockMessage, times(1)).getBytes();
+        TestReflection.invoke(verify(mockMqtt, times(1)), "publish", expectedTopic, mockMessage);
     }
     /*
     **Tests_SRS_MQTTDEVICETWIN_25_025: [send method shall throw an IllegalArgumentException if message contains a null or empty request id if the operation is of type DEVICE_OPERATION_TWIN_GET_REQUEST.]
      */
     @Test (expected = IllegalArgumentException.class)
-    public void sendThrowsIllegalArgumentExceptionForGetTwinOnCorrectTopicIfReqIdIsNullOrEmpty(@Mocked final Mqtt mockMqtt, @Mocked final IotHubTransportMessage mockMessage) throws TransportException
+    public void sendThrowsIllegalArgumentExceptionForGetTwinOnCorrectTopicIfReqIdIsNullOrEmpty() throws TransportException
     {
         final byte[] actualPayload = {0x61, 0x62, 0x63};
         final String expectedTopic = "$iothub/twin/GET/?$rid=" + mockReqId;
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
             testTwin.start();
-            new NonStrictExpectations()
-            {
-                {
-                    mockMessage.getBytes();
-                    result = actualPayload;
-                    mockMessage.getMessageType();
-                    result = MessageType.DEVICE_TWIN;
-                    mockMessage.getDeviceOperationType();
-                    result = DEVICE_OPERATION_TWIN_GET_REQUEST;
-                    mockMessage.getRequestId();
-                    result = null;
-                }
-            };
+            when(mockMessage.getBytes()).thenReturn(actualPayload);
+        when(mockMessage.getMessageType()).thenReturn(MessageType.DEVICE_TWIN);
+        when(mockMessage.getDeviceOperationType()).thenReturn(DEVICE_OPERATION_TWIN_GET_REQUEST);
+        doReturn(null).when(mockMessage).getRequestId();
 
             //act
             testTwin.send(mockMessage);
@@ -174,123 +157,72 @@ public class MqttTwinTest
         finally
         {
             //assert
-            new Verifications()
-            {
-                {
-                    mockMessage.getBytes();
-                    times = 1;
-                    Deencapsulation.invoke(mockMqtt, "publish", expectedTopic, new MqttMessage(actualPayload), mockMessage);
-                    times = 0;
-
-                }
-            };
+            verify(mockMessage, times(1)).getBytes();
+        TestReflection.invoke(verify(mockMqtt, times(0)), "publish", expectedTopic, mockMessage);
         }
     }
     /*
     **Tests_SRS_MQTTDEVICETWIN_25_026: [send method shall build the update reported properties request topic of the format mentioned in spec ($iothub/twin/PATCH/properties/reported/?$rid={request id}&$version={base version}) if the operation is of type DEVICE_OPERATION_TWIN_UPDATE_REPORTED_PROPERTIES_REQUEST.]
      */
     @Test
-    public void sendPublishesMessageForUpdateReportedPropertiesOnCorrectTopic(@Mocked final Mqtt mockMqtt, @Mocked final IotHubTransportMessage mockMessage) throws TransportException
+    public void sendPublishesMessageForUpdateReportedPropertiesOnCorrectTopic() throws TransportException
     {
         //arrange
         final byte[] actualPayload = {0x61, 0x62, 0x63};
         final String expectedTopic = "$iothub/twin/PATCH/properties/reported/?$rid="+ mockReqId + "&$version=" + mockVersion;
-        MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
+        MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
         testTwin.start();
-        new NonStrictExpectations()
-        {
-            {
-                mockMessage.getBytes();
-                result = actualPayload;
-                mockMessage.getMessageType();
-                result = MessageType.DEVICE_TWIN;
-                mockMessage.getDeviceOperationType();
-                result = DEVICE_OPERATION_TWIN_UPDATE_REPORTED_PROPERTIES_REQUEST;
-                mockMessage.getRequestId();
-                result = mockReqId;
-                mockMessage.getVersion();
-                result = mockVersion;
-            }
-        };
+        when(mockMessage.getBytes()).thenReturn(actualPayload);
+        when(mockMessage.getMessageType()).thenReturn(MessageType.DEVICE_TWIN);
+        when(mockMessage.getDeviceOperationType()).thenReturn(DEVICE_OPERATION_TWIN_UPDATE_REPORTED_PROPERTIES_REQUEST);
+        when(mockMessage.getRequestId()).thenReturn(mockReqId);
+        when(mockMessage.getVersion()).thenReturn(mockVersion);
 
         //act
         testTwin.send(mockMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMessage.getBytes();
-                times = 1;
-                Deencapsulation.invoke(mockMqtt, "publish", expectedTopic, mockMessage);
-                times = 1;
-            }
-        };
+        verify(mockMessage, times(1)).getBytes();
+        TestReflection.invoke(verify(mockMqtt, times(1)), "publish", expectedTopic, mockMessage);
     }
     @Test
-    public void sendPublishesMessageForUpdateReportedPropertiesOnCorrectTopicWithoutVersion(@Mocked final Mqtt mockMqtt, @Mocked final IotHubTransportMessage mockMessage) throws TransportException
+    public void sendPublishesMessageForUpdateReportedPropertiesOnCorrectTopicWithoutVersion() throws TransportException
     {
         //arrange
         final byte[] actualPayload = {0x61, 0x62, 0x63};
         final String expectedTopic = "$iothub/twin/PATCH/properties/reported/?$rid="+ mockReqId;
-        MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
+        MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
         testTwin.start();
-        new NonStrictExpectations()
-        {
-            {
-                mockMessage.getBytes();
-                result = actualPayload;
-                mockMessage.getMessageType();
-                result = MessageType.DEVICE_TWIN;
-                mockMessage.getDeviceOperationType();
-                result = DEVICE_OPERATION_TWIN_UPDATE_REPORTED_PROPERTIES_REQUEST;
-                mockMessage.getRequestId();
-                result = mockReqId;
-                mockMessage.getVersion();
-                result = null;
-            }
-        };
+        when(mockMessage.getBytes()).thenReturn(actualPayload);
+        when(mockMessage.getMessageType()).thenReturn(MessageType.DEVICE_TWIN);
+        when(mockMessage.getDeviceOperationType()).thenReturn(DEVICE_OPERATION_TWIN_UPDATE_REPORTED_PROPERTIES_REQUEST);
+        when(mockMessage.getRequestId()).thenReturn(mockReqId);
+        doReturn(null).when(mockMessage).getVersion();
 
         //act
         testTwin.send(mockMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMessage.getBytes();
-                times = 1;
-                Deencapsulation.invoke(mockMqtt, "publish", expectedTopic, mockMessage);
-                times = 1;
-            }
-        };
+        verify(mockMessage, times(1)).getBytes();
+        TestReflection.invoke(verify(mockMqtt, times(1)), "publish", expectedTopic, mockMessage);
     }
     /*
     **Tests_SRS_MQTTDEVICETWIN_25_027: [send method shall throw an IllegalArgumentException if message contains a null or empty request id if the operation is of type DEVICE_OPERATION_TWIN_UPDATE_REPORTED_PROPERTIES_REQUEST.]
      */
     @Test (expected = IllegalArgumentException.class)
-    public void sendThrowsIllegalArgumentExceptionForUpdateReportedPropertiesOnCorrectTopicIfReqIdIsNullOrEmpty(@Mocked final Mqtt mockMqtt, @Mocked final IotHubTransportMessage mockMessage) throws TransportException
+    public void sendThrowsIllegalArgumentExceptionForUpdateReportedPropertiesOnCorrectTopicIfReqIdIsNullOrEmpty() throws TransportException
     {
         final byte[] actualPayload = {0x61, 0x62, 0x63};
         final String expectedTopic = "$iothub/twin/PATCH/properties/reported/?$rid=" + mockReqId + "&$version=" + mockVersion;
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
             testTwin.start();
-            new NonStrictExpectations()
-            {
-                {
-                    mockMessage.getBytes();
-                    result = actualPayload;
-                    mockMessage.getMessageType();
-                    result = MessageType.DEVICE_TWIN;
-                    mockMessage.getDeviceOperationType();
-                    result = DEVICE_OPERATION_TWIN_UPDATE_REPORTED_PROPERTIES_REQUEST;
-                    mockMessage.getRequestId();
-                    result = null;
-                }
-            };
+            when(mockMessage.getBytes()).thenReturn(actualPayload);
+        when(mockMessage.getMessageType()).thenReturn(MessageType.DEVICE_TWIN);
+        when(mockMessage.getDeviceOperationType()).thenReturn(DEVICE_OPERATION_TWIN_UPDATE_REPORTED_PROPERTIES_REQUEST);
+        doReturn(null).when(mockMessage).getRequestId();
 
             //act
             testTwin.send(mockMessage);
@@ -298,172 +230,104 @@ public class MqttTwinTest
         finally
         {
              //assert
-            new Verifications()
-            {
-                {
-                    mockMessage.getBytes();
-                    times = 1;
-                    Deencapsulation.invoke(mockMqtt, "publish", expectedTopic, new MqttMessage(actualPayload), mockMessage);
-                    times = 0;
-
-                }
-            };
+            verify(mockMessage, times(1)).getBytes();
+        TestReflection.invoke(verify(mockMqtt, times(0)), "publish", expectedTopic, mockMessage);
         }
     }
     /*
     **Tests_SRS_MQTTDEVICETWIN_25_029: [send method shall build the subscribe to desired properties request topic of the format mentioned in spec ($iothub/twin/PATCH/properties/desired/?$version={new version}) if the operation is of type DEVICE_OPERATION_TWIN_SUBSCRIBE_DESIRED_PROPERTIES_REQUEST.]
      */
     @Test
-    public void sendDoesNotPublishesMessageForSubscribeToDesiredPropertiesOnCorrectTopic(@Mocked final Mqtt mockMqtt, @Mocked final IotHubTransportMessage mockMessage) throws TransportException
+    public void sendDoesNotPublishesMessageForSubscribeToDesiredPropertiesOnCorrectTopic() throws TransportException
     {
         //arrange
         final byte[] actualPayload = {0x61, 0x62, 0x63};
         final String expectedTopic = "$iothub/twin/PATCH/properties/desired/#";
-        MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
+        MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
         testTwin.start();
-        new NonStrictExpectations()
-        {
-            {
-                mockMessage.getBytes();
-                result = actualPayload;
-                mockMessage.getMessageType();
-                result = MessageType.DEVICE_TWIN;
-                mockMessage.getDeviceOperationType();
-                result = DEVICE_OPERATION_TWIN_SUBSCRIBE_DESIRED_PROPERTIES_REQUEST;
-                mockMessage.getVersion();
-                result = mockVersion;
-            }
-        };
+        when(mockMessage.getBytes()).thenReturn(actualPayload);
+        when(mockMessage.getMessageType()).thenReturn(MessageType.DEVICE_TWIN);
+        when(mockMessage.getDeviceOperationType()).thenReturn(DEVICE_OPERATION_TWIN_SUBSCRIBE_DESIRED_PROPERTIES_REQUEST);
+        when(mockMessage.getVersion()).thenReturn(mockVersion);
 
         //act
         testTwin.send(mockMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMessage.getBytes();
-                times = 1;
-                Deencapsulation.invoke(mockMqtt, "subscribe", expectedTopic);
-                times = 1;
-                Deencapsulation.invoke(mockMqtt, "publish", expectedTopic, mockMessage);
-                times = 0;
-            }
-        };
+        verify(mockMessage, times(1)).getBytes();
+        TestReflection.invoke(verify(mockMqtt, times(1)), "subscribe", expectedTopic);
+        TestReflection.invoke(verify(mockMqtt, times(0)), "publish", expectedTopic, mockMessage);
 
     }
 
     //Tests_SRS_MQTTDEVICETWIN_25_031: [send method shall publish a message to the IOT Hub on the respective publish topic by calling method publish().]
     @Test
-    public void sendPublishesMessage(@Mocked final Mqtt mockMqtt, @Mocked final IotHubTransportMessage mockMessage) throws TransportException
+    public void sendPublishesMessage() throws TransportException
     {
         //arrange
         final byte[] actualPayload = {0x61, 0x62, 0x63};
-        MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
+        MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<>(), new ConcurrentLinkedQueue<>());
         testTwin.start();
-        new NonStrictExpectations()
-        {
-            {
-                mockMessage.getBytes();
-                result = actualPayload;
-                mockMessage.getMessageType();
-                result = MessageType.DEVICE_TWIN;
-                mockMessage.getDeviceOperationType();
-                result = DEVICE_OPERATION_TWIN_GET_REQUEST;
-                mockMessage.getVersion();
-                result = mockVersion;
-                mockMessage.getRequestId();
-                result = "some request id";
-                Deencapsulation.invoke(mockMqtt, "publish", new Class[] {String.class, Message.class}, anyString, (Message) any);
-            }
-        };
+        when(mockMessage.getBytes()).thenReturn(actualPayload);
+        when(mockMessage.getMessageType()).thenReturn(MessageType.DEVICE_TWIN);
+        when(mockMessage.getDeviceOperationType()).thenReturn(DEVICE_OPERATION_TWIN_GET_REQUEST);
+        when(mockMessage.getVersion()).thenReturn(mockVersion);
+        when(mockMessage.getRequestId()).thenReturn("some request id");
 
         //act
         testTwin.send(mockMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMessage.getBytes();
-                times = 1;
-                Deencapsulation.invoke(mockMqtt, "subscribe", anyString);
-                times = 0;
-                Deencapsulation.invoke(mockMqtt, "publish", anyString, mockMessage);
-                times = 1;
-            }
-        };
+        verify(mockMessage, times(1)).getBytes();
+        TestReflection.invoke(verify(mockMqtt, times(1)), "subscribe", resTopic);
+        TestReflection.invoke(verify(mockMqtt, times(1)), "publish", nullable(String.class), eq(mockMessage));
     }
 
     /*
     **Tests_SRS_MQTTDEVICETWIN_25_032: [send method shall subscribe to desired properties by calling method subscribe() on topic "$iothub/twin/PATCH/properties/desired/#" specified in spec if the operation is DEVICE_OPERATION_TWIN_SUBSCRIBE_DESIRED_PROPERTIES_REQUEST.]
      */
     @Test
-    public void sendSubscribesMessageForSubscribeToDesiredPropertiesOnCorrectTopic(@Mocked final Mqtt mockMqtt, @Mocked final IotHubTransportMessage mockMessage) throws TransportException
+    public void sendSubscribesMessageForSubscribeToDesiredPropertiesOnCorrectTopic() throws TransportException
     {
         //arrange
         final byte[] actualPayload = {0x61, 0x62, 0x63};
         final String expectedTopic = "$iothub/twin/PATCH/properties/desired/?$version="+ mockVersion;
         final String expectedSubscribeTopic = "$iothub/twin/PATCH/properties/desired/#";
-        MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
         testTwin.start();
-        new NonStrictExpectations()
-        {
-            {
-                mockMessage.getMessageType();
-                result = MessageType.DEVICE_TWIN;
-                mockMessage.getDeviceOperationType();
-                result = DEVICE_OPERATION_TWIN_SUBSCRIBE_DESIRED_PROPERTIES_REQUEST;
-                mockMessage.getVersion();
-                result = mockVersion;
-                mockMessage.getBytes();
-                result = actualPayload;
-            }
-        };
+        when(mockMessage.getMessageType()).thenReturn(MessageType.DEVICE_TWIN);
+        when(mockMessage.getDeviceOperationType()).thenReturn(DEVICE_OPERATION_TWIN_SUBSCRIBE_DESIRED_PROPERTIES_REQUEST);
+        when(mockMessage.getVersion()).thenReturn(mockVersion);
+        when(mockMessage.getBytes()).thenReturn(actualPayload);
 
         //act
         testTwin.send(mockMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockMessage.getBytes();
-                times = 1;
-                Deencapsulation.invoke(mockMqtt, "subscribe", expectedSubscribeTopic);
-                times = 1;
-                Deencapsulation.invoke(mockMqtt, "publish", expectedTopic, mockMessage);
-                times = 0;
-            }
-        };
+        verify(mockMessage, times(1)).getBytes();
+        TestReflection.invoke(verify(mockMqtt, times(1)), "subscribe", expectedSubscribeTopic);
+        TestReflection.invoke(verify(mockMqtt, times(0)), "publish", expectedTopic, mockMessage);
     }
     /*
     **Tests_SRS_MQTTDEVICETWIN_25_021: [send method shall throw an IllegalArgumentException if the message is null.]
      */
     @Test (expected = IllegalArgumentException.class)
-    public void sendThrowsIllegalArgumentExceptionIfMessageIsNull(@Mocked final Mqtt mockMqtt, @Mocked final IotHubTransportMessage mockMessage) throws TransportException
+    public void sendThrowsIllegalArgumentExceptionIfMessageIsNull() throws TransportException
     {
         final byte[] actualPayload = {0x61, 0x62, 0x63};
         final String expectedTopic = "$iothub/twin/PATCH/properties/reported/?$rid=" + mockReqId + "&$version=" + mockVersion;
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
 
             //act
             testTwin.send(null);
         }
         finally{
             //assert
-            new Verifications()
-            {
-                {
-                    mockMessage.getBytes();
-                    times = 0;
-                    Deencapsulation.invoke(mockMqtt, "publish", expectedTopic, new MqttMessage(actualPayload), mockMessage);
-                    times = 0;
-                }
-            };
+            verify(mockMessage, times(0)).getBytes();
+        TestReflection.invoke(verify(mockMqtt, times(0)), "publish", expectedTopic, mockMessage);
         }
     }
 
@@ -480,13 +344,13 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
             Map<String, DeviceOperations> requestMap = new HashMap<>();
             requestMap.put(mockReqId, DEVICE_OPERATION_TWIN_GET_REQUEST);
-            Deencapsulation.setField(testTwin, "requestMap", requestMap);
+            TestReflection.setField(testTwin, "requestMap", requestMap);
 
             //act
             receivedMessage = testTwin.receive();
@@ -517,14 +381,14 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
 
             Map<String, DeviceOperations> requestMap = new HashMap<>();
             requestMap.put(mockReqId, DEVICE_OPERATION_TWIN_UPDATE_REPORTED_PROPERTIES_REQUEST);
-            Deencapsulation.setField(testTwin, "requestMap", requestMap);
+            TestReflection.setField(testTwin, "requestMap", requestMap);
 
             //act
             receivedMessage = testTwin.receive();
@@ -553,10 +417,10 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
 
             //act
             receivedMessage = (IotHubTransportMessage) testTwin.receive();
@@ -585,10 +449,10 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
 
             //act
             receivedMessage = (IotHubTransportMessage) testTwin.receive();
@@ -611,11 +475,11 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
-            Deencapsulation.setField(testTwin, "stateLock", new Object());
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "stateLock", new Object());
 
             //act
             receivedMessage = testTwin.receive();
@@ -639,16 +503,16 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
-            Deencapsulation.setField(testTwin, "stateLock", new Object());
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "stateLock", new Object());
 
 
             Map<String, DeviceOperations> requestMap = new HashMap<>();
             requestMap.put(mockReqId, DEVICE_OPERATION_TWIN_GET_REQUEST);
-            Deencapsulation.setField(testTwin, "requestMap", requestMap);
+            TestReflection.setField(testTwin, "requestMap", requestMap);
 
             //act
             receivedMessage = testTwin.receive();
@@ -675,15 +539,15 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
 
             Map<String, DeviceOperations> requestMap = new HashMap<>();
             requestMap.put(mockReqId, DEVICE_OPERATION_TWIN_GET_REQUEST);
-            Deencapsulation.setField(testTwin, "requestMap", requestMap);
-            Deencapsulation.setField(testTwin, "stateLock", new Object());
+            TestReflection.setField(testTwin, "requestMap", requestMap);
+            TestReflection.setField(testTwin, "stateLock", new Object());
 
             //act
             receivedMessage = testTwin.receive();
@@ -712,14 +576,14 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
 
             Map<String, DeviceOperations> requestMap = new HashMap<>();
             requestMap.put(mockReqId, DEVICE_OPERATION_TWIN_GET_REQUEST);
-            Deencapsulation.setField(testTwin, "requestMap", requestMap);
+            TestReflection.setField(testTwin, "requestMap", requestMap);
 
             //act
             receivedMessage = testTwin.receive();
@@ -750,13 +614,13 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
             Map<String, DeviceOperations> requestMap = new HashMap<>();
             requestMap.put(mockReqId, DEVICE_OPERATION_TWIN_GET_REQUEST);
-            Deencapsulation.setField(testTwin, "requestMap", requestMap);
+            TestReflection.setField(testTwin, "requestMap", requestMap);
 
             //act
             receivedMessage = testTwin.receive();
@@ -785,15 +649,15 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
-            Deencapsulation.setField(testTwin, "stateLock", new Object());
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "stateLock", new Object());
 
             Map<String, DeviceOperations> requestMap = new HashMap<>();
             requestMap.put(mockReqId, DEVICE_OPERATION_TWIN_GET_REQUEST);
-            Deencapsulation.setField(testTwin, "requestMap", requestMap);
+            TestReflection.setField(testTwin, "requestMap", requestMap);
 
             //act
             receivedMessage = testTwin.receive();
@@ -835,15 +699,15 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
 
             Map<String, DeviceOperations> requestMap = new HashMap<>();
             requestMap.put(mockReqId, DEVICE_OPERATION_TWIN_UPDATE_REPORTED_PROPERTIES_REQUEST);
-            Deencapsulation.setField(testTwin, "requestMap", requestMap);
-            Deencapsulation.setField(testTwin, "stateLock", new Object());
+            TestReflection.setField(testTwin, "requestMap", requestMap);
+            TestReflection.setField(testTwin, "stateLock", new Object());
 
             //act
             receivedMessage = testTwin.receive();
@@ -875,10 +739,10 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
 
             //act
             receivedMessage = testTwin.receive();
@@ -915,10 +779,10 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
 
             //act
             receivedMessage = testTwin.receive();
@@ -956,7 +820,7 @@ public class MqttTwinTest
             MqttMessage mqttMessage = new MqttMessage(actualPayload);
             mqttMessage.setQos(expectedQualityOfService);
             testreceivedMessages.add(new MutablePair<>(expectedTopic, mqttMessage));
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<>(), testreceivedMessages);
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<>(), testreceivedMessages);
 
             //act
             receivedMessage = testTwin.receive();
@@ -981,11 +845,11 @@ public class MqttTwinTest
         try
         {
             //arrange
-            MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+            MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
             Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
             testreceivedMessages.add(new MutablePair<>(expectedTopic, new MqttMessage(actualPayload)));
-            Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
-            Deencapsulation.setField(testTwin, "stateLock", new Object());
+            TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
+            TestReflection.setField(testTwin, "stateLock", new Object());
 
             //act
             receivedMessage = testTwin.receive();
@@ -1013,15 +877,15 @@ public class MqttTwinTest
      * Tests_SRS_MQTTDEVICETWIN_34_034: [If the call peekMessage returns null or empty string then this method shall do nothing and return null]
      */
     @Test
-    public void receiveReturnsNullMessageIfTopicNotFound(@Mocked final Mqtt mockMqtt) throws TransportException
+    public void receiveReturnsNullMessageIfTopicNotFound() throws TransportException
     {
         //arrange
-        MqttTwin testTwin = new MqttTwin("", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        MqttTwin testTwin = mockClient(MqttTwin.class, mockMqtt, "", mockedConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
         Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
         testreceivedMessages.add(new MutablePair<>(null, new MqttMessage(new byte[5])));
-        Deencapsulation.setField(testTwin, "receivedMessages", testreceivedMessages);
-        Deencapsulation.setField(testTwin, "stateLock", new Object());
-        Deencapsulation.setField(testTwin, "receivedMessagesLock", new Object());
+        TestReflection.setField(testTwin, "receivedMessages", testreceivedMessages);
+        TestReflection.setField(testTwin, "stateLock", new Object());
+        TestReflection.setField(testTwin, "receivedMessagesLock", new Object());
 
         //act
         //assert

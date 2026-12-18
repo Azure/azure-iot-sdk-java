@@ -5,7 +5,7 @@
 
 package com.microsoft.azure.sdk.iot.device.hsm.parser;
 
-import mockit.Deencapsulation;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import static junit.framework.TestCase.assertEquals;
@@ -19,7 +19,7 @@ public class SignResponseTest
         //arrange
         String expectedDigest = "some digest";
         SignResponse response = new SignResponse();
-        Deencapsulation.setField(response, "digest", expectedDigest);
+        TestReflection.setField(response, "digest", expectedDigest);
 
         //act
         String actualDigest = response.getDigest();

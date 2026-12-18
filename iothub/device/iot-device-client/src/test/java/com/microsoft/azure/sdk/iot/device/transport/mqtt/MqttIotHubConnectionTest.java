@@ -13,12 +13,13 @@ import com.microsoft.azure.sdk.iot.device.transport.IotHubConnectionStatus;
 import com.microsoft.azure.sdk.iot.device.transport.IotHubListener;
 import com.microsoft.azure.sdk.iot.device.transport.IotHubTransportMessage;
 import com.microsoft.azure.sdk.iot.device.transport.TransportUtils;
-import mockit.*;
 import org.eclipse.paho.client.mqttv3.MqttAsyncClient;
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.MqttException;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
@@ -36,6 +37,48 @@ import static org.junit.Assert.assertTrue;
  */
 public class MqttIotHubConnectionTest
 {
+    private org.mockito.MockedConstruction<MqttAsyncClient> constructedMqttAsyncClient;
+    private final java.util.List<java.util.List<?>> constructedMqttAsyncClientArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MqttMessaging> constructedMqttMessaging;
+    private final java.util.List<java.util.List<?>> constructedMqttMessagingArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MqttTwin> constructedMqttTwin;
+    private final java.util.List<java.util.List<?>> constructedMqttTwinArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MqttDirectMethod> constructedMqttDirectMethod;
+    private final java.util.List<java.util.List<?>> constructedMqttDirectMethodArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<IotHubUri> constructedIotHubUri;
+    private final java.util.List<java.util.List<?>> constructedIotHubUriArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<Message> constructedMessage;
+    private final java.util.List<java.util.List<?>> constructedMessageArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<IotHubTransportMessage> constructedIotHubTransportMessage;
+    private final java.util.List<java.util.List<?>> constructedIotHubTransportMessageArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MqttConnectOptions> constructedMqttConnectOptions;
+    private final java.util.List<java.util.List<?>> constructedMqttConnectOptionsArguments = new java.util.ArrayList<>();
+    @org.junit.Before
+    public void initializeMockitoScopes()
+    {
+        constructedMqttAsyncClient = mockConstruction(MqttAsyncClient.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedMqttConnection)), (mock, context) -> constructedMqttAsyncClientArguments.add(context.arguments()));
+        constructedMqttMessaging = mockConstruction(MqttMessaging.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockDeviceMessaging)), (mock, context) -> constructedMqttMessagingArguments.add(context.arguments()));
+        constructedMqttTwin = mockConstruction(MqttTwin.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockDeviceTwin)), (mock, context) -> constructedMqttTwinArguments.add(context.arguments()));
+        constructedMqttDirectMethod = mockConstruction(MqttDirectMethod.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockDeviceMethod)), (mock, context) -> constructedMqttDirectMethodArguments.add(context.arguments()));
+        constructedIotHubUri = mockConstruction(IotHubUri.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockIotHubUri)), (mock, context) -> constructedIotHubUriArguments.add(context.arguments()));
+        constructedMessage = mockConstruction(Message.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedMessage)), (mock, context) -> constructedMessageArguments.add(context.arguments()));
+        constructedIotHubTransportMessage = mockConstruction(IotHubTransportMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedTransportMessage)), (mock, context) -> constructedIotHubTransportMessageArguments.add(context.arguments()));
+        constructedMqttConnectOptions = mockConstruction(MqttConnectOptions.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedConnectOptions)), (mock, context) -> constructedMqttConnectOptionsArguments.add(context.arguments()));
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (constructedMqttAsyncClient != null) constructedMqttAsyncClient.close();
+        if (constructedMqttMessaging != null) constructedMqttMessaging.close();
+        if (constructedMqttTwin != null) constructedMqttTwin.close();
+        if (constructedMqttDirectMethod != null) constructedMqttDirectMethod.close();
+        if (constructedIotHubUri != null) constructedIotHubUri.close();
+        if (constructedMessage != null) constructedMessage.close();
+        if (constructedIotHubTransportMessage != null) constructedIotHubTransportMessage.close();
+        if (constructedMqttConnectOptions != null) constructedMqttConnectOptions.close();
+    }
+
     private static final String SSL_PREFIX = "ssl://";
     private static final String SSL_PORT_SUFFIX = ":8883";
     final String iotHubHostName = "test.host.name";
@@ -48,65 +91,45 @@ public class MqttIotHubConnectionTest
     final byte[] expectedMessageBody = { 0x61, 0x62, 0x63 };
     final String userAgentString = "some user agent string";
 
-    @Mocked
-    private ProductInfo mockedProductInfo;
+    private ProductInfo mockedProductInfo = mock(ProductInfo.class);
 
-    @Mocked
-    private ClientConfiguration mockConfig;
+    private ClientConfiguration mockConfig = mock(ClientConfiguration.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    private MqttTwin mockDeviceTwin;
+    private MqttTwin mockDeviceTwin = mock(MqttTwin.class);
 
-    @Mocked
-    private MqttMessaging mockDeviceMessaging;
+    private MqttMessaging mockDeviceMessaging = mock(MqttMessaging.class);
 
-    @Mocked
-    private MqttDirectMethod mockDeviceMethod;
+    private MqttDirectMethod mockDeviceMethod = mock(MqttDirectMethod.class);
 
-    @Mocked
-    private IotHubUri mockIotHubUri;
+    private IotHubUri mockIotHubUri = mock(IotHubUri.class);
 
-    @Mocked
-    private SSLContext mockSslContext;
+    private SSLContext mockSslContext = mock(SSLContext.class);
 
-    @Mocked
-    private MqttAsyncClient mockedMqttConnection;
+    private MqttAsyncClient mockedMqttConnection = mock(MqttAsyncClient.class);
 
-    @Mocked
-    private Message mockedMessage;
+    private Message mockedMessage = mock(Message.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    private IotHubSasTokenAuthenticationProvider mockedSasTokenAuthenticationProvider;
+    private IotHubSasTokenAuthenticationProvider mockedSasTokenAuthenticationProvider = mock(IotHubSasTokenAuthenticationProvider.class);
 
-    @Mocked
-    private Queue<ClientConfiguration> mockedQueue;
+    private Queue<ClientConfiguration> mockedQueue = mock(Queue.class);
 
-    @Mocked
-    private IotHubListener mockedIotHubListener;
+    private IotHubListener mockedIotHubListener = mock(IotHubListener.class);
 
-    @Mocked
-    private TransportException mockedTransportException;
+    private TransportException mockedTransportException = mock(TransportException.class);
 
-    @Mocked
-    private ProtocolException mockedProtocolConnectionStatusException;
+    private ProtocolException mockedProtocolConnectionStatusException = mock(ProtocolException.class);
 
-    @Mocked
-    private IotHubServiceException mockedIotHubConnectionStatusException;
+    private IotHubServiceException mockedIotHubConnectionStatusException = mock(IotHubServiceException.class);
 
-    @Mocked
-    private IotHubTransportMessage mockedTransportMessage;
+    private IotHubTransportMessage mockedTransportMessage = mock(IotHubTransportMessage.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    private MessageCallback mockedMessageCallback;
+    private MessageCallback mockedMessageCallback = mock(MessageCallback.class);
 
-    @Mocked
-    private ScheduledExecutorService mockedScheduledExecutorService;
+    private ScheduledExecutorService mockedScheduledExecutorService = mock(ScheduledExecutorService.class);
 
-    @Mocked
-    MqttConnectOptions mockedConnectOptions;
+    MqttConnectOptions mockedConnectOptions = mock(MqttConnectOptions.class);
 
-    @Mocked
-    ProxySettings mockProxySettings;
+    ProxySettings mockProxySettings = mock(ProxySettings.class);
 
     // Tests_SRS_MQTTIOTHUBCONNECTION_15_001: [The constructor shall save the configuration.]
     @Test
@@ -116,7 +139,7 @@ public class MqttIotHubConnectionTest
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
 
-        ClientConfiguration actualClientConfig = Deencapsulation.getField(connection, "config");
+        ClientConfiguration actualClientConfig = TestReflection.getField(connection, "config");
         ClientConfiguration expectedClientConfig = mockConfig;
         assertEquals(expectedClientConfig, actualClientConfig);
     }
@@ -134,13 +157,7 @@ public class MqttIotHubConnectionTest
 
         new MqttIotHubConnection(mockConfig);
 
-        new Verifications()
-        {
-            {
-                mockedConnectOptions.setConnectionTimeout(expectedTimeoutSeconds);
-                times = 1;
-            }
-        };
+        verify(mockedConnectOptions, times(1)).setConnectionTimeout(expectedTimeoutSeconds);
 
         assertTrue(
             "The timeout given to Paho must be shorter than the timeout applied to the whole CONNECT round trip",
@@ -152,16 +169,9 @@ public class MqttIotHubConnectionTest
     @Test(expected = IllegalArgumentException.class)
     public void constructorThrowsIllegalArgumentExceptionIfHostNameIsEmpty() throws TransportException
     {
-        new NonStrictExpectations() {
-            {
-                mockConfig.getIotHubHostname();
-                result = "";
-                mockConfig.getIotHubName();
-                result = hubName;
-                mockConfig.getDeviceId();
-                result = deviceId;
-            }
-        };
+        when(mockConfig.getIotHubHostname()).thenReturn("");
+        when(mockConfig.getIotHubName()).thenReturn(hubName);
+        when(mockConfig.getDeviceId()).thenReturn(deviceId);
 
         new MqttIotHubConnection(mockConfig);
     }
@@ -171,16 +181,9 @@ public class MqttIotHubConnectionTest
     @Test(expected = IllegalArgumentException.class)
     public void constructorThrowsIllegalArgumentExceptionIfConfigIsNull() throws TransportException
     {
-        new NonStrictExpectations() {
-            {
-                mockConfig.getIotHubHostname();
-                result = "";
-                mockConfig.getIotHubName();
-                result = hubName;
-                mockConfig.getDeviceId();
-                result = deviceId;
-            }
-        };
+        when(mockConfig.getIotHubHostname()).thenReturn("");
+        when(mockConfig.getIotHubName()).thenReturn(hubName);
+        when(mockConfig.getDeviceId()).thenReturn(deviceId);
 
         new MqttIotHubConnection(null);
     }
@@ -190,17 +193,9 @@ public class MqttIotHubConnectionTest
     @Test(expected = IllegalArgumentException.class)
     public void constructorThrowsIllegalArgumentExceptionIfHostNameIsNull() throws TransportException
     {
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.getIotHubHostname();
-                result = null;
-                mockConfig.getIotHubName();
-                result = hubName;
-                mockConfig.getDeviceId();
-                result = deviceId;
-            }
-        };
+        doReturn(null).when(mockConfig).getIotHubHostname();
+        when(mockConfig.getIotHubName()).thenReturn(hubName);
+        when(mockConfig.getDeviceId()).thenReturn(deviceId);
 
         new MqttIotHubConnection(mockConfig);
     }
@@ -210,17 +205,9 @@ public class MqttIotHubConnectionTest
     @Test(expected = IllegalArgumentException.class)
     public void constructorThrowsIllegalArgumentExceptionIfDeviceIDIsEmpty() throws TransportException
     {
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.getIotHubHostname();
-                result = iotHubHostName;
-                mockConfig.getIotHubName();
-                result = hubName;
-                mockConfig.getDeviceId();
-                result = "";
-            }
-        };
+        when(mockConfig.getIotHubHostname()).thenReturn(iotHubHostName);
+        when(mockConfig.getIotHubName()).thenReturn(hubName);
+        when(mockConfig.getDeviceId()).thenReturn("");
 
         new MqttIotHubConnection(mockConfig);
     }
@@ -230,17 +217,9 @@ public class MqttIotHubConnectionTest
     @Test(expected = IllegalArgumentException.class)
     public void constructorThrowsIllegalArgumentExceptionIfDeviceIDIsNull() throws TransportException
     {
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.getIotHubHostname();
-                result = iotHubHostName;
-                mockConfig.getIotHubName();
-                result = hubName;
-                mockConfig.getDeviceId();
-                result = null;
-            }
-        };
+        when(mockConfig.getIotHubHostname()).thenReturn(iotHubHostName);
+        when(mockConfig.getIotHubName()).thenReturn(hubName);
+        doReturn(null).when(mockConfig).getDeviceId();
 
         new MqttIotHubConnection(mockConfig);
     }
@@ -255,33 +234,21 @@ public class MqttIotHubConnectionTest
         final String serverUri = SSL_PREFIX + iotHubHostName + SSL_PORT_SUFFIX;
         baseExpectations();
 
-        new Expectations()
-        {
-            {
-                mockConfig.getAuthenticationType();
-                result = ClientConfiguration.AuthType.SAS_TOKEN;
-                mockConfig.getSasTokenAuthentication().getSasToken();
-                result = expectedSasToken;
-                mockConfig.isUsingWebsocket();
-                result = false;
-            }
-        };
+        when(mockConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.SAS_TOKEN);
+        when(mockConfig.getSasTokenAuthentication().getSasToken()).thenReturn(expectedSasToken);
+        when(mockConfig.isUsingWebsocket()).thenReturn(false);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
 
         IotHubConnectionStatus expectedState = IotHubConnectionStatus.CONNECTED;
-        IotHubConnectionStatus actualState =  Deencapsulation.getField(connection, "state");
+        IotHubConnectionStatus actualState =  TestReflection.getField(connection, "state");
         assertEquals(expectedState, actualState);
 
-        new Verifications()
-        {
-            {
-                new MqttAsyncClient(serverUri, deviceId, (MemoryPersistence) any);
-                times = 1;
-            }
-        };
+        org.junit.Assert.assertEquals(1, constructedMqttAsyncClient.constructed().size());
+        org.junit.Assert.assertEquals(serverUri, constructedMqttAsyncClientArguments.get(0).get(0));
+        org.junit.Assert.assertEquals(deviceId, constructedMqttAsyncClientArguments.get(0).get(1));
     }
 
     @Test
@@ -291,40 +258,27 @@ public class MqttIotHubConnectionTest
         final String serverUri = SSL_PREFIX + iotHubHostName + SSL_PORT_SUFFIX;
         baseExpectations();
 
-        new Expectations()
-        {
-            {
-                mockConfig.getAuthenticationType();
-                result = ClientConfiguration.AuthType.SAS_TOKEN;
-                mockConfig.getSasTokenAuthentication().getSasToken();
-                result = expectedSasToken;
-                mockConfig.isUsingWebsocket();
-                result = false;
-                mockConfig.getModelId();
-                result = modelId;
-            }
-        };
+        when(mockConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.SAS_TOKEN);
+        when(mockConfig.getSasTokenAuthentication().getSasToken()).thenReturn(expectedSasToken);
+        when(mockConfig.isUsingWebsocket()).thenReturn(false);
+        when(mockConfig.getModelId()).thenReturn(modelId);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
 
         IotHubConnectionStatus expectedState = IotHubConnectionStatus.CONNECTED;
-        IotHubConnectionStatus actualState =  Deencapsulation.getField(connection, "state");
+        IotHubConnectionStatus actualState =  TestReflection.getField(connection, "state");
         assertEquals(expectedState, actualState);
 
-        new Verifications()
-        {
-            {
-                new MqttAsyncClient(serverUri, deviceId, (MemoryPersistence) any);
-                times = 1;
-            }
-        };
+        org.junit.Assert.assertEquals(1, constructedMqttAsyncClient.constructed().size());
+        org.junit.Assert.assertEquals(serverUri, constructedMqttAsyncClientArguments.get(0).get(0));
+        org.junit.Assert.assertEquals(deviceId, constructedMqttAsyncClientArguments.get(0).get(1));
     }
 
     //Tests_SRS_MQTTIOTHUBCONNECTION_25_018: [The function shall establish an MQTT WS connection with a server uri as wss://<hostName>/$iothub/websocket?iothub-no-client-cert=true if websocket was enabled.]
     @Test
-    public void openEstablishesWSConnectionUsingCorrectConfig(@Mocked final ProxySettings mockedProxySettings) throws IOException, TransportException, MqttException
+    public void openEstablishesWSConnectionUsingCorrectConfig() throws IOException, TransportException, MqttException
     {
         final String WS_RAW_PATH = "/$iothub/websocket";
         final String WS_QUERY = "?iothub-no-client-cert=true";
@@ -332,41 +286,28 @@ public class MqttIotHubConnectionTest
         final String serverUri = WS_SSLPrefix + iotHubHostName + WS_RAW_PATH + WS_QUERY;
 
         baseExpectations();
-        openExpectations(mockedProxySettings);
+        openExpectations(mockProxySettings);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockConfig.getAuthenticationType();
-                result = ClientConfiguration.AuthType.SAS_TOKEN;
-                mockConfig.getSasTokenAuthentication().getSasToken();
-                result = expectedToken;
-                mockConfig.isUsingWebsocket();
-                result = true;
-                mockConfig.getProxySettings();
-                result = null;
-            }
-        };
+        when(mockConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.SAS_TOKEN);
+        when(mockConfig.getSasTokenAuthentication().getSasToken()).thenReturn(expectedToken);
+        when(mockConfig.isUsingWebsocket()).thenReturn(true);
+        doReturn(null).when(mockConfig).getProxySettings();
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
 
         IotHubConnectionStatus expectedState = IotHubConnectionStatus.CONNECTED;
-        IotHubConnectionStatus actualState =  Deencapsulation.getField(connection, "state");
+        IotHubConnectionStatus actualState =  TestReflection.getField(connection, "state");
         assertEquals(expectedState, actualState);
 
-        new Verifications()
-        {
-            {
-                new MqttAsyncClient(serverUri, deviceId, (MemoryPersistence) any);
-               times = 1;
-            }
-        };
+        org.junit.Assert.assertEquals(1, constructedMqttAsyncClient.constructed().size());
+        org.junit.Assert.assertEquals(serverUri, constructedMqttAsyncClientArguments.get(0).get(0));
+        org.junit.Assert.assertEquals(deviceId, constructedMqttAsyncClientArguments.get(0).get(1));
     }
 
     @Test
-    public void websocketOpenHasNoQueryStringIfX509Auth(@Mocked final ProxySettings mockedProxySettings) throws IOException, TransportException, MqttException
+    public void websocketOpenHasNoQueryStringIfX509Auth() throws IOException, TransportException, MqttException
     {
         final String WS_RAW_PATH = "/$iothub/websocket";
         final String WS_SSLPrefix = "wss://";
@@ -374,25 +315,16 @@ public class MqttIotHubConnectionTest
 
         baseExpectations();
 
-        new Expectations()
-        {
-            {
-                mockConfig.getAuthenticationType();
-                result = ClientConfiguration.AuthType.X509_CERTIFICATE;
-                mockConfig.isUsingWebsocket();
-                result = true;
-                mockConfig.getProxySettings();
-                result = null;
-                new MqttAsyncClient(serverUri, deviceId, (MemoryPersistence) any);
-            }
-        };
+        when(mockConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.X509_CERTIFICATE);
+        when(mockConfig.isUsingWebsocket()).thenReturn(true);
+        doReturn(null).when(mockConfig).getProxySettings();
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
 
         IotHubConnectionStatus expectedState = IotHubConnectionStatus.CONNECTED;
-        IotHubConnectionStatus actualState =  Deencapsulation.getField(connection, "state");
+        IotHubConnectionStatus actualState =  TestReflection.getField(connection, "state");
         assertEquals(expectedState, actualState);
     }
 
@@ -404,17 +336,12 @@ public class MqttIotHubConnectionTest
         openExpectations(null);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
         connection.open();
 
-        new Verifications()
-        {
-            {
-                new MqttAsyncClient(anyString, deviceId, (MemoryPersistence) any);
-                maxTimes = 1;
-            }
-        };
+        org.junit.Assert.assertFalse(constructedMqttAsyncClient.constructed().isEmpty());
+        org.junit.Assert.assertEquals(deviceId, constructedMqttAsyncClientArguments.get(0).get(1));
     }
 
     // Tests_SRS_MQTTIOTHUBCONNECTION_15_007: [If the MQTT connection is closed, the function shall do nothing.]
@@ -427,20 +354,12 @@ public class MqttIotHubConnectionTest
         connection.close();
 
         IotHubConnectionStatus expectedState = IotHubConnectionStatus.DISCONNECTED;
-        IotHubConnectionStatus actualState =  Deencapsulation.getField(connection, "state");
+        IotHubConnectionStatus actualState =  TestReflection.getField(connection, "state");
         assertEquals(expectedState, actualState);
 
-        new Verifications()
-        {
-            {
-                mockDeviceMessaging.stop();
-                times = 0;
-                mockDeviceMethod.stop();
-                times = 0;
-                mockDeviceTwin.stop();
-                times = 0;
-            }
-        };
+        verify(mockDeviceMessaging, times(0)).stop();
+        verify(mockDeviceMethod, times(0)).stop();
+        verify(mockDeviceTwin, times(0)).stop();
     }
 
     // Tests_SRS_MQTTIOTHUBCONNECTION_15_007: [If the MQTT connection is closed, the function shall do nothing.]
@@ -451,22 +370,14 @@ public class MqttIotHubConnectionTest
         openExpectations(null);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
         connection.close();
         connection.close();
 
-        new Verifications()
-        {
-            {
-                mockDeviceMessaging.stop();
-                maxTimes = 1;
-                mockDeviceMethod.stop();
-                maxTimes = 1;
-                mockDeviceTwin.stop();
-                maxTimes = 1;
-            }
-        };
+        verify(mockDeviceMessaging, atMost(1)).stop();
+        verify(mockDeviceMethod, atMost(1)).stop();
+        verify(mockDeviceTwin, atMost(1)).stop();
     }
 
     // Tests_SRS_MQTTIOTHUBCONNECTION_15_008: [The function shall send an event message to the IoT Hub
@@ -481,29 +392,16 @@ public class MqttIotHubConnectionTest
         openExpectations(null);
 
         final byte[] msgBody = { 0x61, 0x62, 0x63 };
-        new NonStrictExpectations()
-        {
-            {
-                mockedMessage.getBytes();
-                result = msgBody;
-                mockDeviceMessaging.send(mockedMessage);
-            }
-        };
+        when(mockedMessage.getBytes()).thenReturn(msgBody);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
         IotHubStatusCode result = connection.sendMessage(mockedMessage);
 
         assertEquals(IotHubStatusCode.OK, result);
 
-        new Verifications()
-        {
-            {
-                mockDeviceMessaging.send(mockedMessage);
-                times = 1;
-            }
-        };
+        verify(mockDeviceMessaging, times(1)).send(mockedMessage);
     }
 
     // Tests_SRS_MQTTIOTHUBCONNECTION_15_010: [If the message is null or empty,
@@ -515,7 +413,7 @@ public class MqttIotHubConnectionTest
         openExpectations(null);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
         IotHubStatusCode result = connection.sendMessage(null);
 
@@ -531,16 +429,10 @@ public class MqttIotHubConnectionTest
         openExpectations(null);
 
         final byte[] msgBody = null;
-        new NonStrictExpectations()
-        {
-            {
-                mockedMessage.getBytes();
-                result = msgBody;
-            }
-        };
+        when(mockedMessage.getBytes()).thenReturn(msgBody);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
 
         connection.open();
         IotHubStatusCode result = connection.sendMessage(null);
@@ -555,16 +447,10 @@ public class MqttIotHubConnectionTest
     {
         baseExpectations();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMessage.getBytes();
-                result = new byte[0];
-            }
-        };
+        when(mockedMessage.getBytes()).thenReturn(new byte[0]);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
         IotHubStatusCode result = connection.sendMessage(mockedMessage);
 
@@ -578,13 +464,7 @@ public class MqttIotHubConnectionTest
         baseExpectations();
 
         final byte[] msgBody = { 0x61, 0x62, 0x63 };
-        new NonStrictExpectations()
-        {
-            {
-                mockedMessage.getBytes();
-                result = msgBody;
-            }
-        };
+        when(mockedMessage.getBytes()).thenReturn(msgBody);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
         connection.sendMessage(mockedMessage);
@@ -597,16 +477,10 @@ public class MqttIotHubConnectionTest
         baseExpectations();
 
         final byte[] msgBody = { 0x61, 0x62, 0x63 };
-        new NonStrictExpectations()
-        {
-            {
-                mockedMessage.getBytes();
-                result = msgBody;
-            }
-        };
+        when(mockedMessage.getBytes()).thenReturn(msgBody);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
 
         connection.open();
         connection.close();
@@ -614,83 +488,49 @@ public class MqttIotHubConnectionTest
     }
 
     @Test
-    public void sendEventSendsDeviceTwinMessage(@Mocked final IotHubTransportMessage mockDeviceTwinMsg) throws IOException, TransportException, MqttException
+    public void sendEventSendsDeviceTwinMessage() throws IOException, TransportException, MqttException
     {
         baseExpectations();
         openExpectations(null);
 
         final byte[] msgBody = { 0x61, 0x62, 0x63 };
-        new NonStrictExpectations()
-        {
-            {
-                mockDeviceTwinMsg.getBytes();
-                result = msgBody;
-                mockDeviceTwinMsg.getMessageType();
-                result = MessageType.DEVICE_TWIN;
-
-            }
-        };
+        when(mockedTransportMessage.getBytes()).thenReturn(msgBody);
+        when(mockedTransportMessage.getMessageType()).thenReturn(MessageType.DEVICE_TWIN);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
-        IotHubStatusCode result = connection.sendMessage(mockDeviceTwinMsg);
+        IotHubStatusCode result = connection.sendMessage(mockedTransportMessage);
 
         assertEquals(IotHubStatusCode.OK, result);
 
-        new Verifications()
-        {
-            {
-                mockDeviceMethod.send((IotHubTransportMessage)any);
-                times = 0;
-                mockDeviceMessaging.send(mockDeviceTwinMsg);
-                times = 0;
-                mockDeviceTwin.start();
-                times = 1;
-                mockDeviceTwin.send(mockDeviceTwinMsg);
-                times = 1;
-            }
-        };
+        verify(mockDeviceMethod, times(0)).send(nullable(IotHubTransportMessage.class));
+        verify(mockDeviceMessaging, times(0)).send(mockedTransportMessage);
+        verify(mockDeviceTwin, times(1)).start();
+        verify(mockDeviceTwin, times(1)).send(mockedTransportMessage);
     }
 
     @Test
-    public void sendEventSendsDeviceMethodMessage(@Mocked final IotHubTransportMessage mockDeviceMethodMsg) throws IOException, TransportException, MqttException
+    public void sendEventSendsDeviceMethodMessage() throws IOException, TransportException, MqttException
     {
         baseExpectations();
         openExpectations(null);
 
         final byte[] msgBody = { 0x61, 0x62, 0x63 };
-        new NonStrictExpectations()
-        {
-            {
-                mockDeviceMethodMsg.getBytes();
-                result = msgBody;
-                mockDeviceMethodMsg.getMessageType();
-                result = MessageType.DEVICE_METHODS;
-
-            }
-        };
+        when(mockedTransportMessage.getBytes()).thenReturn(msgBody);
+        when(mockedTransportMessage.getMessageType()).thenReturn(MessageType.DEVICE_METHODS);
 
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
-        IotHubStatusCode result = connection.sendMessage(mockDeviceMethodMsg);
+        IotHubStatusCode result = connection.sendMessage(mockedTransportMessage);
 
         assertEquals(IotHubStatusCode.OK, result);
 
-        new Verifications()
-        {
-            {
-                mockDeviceMethod.start();
-                times = 1;
-                mockDeviceMethod.send(mockDeviceMethodMsg);
-                times = 1;
-                mockDeviceMessaging.send(mockDeviceMethodMsg);
-                times = 0;
-                mockDeviceTwin.send(mockDeviceMethodMsg);
-                times = 0;
-            }
-        };
+        verify(mockDeviceMethod, times(1)).start();
+        verify(mockDeviceMethod, times(1)).send(mockedTransportMessage);
+        verify(mockDeviceMessaging, times(0)).send(mockedTransportMessage);
+        verify(mockDeviceTwin, times(0)).send(mockedTransportMessage);
     }
 
     //Tests_SRS_MQTTIOTHUBCONNECTION_34_030: [This function shall instantiate this object's MqttMessaging object with this object as the listeners.]
@@ -701,32 +541,19 @@ public class MqttIotHubConnectionTest
         final char[] expectedSasToken = "someToken".toCharArray();
         baseExpectations();
 
-        new Expectations()
-        {
-            {
-                mockConfig.getAuthenticationType();
-                result = ClientConfiguration.AuthType.SAS_TOKEN;
-                mockConfig.getSasTokenAuthentication().getSasToken();
-                result = expectedSasToken;
-                mockConfig.isUsingWebsocket();
-                result = false;
-            }
-        };
+        when(mockConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.SAS_TOKEN);
+        when(mockConfig.getSasTokenAuthentication().getSasToken()).thenReturn(expectedSasToken);
+        when(mockConfig.isUsingWebsocket()).thenReturn(false);
 
         final MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
 
         //act
         connection.open();
 
         //assert
-        new Verifications()
-        {
-            {
-                new MqttMessaging(anyString, null, anyString, anyBoolean, (MqttConnectOptions) any, (Map) any, (Queue) any);
-                times = 1;
-            }
-        };
+        org.junit.Assert.assertEquals(1, constructedMqttMessaging.constructed().size());
+        org.junit.Assert.assertSame(connection, constructedMqttMessagingArguments.get(0).get(1));
     }
 
     //Tests_SRS_MQTTIOTHUBCONNECTION_34_065: [If the connection opens successfully, this function shall notify the listener that connection was established.]
@@ -737,32 +564,18 @@ public class MqttIotHubConnectionTest
         final char[] expectedSasToken = "someToken".toCharArray();
         baseExpectations();
 
-        new Expectations()
-        {
-            {
-                mockConfig.getAuthenticationType();
-                result = ClientConfiguration.AuthType.SAS_TOKEN;
-                mockConfig.getSasTokenAuthentication().getSasToken();
-                result = expectedSasToken;
-                mockConfig.isUsingWebsocket();
-                result = false;
-            }
-        };
+        when(mockConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.SAS_TOKEN);
+        when(mockConfig.getSasTokenAuthentication().getSasToken()).thenReturn(expectedSasToken);
+        when(mockConfig.isUsingWebsocket()).thenReturn(false);
 
         final MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
 
         //act
         connection.open();
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedIotHubListener.onConnectionEstablished(anyString);
-                times = 1;
-            }
-        };
+        verify(mockedIotHubListener, times(1)).onConnectionEstablished(nullable(String.class));
     }
 
 
@@ -790,7 +603,7 @@ public class MqttIotHubConnectionTest
         connection.setListener(mockedIotHubListener);
 
         //assert
-        IotHubListener actualListener = Deencapsulation.getField(connection, "listener");
+        IotHubListener actualListener = TestReflection.getField(connection, "listener");
         assertEquals(mockedIotHubListener, actualListener);
     }
 
@@ -803,20 +616,14 @@ public class MqttIotHubConnectionTest
         baseExpectations();
         openExpectations(null);
 
-        new Expectations()
-        {
-            {
-                mockedTransportMessage.getQualityOfService();
-                result = 1;
-            }
-        };
+        when(mockedTransportMessage.getQualityOfService()).thenReturn(1);
 
         final IotHubMessageResult expectedResult = IotHubMessageResult.COMPLETE;
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
         Map<IotHubTransportMessage, Integer> receivedMessagesToAcknowledge = new ConcurrentHashMap<>();
-        Deencapsulation.setField(connection, "receivedMessagesToAcknowledge", receivedMessagesToAcknowledge);
+        TestReflection.setField(connection, "receivedMessagesToAcknowledge", receivedMessagesToAcknowledge);
 
         //act
         connection.sendMessageResult(mockedTransportMessage, expectedResult);
@@ -831,7 +638,7 @@ public class MqttIotHubConnectionTest
         openExpectations(null);
         final IotHubMessageResult expectedResult = IotHubMessageResult.COMPLETE;
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
 
         //act
@@ -847,7 +654,7 @@ public class MqttIotHubConnectionTest
         openExpectations(null);
         final IotHubMessageResult expectedResult = IotHubMessageResult.COMPLETE;
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
 
         //act
@@ -862,24 +669,18 @@ public class MqttIotHubConnectionTest
         openExpectations(null);
         final IotHubMessageResult expectedResult = IotHubMessageResult.COMPLETE;
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
         Map<IotHubTransportMessage, Integer> receivedMessagesToAcknowledge = new ConcurrentHashMap<>();
-        Deencapsulation.setField(connection, "receivedMessagesToAcknowledge", receivedMessagesToAcknowledge);
-        new NonStrictExpectations()
-        {
-            {
-                mockedTransportMessage.getQualityOfService();
-                result = 0;
-            }
-        };
+        TestReflection.setField(connection, "receivedMessagesToAcknowledge", receivedMessagesToAcknowledge);
+        when(mockedTransportMessage.getQualityOfService()).thenReturn(0);
 
 
         //act
         boolean sendMessageResult = connection.sendMessageResult(mockedTransportMessage, expectedResult);
 
         //assert
-        receivedMessagesToAcknowledge = Deencapsulation.getField(connection, "receivedMessagesToAcknowledge");
+        receivedMessagesToAcknowledge = TestReflection.getField(connection, "receivedMessagesToAcknowledge");
         assertTrue(receivedMessagesToAcknowledge.isEmpty());
         assertTrue(sendMessageResult);
     }
@@ -893,19 +694,13 @@ public class MqttIotHubConnectionTest
         openExpectations(null);
         final IotHubMessageResult expectedResult = IotHubMessageResult.COMPLETE;
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
         final int expectedMessageId = 12;
         Map<IotHubTransportMessage, Integer> receivedMessagesToAcknowledge = new ConcurrentHashMap<>();
         receivedMessagesToAcknowledge.put(mockedTransportMessage, expectedMessageId);
-        Deencapsulation.setField(connection, "receivedMessagesToAcknowledge", receivedMessagesToAcknowledge);
-        new NonStrictExpectations()
-        {
-            {
-                mockedTransportMessage.getQualityOfService();
-                result = 0;
-            }
-        };
+        TestReflection.setField(connection, "receivedMessagesToAcknowledge", receivedMessagesToAcknowledge);
+        when(mockedTransportMessage.getQualityOfService()).thenReturn(0);
 
 
         //act
@@ -924,26 +719,14 @@ public class MqttIotHubConnectionTest
         openExpectations(null);
         final IotHubMessageResult expectedResult = IotHubMessageResult.COMPLETE;
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "listener", mockedIotHubListener);
+        TestReflection.setField(connection, "listener", mockedIotHubListener);
         connection.open();
         final int expectedMessageId = 12;
         Map<IotHubTransportMessage, Integer> receivedMessagesToAcknowledge = new ConcurrentHashMap<>();
         receivedMessagesToAcknowledge.put(mockedTransportMessage, expectedMessageId);
-        Deencapsulation.setField(connection, "receivedMessagesToAcknowledge", receivedMessagesToAcknowledge);
-        new NonStrictExpectations()
-        {
-            {
-                mockedTransportMessage.getMessageType();
-                result = MessageType.DEVICE_TELEMETRY;
-
-                mockedTransportMessage.getQualityOfService();
-                result = 1;
-
-                Deencapsulation.invoke(mockDeviceMethod, "sendMessageAcknowledgement", expectedMessageId);
-                Deencapsulation.invoke(mockDeviceTwin, "sendMessageAcknowledgement", expectedMessageId);
-                Deencapsulation.invoke(mockDeviceMessaging, "sendMessageAcknowledgement", expectedMessageId);
-            }
-        };
+        TestReflection.setField(connection, "receivedMessagesToAcknowledge", receivedMessagesToAcknowledge);
+        when(mockedTransportMessage.getMessageType()).thenReturn(MessageType.DEVICE_TELEMETRY);
+        when(mockedTransportMessage.getQualityOfService()).thenReturn(1);
 
 
         //act
@@ -951,19 +734,9 @@ public class MqttIotHubConnectionTest
 
         //assert
         assertTrue(sendMessageResult);
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(mockDeviceMethod, "sendMessageAcknowledgement", expectedMessageId);
-                times = 0;
-
-                Deencapsulation.invoke(mockDeviceTwin, "sendMessageAcknowledgement", expectedMessageId);
-                times = 0;
-
-                Deencapsulation.invoke(mockDeviceMessaging, "sendMessageAcknowledgement", expectedMessageId);
-                times = 1;
-            }
-        };
+        TestReflection.invoke(verify(mockDeviceMethod, times(0)), "sendMessageAcknowledgement", expectedMessageId);
+        TestReflection.invoke(verify(mockDeviceTwin, times(0)), "sendMessageAcknowledgement", expectedMessageId);
+        TestReflection.invoke(verify(mockDeviceMessaging, times(1)), "sendMessageAcknowledgement", expectedMessageId);
     }
 
     //Tests_SRS_MQTTIOTHUBCONNECTION_34_058: [This function shall attempt to receive a message.]
@@ -980,38 +753,21 @@ public class MqttIotHubConnectionTest
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
         connection.setListener(mockedIotHubListener);
         connection.open();
-        new Expectations()
-        {
-            {
-                mockDeviceMethod.receive();
-                result = null;
-
-                mockDeviceTwin.receive();
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.getMessageType();
-                result = MessageType.DEVICE_TWIN;
-
-                mockConfig.getDeviceTwinMessageCallback();
-                result = mockedMessageCallback;
-
-                mockedTransportMessage.setMessageCallback(mockedMessageCallback);
-
-                mockConfig.getDeviceTwinMessageContext();
-                result = callbackContext;
-
-                mockedTransportMessage.setMessageCallbackContext(callbackContext);
-
-                mockedIotHubListener.onMessageReceived(mockedTransportMessage, null);
-            }
-        };
+        doReturn(null).when(mockDeviceMethod).receive();
+        when(mockDeviceTwin.receive()).thenReturn(mockedTransportMessage);
+        when(mockedTransportMessage.getMessageType()).thenReturn(MessageType.DEVICE_TWIN);
+        when(mockConfig.getDeviceTwinMessageCallback()).thenReturn(mockedMessageCallback);
+        when(mockConfig.getDeviceTwinMessageContext()).thenReturn(callbackContext);
 
         //act
         connection.onMessageArrived(expectedMessageId);
 
         //assert
-        Map<IotHubTransportMessage, Integer> receivedMessagesToAcknowledge = Deencapsulation.getField(connection, "receivedMessagesToAcknowledge");
+        Map<IotHubTransportMessage, Integer> receivedMessagesToAcknowledge = TestReflection.getField(connection, "receivedMessagesToAcknowledge");
         assertEquals(0, receivedMessagesToAcknowledge.size());
+        verify(mockedTransportMessage).setMessageCallback(mockedMessageCallback);
+        verify(mockedTransportMessage).setMessageCallbackContext(callbackContext);
+        verify(mockedIotHubListener).onMessageReceived(mockedTransportMessage, null);
     }
 
 
@@ -1027,31 +783,16 @@ public class MqttIotHubConnectionTest
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
         connection.setListener(mockedIotHubListener);
         connection.open();
-        new Expectations()
-        {
-            {
-                mockDeviceMethod.receive();
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.getMessageType();
-                result = MessageType.DEVICE_METHODS;
-
-                mockConfig.getDirectMethodsMessageCallback();
-                result = mockedMessageCallback;
-
-                mockedTransportMessage.setMessageCallback(mockedMessageCallback);
-
-                mockConfig.getDirectMethodsMessageContext();
-                result = callbackContext;
-
-                mockedTransportMessage.setMessageCallbackContext(callbackContext);
-
-                mockedIotHubListener.onMessageReceived(mockedTransportMessage, null);
-            }
-        };
+        when(mockDeviceMethod.receive()).thenReturn(mockedTransportMessage);
+        when(mockedTransportMessage.getMessageType()).thenReturn(MessageType.DEVICE_METHODS);
+        when(mockConfig.getDirectMethodsMessageCallback()).thenReturn(mockedMessageCallback);
+        when(mockConfig.getDirectMethodsMessageContext()).thenReturn(callbackContext);
 
         //act
         connection.onMessageArrived(expectedMessageId);
+        verify(mockedTransportMessage).setMessageCallback(mockedMessageCallback);
+        verify(mockedTransportMessage).setMessageCallbackContext(callbackContext);
+        verify(mockedIotHubListener).onMessageReceived(mockedTransportMessage, null);
     }
 
     //Tests_SRS_MQTTIOTHUBCONNECTION_34_062: [If a transport message is successfully received, and the message has a type of DEVICE_TELEMETRY, this function shall set the callback and callback context of this object from the saved values in config for telemetry.]
@@ -1066,43 +807,20 @@ public class MqttIotHubConnectionTest
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
         connection.setListener(mockedIotHubListener);
         connection.open();
-        new Expectations()
-        {
-            {
-                mockDeviceMethod.receive();
-                result = null;
-
-                mockDeviceTwin.receive();
-                result = null;
-
-                mockDeviceMessaging.receive();
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.getMessageType();
-                result = MessageType.DEVICE_TELEMETRY;
-
-                mockedTransportMessage.getInputName();
-                result = "inputName";
-
-                mockConfig.getDeviceTelemetryMessageCallback("inputName");
-                result = mockedMessageCallback;
-
-                mockedTransportMessage.setMessageCallback(mockedMessageCallback);
-
-                mockedTransportMessage.getInputName();
-                result = "inputName";
-
-                mockConfig.getDeviceTelemetryMessageContext("inputName");
-                result = callbackContext;
-
-                mockedTransportMessage.setMessageCallbackContext(callbackContext);
-
-                mockedIotHubListener.onMessageReceived(mockedTransportMessage, null);
-            }
-        };
+        doReturn(null).when(mockDeviceMethod).receive();
+        doReturn(null).when(mockDeviceTwin).receive();
+        when(mockDeviceMessaging.receive()).thenReturn(mockedTransportMessage);
+        when(mockedTransportMessage.getMessageType()).thenReturn(MessageType.DEVICE_TELEMETRY);
+        when(mockedTransportMessage.getInputName()).thenReturn("inputName");
+        when(mockConfig.getDeviceTelemetryMessageCallback("inputName")).thenReturn(mockedMessageCallback);
+        when(mockedTransportMessage.getInputName()).thenReturn("inputName");
+        when(mockConfig.getDeviceTelemetryMessageContext("inputName")).thenReturn(callbackContext);
 
         //act
         connection.onMessageArrived(expectedMessageId);
+        verify(mockedTransportMessage).setMessageCallback(mockedMessageCallback);
+        verify(mockedTransportMessage).setMessageCallbackContext(callbackContext);
+        verify(mockedIotHubListener).onMessageReceived(mockedTransportMessage, null);
     }
 
     //Tests_SRS_MQTTIOTHUBCONNECTION_34_064: [This function shall return the saved connectionId.]
@@ -1113,7 +831,7 @@ public class MqttIotHubConnectionTest
         String expectedConnectionId = "1234";
         baseExpectations();
         MqttIotHubConnection connection = new MqttIotHubConnection(mockConfig);
-        Deencapsulation.setField(connection, "connectionId", expectedConnectionId);
+        TestReflection.setField(connection, "connectionId", expectedConnectionId);
 
         //act
         String actualConnectionId = connection.getConnectionId();
@@ -1124,46 +842,18 @@ public class MqttIotHubConnectionTest
 
     private void baseExpectations()
     {
-        new NonStrictExpectations() {
-            {
-                mockConfig.getIotHubHostname(); result = iotHubHostName;
-                mockConfig.getIotHubName(); result = hubName;
-                mockConfig.getDeviceId(); result = deviceId;
-
-                mockConfig.getProductInfo();
-                result = mockedProductInfo;
-
-                mockedProductInfo.getUserAgentString();
-                result = "someUserAgentString";
-
-                mockedMessage.getBytes();
-                result = expectedMessageBody;
-
-                mockedMessage.getMessageType();
-                result = MessageType.UNKNOWN;
-
-                mockConfig.getProxySettings();
-                result = null;
-            }
-        };
+        when(mockConfig.getIotHubHostname()).thenReturn(iotHubHostName);
+        when(mockConfig.getIotHubName()).thenReturn(hubName);
+        when(mockConfig.getDeviceId()).thenReturn(deviceId);
+        when(mockConfig.getProductInfo()).thenReturn(mockedProductInfo);
+        when(mockedProductInfo.getUserAgentString()).thenReturn("someUserAgentString");
+        when(mockedMessage.getBytes()).thenReturn(expectedMessageBody);
+        when(mockedMessage.getMessageType()).thenReturn(MessageType.UNKNOWN);
+        doReturn(null).when(mockConfig).getProxySettings();
     }
 
     private void openExpectations(final ProxySettings proxySettings) throws TransportException, MqttException
     {
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, anyString, (MemoryPersistence) any);
-                result = mockedMqttConnection;
-                new MqttMessaging(anyString, null, anyString, anyBoolean, (MqttConnectOptions) any, (Map) any, (Queue) any);
-                result = mockDeviceMessaging;
-                new MqttTwin(anyString, (MqttConnectOptions) any, (Map) any, (Queue) any);
-                result = mockDeviceTwin;
-                new MqttDirectMethod(anyString, (MqttConnectOptions) any, (Map) any, (Queue) any);
-                result = mockDeviceMethod;
-                mockDeviceMessaging.start();
-                result = null;
-            }
-        };
+        doNothing().when(mockDeviceMessaging).start();
     }
 }

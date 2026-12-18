@@ -5,23 +5,41 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.transport.mqtt;
 
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.integration.junit4.JMockit;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import org.junit.Assert;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.Assert.assertEquals;
 
 /** Unit tests for MqttMessage.
  * Coverage : 100% method, 100% line */
-@RunWith(JMockit.class)
 public class MqttMessageTest
 {
+    private org.mockito.MockedConstruction<org.eclipse.paho.client.mqttv3.MqttMessage> orgeclipsepahoclientmqttv3MqttMessageConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> orgeclipsepahoclientmqttv3MqttMessageConstructionContexts = new java.util.ArrayList<>();
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockedMqttMessage = mock(org.eclipse.paho.client.mqttv3.MqttMessage.class, RETURNS_DEEP_STUBS);
+        orgeclipsepahoclientmqttv3MqttMessageConstruction = mockConstruction(org.eclipse.paho.client.mqttv3.MqttMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedMqttMessage)), (mock, context) -> orgeclipsepahoclientmqttv3MqttMessageConstructionContexts.add(context));
+    }
+
+    @org.junit.After
+    public void closeMocks() throws Throwable
+    {
+        try
+        {
+        }
+        finally
+        {
+            if (orgeclipsepahoclientmqttv3MqttMessageConstruction != null) orgeclipsepahoclientmqttv3MqttMessageConstruction.close();
+        }
+    }
+
     private static final String TEST_TOPIC = "testTopic";
     private static final String TEST_TOPIC_2 = "testTopic_2";
 
@@ -29,121 +47,84 @@ public class MqttMessageTest
 
     private final byte[] mockedPayload = "somePayload".getBytes(StandardCharsets.UTF_8);
 
-    @Mocked
     private org.eclipse.paho.client.mqttv3.MqttMessage mockedMqttMessage;
 
     @Test
-    public void MqttMessageConstructorTopicSucceeds()
+    public void MqttMessageConstructorTopicSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         MqttMessage mqttMessage = new MqttMessage(TEST_TOPIC);
 
         //assert
-        assertEquals(TEST_TOPIC, Deencapsulation.getField(mqttMessage, "topic"));
+        assertEquals(TEST_TOPIC, TestReflection.getField(mqttMessage, "topic"));
     }
 
     @Test
-    public void MqttMessageConstructorMessage0Succeeds()
+    public void MqttMessageConstructorMessage0Succeeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttMessage.getPayload();
-                result = mockedPayload;
-
-                mockedMqttMessage.getQos();
-                result = 0;
-            }
-        };
+        doReturn(mockedPayload).when(mockedMqttMessage).getPayload();
+        doReturn(0).when(mockedMqttMessage).getQos();
 
         // Act
         MqttMessage mqttMessage = new MqttMessage(TEST_TOPIC, mockedMqttMessage);
 
         //assert
-        assertEquals(TEST_TOPIC, Deencapsulation.getField(mqttMessage, "topic"));
-        assertEquals(MqttQos.DELIVER_AT_MOST_ONCE, Deencapsulation.getField(mqttMessage, "qos"));
+        assertEquals(TEST_TOPIC, TestReflection.getField(mqttMessage, "topic"));
+        assertEquals(MqttQos.DELIVER_AT_MOST_ONCE, TestReflection.getField(mqttMessage, "qos"));
     }
 
     @Test
-    public void MqttMessageConstructorMessage1Succeeds()
+    public void MqttMessageConstructorMessage1Succeeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttMessage.getPayload();
-                result = mockedPayload;
-
-                mockedMqttMessage.getQos();
-                result = 1;
-            }
-        };
+        doReturn(mockedPayload).when(mockedMqttMessage).getPayload();
+        doReturn(1).when(mockedMqttMessage).getQos();
 
         // Act
         MqttMessage mqttMessage = new MqttMessage(TEST_TOPIC, mockedMqttMessage);
 
         //assert
-        assertEquals(TEST_TOPIC, Deencapsulation.getField(mqttMessage, "topic"));
-        assertEquals(MqttQos.DELIVER_FAILURE, Deencapsulation.getField(mqttMessage, "qos"));
+        assertEquals(TEST_TOPIC, TestReflection.getField(mqttMessage, "topic"));
+        assertEquals(MqttQos.DELIVER_FAILURE, TestReflection.getField(mqttMessage, "qos"));
     }
 
     @Test
-    public void MqttMessageConstructorMessage2Succeeds()
+    public void MqttMessageConstructorMessage2Succeeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttMessage.getPayload();
-                result = mockedPayload;
-
-                mockedMqttMessage.getQos();
-                result = 2;
-            }
-        };
+        doReturn(mockedPayload).when(mockedMqttMessage).getPayload();
+        doReturn(2).when(mockedMqttMessage).getQos();
 
         // Act
         MqttMessage mqttMessage = new MqttMessage(TEST_TOPIC, mockedMqttMessage);
 
         //assert
-        assertEquals(TEST_TOPIC, Deencapsulation.getField(mqttMessage, "topic"));
-        assertEquals(MqttQos.DELIVER_EXACTLY_ONCE, Deencapsulation.getField(mqttMessage, "qos"));
+        assertEquals(TEST_TOPIC, TestReflection.getField(mqttMessage, "topic"));
+        assertEquals(MqttQos.DELIVER_EXACTLY_ONCE, TestReflection.getField(mqttMessage, "qos"));
     }
 
     @Test
-    public void MqttMessageConstructorPayloadSucceeds()
+    public void MqttMessageConstructorPayloadSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         MqttMessage mqttMessage = new MqttMessage(TEST_TOPIC, mockedPayload);
 
         //assert
-        assertEquals(TEST_TOPIC, Deencapsulation.getField(mqttMessage, "topic"));
+        assertEquals(TEST_TOPIC, TestReflection.getField(mqttMessage, "topic"));
     }
 
     @Test
-    public void retrieveQosValueSucceeds()
+    public void retrieveQosValueSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         MqttMessage.retrieveQosValue(MqttQos.DELIVER_UNKNOWN);
@@ -157,35 +138,27 @@ public class MqttMessageTest
     }
 
     @Test
-    public void setTopicSucceeds()
+    public void setTopicSucceeds() throws Exception
     {
         // Arrange
         MqttMessage mqttMessage = new MqttMessage(TEST_TOPIC);
 
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         mqttMessage.setTopic(TEST_TOPIC_2);
 
         //assert
-        assertEquals(TEST_TOPIC_2, Deencapsulation.getField(mqttMessage, "topic"));
+        assertEquals(TEST_TOPIC_2, TestReflection.getField(mqttMessage, "topic"));
     }
 
     @Test
-    public void getTopicSucceeds()
+    public void getTopicSucceeds() throws Exception
     {
         // Arrange
         MqttMessage mqttMessage = new MqttMessage(TEST_TOPIC);
 
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
 
@@ -194,16 +167,12 @@ public class MqttMessageTest
     }
 
     @Test
-    public void getPayloadSucceeds()
+    public void getPayloadSucceeds() throws Exception
     {
         // Arrange
         MqttMessage mqttMessage = new MqttMessage(TEST_TOPIC);
 
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
 
@@ -212,16 +181,12 @@ public class MqttMessageTest
     }
 
     @Test
-    public void setPayloadSucceeds()
+    public void setPayloadSucceeds() throws Exception
     {
         // Arrange
         MqttMessage mqttMessage = new MqttMessage(TEST_TOPIC);
 
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         mqttMessage.setPayload(mockedPayload);
@@ -231,16 +196,12 @@ public class MqttMessageTest
     }
 
     @Test
-    public void setQosSucceeds()
+    public void setQosSucceeds() throws Exception
     {
         // Arrange
         MqttMessage mqttMessage = new MqttMessage(TEST_TOPIC);
 
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         mqttMessage.setQos(MqttQos.DELIVER_AT_MOST_ONCE);
@@ -250,18 +211,12 @@ public class MqttMessageTest
     }
 
     @Test
-    public void getMqttMessageNoPayloadSucceeds()
+    public void getMqttMessageNoPayloadSucceeds() throws Exception
     {
         // Arrange
         MqttMessage mqttMessage = new MqttMessage(TEST_TOPIC);
 
-        new NonStrictExpectations()
-        {
-            {
-                new org.eclipse.paho.client.mqttv3.MqttMessage();
-                result = mockedMqttMessage;
-            }
-        };
+
 
         // Act
         org.eclipse.paho.client.mqttv3.MqttMessage pahoMessage = mqttMessage.getMqttMessage();

@@ -11,8 +11,13 @@ import com.microsoft.azure.sdk.iot.device.transport.https.HttpsIotHubConnection;
 import com.microsoft.azure.sdk.iot.device.transport.https.exceptions.UnauthorizedException;
 import com.microsoft.azure.sdk.iot.device.transport.mqtt.MqttIotHubConnection;
 import com.microsoft.azure.sdk.iot.device.transport.mqtt.exceptions.MqttUnauthorizedException;
-import mockit.*;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedConstruction;
+import org.mockito.MockedStatic;
+
+import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 import java.util.*;
@@ -23,70 +28,99 @@ import static com.microsoft.azure.sdk.iot.device.transport.IotHubConnectionStatu
 import static junit.framework.TestCase.*;
 
 /**
- * Unit tests for IotHubTransportPacket.
+ * Unit tests for IotHubTransport.
  */
 @SuppressWarnings("ThrowableNotThrown")
 public class IotHubTransportTest
 {
-    @Mocked
-    ClientConfiguration mockedConfig;
+    private MockedConstruction<AmqpsIotHubConnection> constructedAmqpsIotHubConnection;
+    private final List<List<?>> constructedAmqpsIotHubConnectionArguments = new ArrayList<>();
+    private MockedConstruction<MqttIotHubConnection> constructedMqttIotHubConnection;
+    private final List<List<?>> constructedMqttIotHubConnectionArguments = new ArrayList<>();
+    private MockedConstruction<HttpsIotHubConnection> constructedHttpsIotHubConnection;
+    private final List<List<?>> constructedHttpsIotHubConnectionArguments = new ArrayList<>();
+    private MockedConstruction<Thread> cleanupThreads;
+    private MockedStatic<Executors> executors;
+    @org.junit.Before
+    public void initializeMockitoScopes()
+    {
+        // Avoid background cleanup workers while exercising the real transport logic.
+        cleanupThreads = mockConstruction(Thread.class);
+        executors = mockStatic(Executors.class);
+        executors.when(() -> Executors.newScheduledThreadPool(1)).thenReturn(mockedScheduledExecutorService);
+        constructedAmqpsIotHubConnection = mockConstruction(AmqpsIotHubConnection.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedAmqpsIotHubConnection)), (mock, context) -> constructedAmqpsIotHubConnectionArguments.add(context.arguments()));
+        constructedMqttIotHubConnection = mockConstruction(MqttIotHubConnection.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedMqttIotHubConnection)), (mock, context) -> constructedMqttIotHubConnectionArguments.add(context.arguments()));
+        constructedHttpsIotHubConnection = mockConstruction(HttpsIotHubConnection.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedHttpsIotHubConnection)), (mock, context) -> constructedHttpsIotHubConnectionArguments.add(context.arguments()));
+        when(mockedPacket.getMessage()).thenReturn(mockedMessage);
+        when(mockedPacket.getCallback()).thenReturn(mockedEventCallback);
+        when(mockedPacket.getDeviceId()).thenReturn("someDeviceId");
+        when(mockedMessage.getMessageId()).thenReturn("messageId");
+        when(mockedTransportMessage.getMessageId()).thenReturn("messageId");
+        when(mockedTransportException.toIotHubClientException()).thenReturn(
+                new IotHubClientException(IotHubStatusCode.ERROR));
+        when(mockedIothubServiceException.toIotHubClientException()).thenAnswer(
+                invocation -> new IotHubClientException(mockedIothubServiceException.getStatusCode()));
+    }
 
-    @Mocked
-    Message mockedMessage;
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (executors != null) executors.close();
+        if (cleanupThreads != null) cleanupThreads.close();
+        if (constructedAmqpsIotHubConnection != null) constructedAmqpsIotHubConnection.close();
+        if (constructedMqttIotHubConnection != null) constructedMqttIotHubConnection.close();
+        if (constructedHttpsIotHubConnection != null) constructedHttpsIotHubConnection.close();
+    }
 
-    @Mocked
-    IotHubTransportMessage mockedTransportMessage;
+    private void verifyStatusChange(IotHubConnectionStatus status,
+            IotHubConnectionStatusChangeReason reason, Throwable cause)
+    {
+        ArgumentCaptor<ConnectionStatusChangeContext> context =
+                ArgumentCaptor.forClass(ConnectionStatusChangeContext.class);
+        verify(mockedIotHubConnectionStatusChangeCallback).onStatusChanged(context.capture());
+        assertEquals(status, context.getValue().getNewStatus());
+        assertEquals(reason, context.getValue().getNewStatusReason());
+        assertSame(cause, context.getValue().getCause());
+    }
 
-    @Mocked
-    TransportException mockedTransportException;
+    private IotHubStatusCode mockedStatus = IotHubStatusCode.ERROR;
+    private UnauthorizedException mockedUnauthorizedException = mock(UnauthorizedException.class);
+    private MqttUnauthorizedException mockedUnauthorizedExceptionMqttUnauthorizedException = mock(MqttUnauthorizedException.class);
+    private AmqpUnauthorizedAccessException mockedUnauthorizedExceptionAmqpUnauthorizedAccessException = mock(AmqpUnauthorizedAccessException.class);
 
-    @Mocked
-    IotHubTransportPacket mockedPacket;
+    ClientConfiguration mockedConfig = mock(ClientConfiguration.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    MessageSentCallback mockedEventCallback;
+    Message mockedMessage = mock(Message.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    ScheduledExecutorService mockedScheduledExecutorService;
+    IotHubTransportMessage mockedTransportMessage = mock(IotHubTransportMessage.class, RETURNS_DEEP_STUBS);
 
-    @Mocked
-    IotHubTransportConnection mockedIotHubTransportConnection;
+    TransportException mockedTransportException = mock(TransportException.class);
 
-    @Mocked
-    HttpsIotHubConnection mockedHttpsIotHubConnection;
+    IotHubTransportPacket mockedPacket = mock(IotHubTransportPacket.class);
 
-    @Mocked
-    AmqpsIotHubConnection mockedAmqpsIotHubConnection;
+    MessageSentCallback mockedEventCallback = mock(MessageSentCallback.class);
 
-    @Mocked
-    MqttIotHubConnection mockedMqttIotHubConnection;
+    ScheduledExecutorService mockedScheduledExecutorService = mock(ScheduledExecutorService.class);
 
-    @Mocked
-    IotHubConnectionStatusChangeCallback mockedIotHubConnectionStatusChangeCallback;
+    IotHubTransportConnection mockedIotHubTransportConnection = mock(IotHubTransportConnection.class);
 
-    @Mocked
-    IotHubConnectionStatusChangeReason mockedIotHubConnectionStatusChangeReason;
+    HttpsIotHubConnection mockedHttpsIotHubConnection = mock(HttpsIotHubConnection.class);
 
-    @Mocked
-    RetryPolicy mockedRetryPolicy;
+    AmqpsIotHubConnection mockedAmqpsIotHubConnection = mock(AmqpsIotHubConnection.class);
 
-    @Mocked
-    RetryDecision mockedRetryDecision;
+    MqttIotHubConnection mockedMqttIotHubConnection = mock(MqttIotHubConnection.class);
 
-    @Mocked
-    MessageCallback mockedMessageCallback;
+    IotHubConnectionStatusChangeCallback mockedIotHubConnectionStatusChangeCallback = mock(IotHubConnectionStatusChangeCallback.class);
 
-    @Mocked
-    ScheduledExecutorService mockedTaskScheduler;
+    RetryPolicy mockedRetryPolicy = mock(RetryPolicy.class);
 
-    @Mocked
-    IotHubTransport.MessageRetryRunnable mockedMessageRetryRunnable;
+    RetryDecision mockedRetryDecision = mock(RetryDecision.class);
 
-    @Mocked
-    IotHubServiceException mockedIothubServiceException;
+    MessageCallback mockedMessageCallback = mock(MessageCallback.class);
 
-    @Mocked
-    Executors mockExecutors;
+    ScheduledExecutorService mockedTaskScheduler = mock(ScheduledExecutorService.class);
+
+    IotHubServiceException mockedIothubServiceException = mock(IotHubServiceException.class);
 
     //Tests_SRS_IOTHUBTRANSPORT_34_001: [The constructor shall save the default config.]
     //Tests_SRS_IOTHUBTRANSPORT_34_003: [The constructor shall set the connection status as DISCONNECTED and the current retry attempt to 0.]
@@ -94,18 +128,12 @@ public class IotHubTransportTest
     public void constructorSucceeds()
     {
         //act
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
         //assert
-        assertEquals(DISCONNECTED, Deencapsulation.getField(transport, "connectionStatus"));
-        Map<String, ClientConfiguration> configs = Deencapsulation.getField(transport, "deviceClientConfigs");
+        assertEquals(DISCONNECTED, TestReflection.getField(transport, "connectionStatus"));
+        Map<String, ClientConfiguration> configs = TestReflection.getField(transport, "deviceClientConfigs");
         assertEquals(1, configs.size());
         assertEquals(configs.values().iterator().next(), mockedConfig);
     }
@@ -124,40 +152,23 @@ public class IotHubTransportTest
     public void onMessageSentRetrievesFromInProgressAndCallsHandleMessageExceptionForTransportException()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         final String messageId = "1234";
         final Map<String, IotHubTransportPacket> inProgressPackets = new ConcurrentHashMap<>();
         inProgressPackets.put(messageId, mockedPacket);
-        Deencapsulation.setField(transport, "connectionStatus", CONNECTED);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressPackets);
-        new Expectations(IotHubTransport.class)
-        {
-            {
-                mockedMessage.getMessageId();
-                result = messageId;
-
-                Deencapsulation.invoke(transport, "handleMessageException", new Class[] {IotHubTransportPacket.class, TransportException.class}, mockedPacket, mockedTransportException);
-            }
-        };
+        TestReflection.setField(transport, "connectionStatus", CONNECTED);
+        TestReflection.setField(transport, "inProgressPackets", inProgressPackets);
+        when(mockedMessage.getMessageId()).thenReturn(messageId);
 
         //act
         transport.onMessageSent(mockedMessage, null, mockedTransportException);
 
         //assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(transport, "handleMessageException", new Class[] {IotHubTransportPacket.class, TransportException.class}, mockedPacket, mockedTransportException);
-                times = 1;
-            }
-        };
+        assertTrue(inProgressPackets.isEmpty());
+        verify(mockedPacket).incrementRetryAttempt();
+        verify(mockedPacket).setStatus(IotHubStatusCode.ERROR);
+        assertTrue(transport.hasCallbacksToExecute());
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_005: [If there was a packet in the inProgressPackets queue tied to the provided message, and the provided throwable is null, this function shall set the status of that packet to OK and add it to the callbacks queue.]
@@ -165,41 +176,23 @@ public class IotHubTransportTest
     public void onMessageSentRetrievesFromInProgressAndAddsToCallbackForNoException()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         final String messageId = "1234";
         final Map<String, IotHubTransportPacket> inProgressPackets = new ConcurrentHashMap<>();
         inProgressPackets.put(messageId, mockedPacket);
-        Deencapsulation.setField(transport, "connectionStatus", CONNECTED);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressPackets);
-        new NonStrictExpectations()
-        {
-            {
-                mockedMessage.getMessageId();
-                result = messageId;
-            }
-        };
+        TestReflection.setField(transport, "connectionStatus", CONNECTED);
+        TestReflection.setField(transport, "inProgressPackets", inProgressPackets);
+        when(mockedMessage.getMessageId()).thenReturn(messageId);
 
         //act
         transport.onMessageSent(mockedMessage, null, null);
 
         //assert
-        Queue<IotHubTransportPacket> callbackPacketsQueue = Deencapsulation.getField(transport, "callbackPacketsQueue");
+        Queue<IotHubTransportPacket> callbackPacketsQueue = TestReflection.getField(transport, "callbackPacketsQueue");
         assertEquals(1, callbackPacketsQueue.size());
         assertTrue(callbackPacketsQueue.contains(mockedPacket));
-        new Verifications()
-        {
-            {
-                mockedPacket.setStatus(IotHubStatusCode.OK);
-                times = 1;
-            }
-        };
+        verify(mockedPacket, times(1)).setStatus(IotHubStatusCode.OK);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_009: [If this function is called with a non-null message and a null exception, this function shall add that message to the receivedMessagesQueue.]
@@ -207,20 +200,14 @@ public class IotHubTransportTest
     public void onMessageReceivedWithMessageAndNoExceptionAddsToQueue()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
         //act
         transport.onMessageReceived(mockedTransportMessage, null);
 
         //assert
-        Queue<IotHubTransportPacket> receivedMessagesQueue = Deencapsulation.getField(transport, "receivedMessagesQueue");
+        Queue<IotHubTransportPacket> receivedMessagesQueue = TestReflection.getField(transport, "receivedMessagesQueue");
         assertEquals(1, receivedMessagesQueue.size());
         assertEquals(mockedTransportMessage, receivedMessagesQueue.poll());
     }
@@ -230,41 +217,19 @@ public class IotHubTransportTest
     public void onConnectionEstablishedCallsUpdateStatus()
     {
         //arrange
-        final StringBuilder methodsCalled = new StringBuilder();
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void updateStatus(IotHubConnectionStatus newConnectionStatus, IotHubConnectionStatusChangeReason reason, Throwable throwable)
-            {
-                if (newConnectionStatus == CONNECTED && reason == CONNECTION_OK)
-                {
-                    methodsCalled.append("updateStatus");
-                }
-            }
-        };
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         final String expectedConnectionId = "1234";
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
 
-        new Expectations()
-        {
-            {
-                mockedIotHubTransportConnection.getConnectionId();
-                result = expectedConnectionId;
-            }
-        };
+        when(mockedIotHubTransportConnection.getConnectionId()).thenReturn(expectedConnectionId);
 
         //act
         transport.onConnectionEstablished(expectedConnectionId);
 
         //assert
-        assertEquals("updateStatus", methodsCalled.toString());
+        assertEquals(CONNECTED, TestReflection.getField(transport, "connectionStatus"));
+        verifyStatusChange(CONNECTED, CONNECTION_OK, null);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_016: [If the connection status of this object is DISCONNECTED_RETRYING, this function shall throw a TransportException.]
@@ -272,15 +237,9 @@ public class IotHubTransportTest
     public void openThrowsIfConnectionStatusIsDisconnectedRetrying() throws IotHubClientException, TransportException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", DISCONNECTED_RETRYING);
+        TestReflection.setField(transport, "connectionStatus", DISCONNECTED_RETRYING);
         Collection<ClientConfiguration> configs = new ArrayList<>();
         configs.add(mockedConfig);
 
@@ -293,38 +252,22 @@ public class IotHubTransportTest
     public void openCallsOpenConnection() throws IotHubClientException, TransportException
     {
         //arrange
-        final StringBuilder verifier = new StringBuilder();
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", DISCONNECTED);
+        TestReflection.setField(transport, "connectionStatus", DISCONNECTED);
         Collection<ClientConfiguration> configs = new ArrayList<>();
         configs.add(mockedConfig);
 
-        new MockUp<IotHubTransport>()
-        {
-            @Mock boolean isSasTokenExpired()
-            {
-                return false;
-            }
-
-            @Mock void openConnection()
-            {
-                verifier.append("Success");
-            }
-        };
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
 
         //act
         transport.open(false);
 
         //assert
-        assertTrue(verifier.toString().equalsIgnoreCase("Success"));
+        verify(mockedIotHubTransportConnection).setListener(transport);
+        verify(mockedIotHubTransportConnection).open();
+        assertEquals(CONNECTED, TestReflection.getField(transport, "connectionStatus"));
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_017: [If the connection status of this object is CONNECTED, this function shall do nothing.]
@@ -332,29 +275,19 @@ public class IotHubTransportTest
     public void openDoesNothingIfConnectionStatusIsConnected() throws IotHubClientException, TransportException
     {
         //arrange
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void openConnection()
-            {
-                fail("This method should not be called");
-            }
-        };
-
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", CONNECTED);
+        TestReflection.setField(transport, "connectionStatus", CONNECTED);
         Collection<ClientConfiguration> configs = new ArrayList<>();
         configs.add(mockedConfig);
 
         //act
         transport.open(false);
+        assertTrue(constructedHttpsIotHubConnection.constructed().isEmpty());
+        assertTrue(constructedMqttIotHubConnection.constructed().isEmpty());
+        assertTrue(constructedAmqpsIotHubConnection.constructed().isEmpty());
+        verifyNoInteractions(mockedIotHubTransportConnection);
     }
 
 
@@ -363,13 +296,7 @@ public class IotHubTransportTest
     public void closeThrowsForNullReason() throws IotHubClientException, TransportException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
         //act
@@ -385,22 +312,7 @@ public class IotHubTransportTest
     public void closeMovesAllWaitingAndInProgressMessagesToCallbackQueueWithStatusMessageCancelledOnClose() throws IotHubClientException, TransportException
     {
         //arrange
-        final StringBuilder methodsCalled = new StringBuilder();
-        new MockUp<IotHubTransport>()
-        {
-            @Mock  void invokeCallbacks()
-            {
-                methodsCalled.append("invokeCallbacks");
-            }
-
-            @Mock void updateStatus(IotHubConnectionStatus newConnectionStatus, IotHubConnectionStatusChangeReason reason, Throwable throwable)
-            {
-                if (newConnectionStatus == DISCONNECTED && reason == RETRY_EXPIRED)
-                {
-                    methodsCalled.append("updateStatus");
-                }
-            }
-        };
+        when(mockedPacket.getStatus()).thenReturn(IotHubStatusCode.MESSAGE_CANCELLED_ONCLOSE);
         final Queue<IotHubTransportPacket> waitingPacketsQueue = new ConcurrentLinkedQueue<>();
         final Map<String, IotHubTransportPacket> inProgressPackets = new ConcurrentHashMap<>();
         final Queue<IotHubTransportPacket> callbackPacketsQueue = new ConcurrentLinkedQueue<>();
@@ -409,47 +321,30 @@ public class IotHubTransportTest
         inProgressPackets.put("1", mockedPacket);
         inProgressPackets.put("2", mockedPacket);
 
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", CONNECTED);
-        Deencapsulation.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressPackets);
-        Deencapsulation.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
-        Deencapsulation.setField(transport, "taskScheduler", mockedScheduledExecutorService);
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
+        TestReflection.setField(transport, "connectionStatus", CONNECTED);
+        TestReflection.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
+        TestReflection.setField(transport, "inProgressPackets", inProgressPackets);
+        TestReflection.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
+        TestReflection.setField(transport, "taskScheduler", mockedScheduledExecutorService);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
 
-        new Expectations()
-        {
-            {
-                mockedPacket.setStatus(IotHubStatusCode.MESSAGE_CANCELLED_ONCLOSE);
-                times = 4;
-            }
-        };
+
 
         //act
         transport.close(RETRY_EXPIRED, mockedTransportException);
 
         //assert
-        assertEquals(4, callbackPacketsQueue.size());
-        while (!callbackPacketsQueue.isEmpty())
-        {
-            assertEquals(mockedPacket, callbackPacketsQueue.poll());
-        }
-        new Verifications()
-        {
-            {
-                mockedIotHubTransportConnection.close();
-                times = 1;
-            }
-        };
-        assertTrue(methodsCalled.toString().contains("updateStatus"));
-        assertTrue(methodsCalled.toString().contains("invokeCallbacks"));
+        assertTrue(waitingPacketsQueue.isEmpty());
+        assertTrue(inProgressPackets.isEmpty());
+        assertTrue(callbackPacketsQueue.isEmpty());
+        verify(mockedPacket, times(4)).setStatus(IotHubStatusCode.MESSAGE_CANCELLED_ONCLOSE);
+        verify(mockedEventCallback, times(4)).onMessageSent(
+                eq(mockedMessage), any(IotHubClientException.class), isNull());
+        verify(mockedIotHubTransportConnection, times(1)).close();
+        assertEquals(DISCONNECTED, TestReflection.getField(transport, "connectionStatus"));
+        verifyStatusChange(DISCONNECTED, RETRY_EXPIRED, mockedTransportException);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_032: [If the provided exception is not a TransportException, this function shall return COMMUNICATION_ERROR.]
@@ -457,17 +352,11 @@ public class IotHubTransportTest
     public void exceptionToStatusChangeReasonWithNonTransportException()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
         //act
-        IotHubConnectionStatusChangeReason reason = Deencapsulation.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, new IOException());
+        IotHubConnectionStatusChangeReason reason = TestReflection.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, new IOException());
 
         //assert
         assertEquals(COMMUNICATION_ERROR, reason);
@@ -478,25 +367,13 @@ public class IotHubTransportTest
     public void exceptionToStatusChangeReasonWithRetryableTransportException()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedTransportException.isRetryable();
-                result = true;
-            }
-        };
+        when(mockedTransportException.isRetryable()).thenReturn(true);
 
         //act
-        IotHubConnectionStatusChangeReason reason = Deencapsulation.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, mockedTransportException);
+        IotHubConnectionStatusChangeReason reason = TestReflection.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, mockedTransportException);
 
         //assert
         assertEquals(NO_NETWORK, reason);
@@ -507,25 +384,14 @@ public class IotHubTransportTest
     public void exceptionToStatusChangeReasonSasTokenExpired()
     {
         //arrange
-        new MockUp<IotHubTransport>()
-        {
-            @Mock boolean isSasTokenExpired()
-            {
-                return true;
-            }
-        };
+        when(mockedConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.SAS_TOKEN);
+        when(mockedConfig.getSasTokenAuthentication().isSasTokenExpired()).thenReturn(true);
 
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
         //act
-        IotHubConnectionStatusChangeReason reason = Deencapsulation.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, mockedTransportException);
+        IotHubConnectionStatusChangeReason reason = TestReflection.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, mockedTransportException);
 
         //assert
         assertEquals(EXPIRED_SAS_TOKEN, reason);
@@ -533,31 +399,17 @@ public class IotHubTransportTest
 
     //Tests_SRS_IOTHUBTRANSPORT_34_035: [If the provided exception is a TransportException that isn't retryable and the saved sas token has not expired, but the exception is an unauthorized exception, this function shall return BAD_CREDENTIAL]
     @Test
-    public void exceptionToStatusChangeReasonBadCredentialForAmqpUnauthorizedException(@Mocked final AmqpUnauthorizedAccessException mockedUnauthorizedException)
+    public void exceptionToStatusChangeReasonBadCredentialForAmqpUnauthorizedException()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
-        new NonStrictExpectations(IotHubTransport.class)
-        {
-            {
-                mockedTransportException.isRetryable();
-                result = false;
-
-                Deencapsulation.invoke(transport, "isSasTokenExpired");
-                result = false;
-            }
-        };
+        when(mockedTransportException.isRetryable()).thenReturn(false);
+        when(mockedConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.X509_CERTIFICATE);
 
         //act
-        IotHubConnectionStatusChangeReason reason = Deencapsulation.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, mockedUnauthorizedException);
+        IotHubConnectionStatusChangeReason reason = TestReflection.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, mockedUnauthorizedExceptionAmqpUnauthorizedAccessException);
 
         //assert
         assertEquals(BAD_CREDENTIAL, reason);
@@ -565,31 +417,17 @@ public class IotHubTransportTest
 
     //Tests_SRS_IOTHUBTRANSPORT_34_035: [If the provided exception is a TransportException that isn't retryable and the saved sas token has not expired, but the exception is an unauthorized exception, this function shall return BAD_CREDENTIAL]
     @Test
-    public void exceptionToStatusChangeReasonBadCredentialForMqttUnauthorizedException(@Mocked final MqttUnauthorizedException mockedUnauthorizedException)
+    public void exceptionToStatusChangeReasonBadCredentialForMqttUnauthorizedException()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
-        new NonStrictExpectations(IotHubTransport.class)
-        {
-            {
-                mockedTransportException.isRetryable();
-                result = false;
-
-                Deencapsulation.invoke(transport, "isSasTokenExpired");
-                result = false;
-            }
-        };
+        when(mockedTransportException.isRetryable()).thenReturn(false);
+        when(mockedConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.X509_CERTIFICATE);
 
         //act
-        IotHubConnectionStatusChangeReason reason = Deencapsulation.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, mockedUnauthorizedException);
+        IotHubConnectionStatusChangeReason reason = TestReflection.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, mockedUnauthorizedExceptionMqttUnauthorizedException);
 
         //assert
         assertEquals(BAD_CREDENTIAL, reason);
@@ -598,31 +436,17 @@ public class IotHubTransportTest
 
     //Tests_SRS_IOTHUBTRANSPORT_34_035: [If the provided exception is a TransportException that isn't retryable and the saved sas token has not expired, but the exception is an unauthorized exception, this function shall return BAD_CREDENTIAL]
     @Test
-    public void exceptionToStatusChangeReasonBadCredentialForGenericUnauthorizedException(@Mocked final UnauthorizedException mockedUnauthorizedException)
+    public void exceptionToStatusChangeReasonBadCredentialForGenericUnauthorizedException()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
-        new NonStrictExpectations(IotHubTransport.class)
-        {
-            {
-                mockedTransportException.isRetryable();
-                result = false;
-
-                Deencapsulation.invoke(transport, "isSasTokenExpired");
-                result = false;
-            }
-        };
+        when(mockedTransportException.isRetryable()).thenReturn(false);
+        when(mockedConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.X509_CERTIFICATE);
 
         //act
-        IotHubConnectionStatusChangeReason reason = Deencapsulation.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, mockedUnauthorizedException);
+        IotHubConnectionStatusChangeReason reason = TestReflection.invoke(transport, "exceptionToStatusChangeReason", new Class[] {Throwable.class}, mockedUnauthorizedException);
 
         //assert
         assertEquals(BAD_CREDENTIAL, reason);
@@ -637,47 +461,23 @@ public class IotHubTransportTest
     {
         //arrange
 
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
-        new Expectations(IotHubTransport.class)
-        {
-            {
-                mockedConfig.getProtocol();
-                result = IotHubClientProtocol.HTTPS;
-
-                new HttpsIotHubConnection(mockedConfig);
-                result = mockedHttpsIotHubConnection;
-            }
-        };
+        when(mockedConfig.getProtocol()).thenReturn(IotHubClientProtocol.HTTPS);
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        ((Map<String, ClientConfiguration>) Deencapsulation.getField(transport, "deviceClientConfigs")).put("someDeviceId", mockedConfig);
-        Deencapsulation.setField(transport, "iotHubTransportConnection", null);
+        ((Map<String, ClientConfiguration>) TestReflection.getField(transport, "deviceClientConfigs")).put("someDeviceId", mockedConfig);
+        TestReflection.setField(transport, "iotHubTransportConnection", null);
 
         //act
-        Deencapsulation.invoke(transport, "openConnection");
+        TestReflection.invoke(transport, "openConnection");
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedHttpsIotHubConnection.setListener(transport);
-                times = 1;
-
-                mockedHttpsIotHubConnection.open();
-                times = 1;
-
-                Deencapsulation.invoke(transport, "updateStatus",
-                        new Class[] {IotHubConnectionStatus.class, IotHubConnectionStatusChangeReason.class, Throwable.class},
-                        CONNECTED, CONNECTION_OK, null);
-            }
-        };
+        verify(mockedHttpsIotHubConnection, times(1)).setListener(transport);
+        verify(mockedHttpsIotHubConnection, times(1)).open();
+        assertSame(mockedConfig, constructedHttpsIotHubConnectionArguments.get(0).get(0));
+        assertEquals(CONNECTED, TestReflection.getField(transport, "connectionStatus"));
+        verifyStatusChange(CONNECTED, CONNECTION_OK, null);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_036: [If the default config's protocol is MQTT or MQTT_WS, this function shall set this object's iotHubTransportConnection to a new MqttIotHubConnection object.]
@@ -685,42 +485,20 @@ public class IotHubTransportTest
     public void openConnectionWithMqtt() throws TransportException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
-        new Expectations(IotHubTransport.class)
-        {
-            {
-                mockedConfig.getProtocol();
-                result = IotHubClientProtocol.MQTT;
-
-                new MqttIotHubConnection(mockedConfig);
-                result = mockedMqttIotHubConnection;
-            }
-        };
+        when(mockedConfig.getProtocol()).thenReturn(IotHubClientProtocol.MQTT);
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        ((Map<String, ClientConfiguration>) Deencapsulation.getField(transport, "deviceClientConfigs")).put("someDeviceId", mockedConfig);
+        ((Map<String, ClientConfiguration>) TestReflection.getField(transport, "deviceClientConfigs")).put("someDeviceId", mockedConfig);
 
         //act
-        Deencapsulation.invoke(transport, "openConnection");
+        TestReflection.invoke(transport, "openConnection");
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedMqttIotHubConnection.setListener(transport);
-                times = 1;
-
-                mockedMqttIotHubConnection.open();
-                times = 1;
-            }
-        };
+        verify(mockedMqttIotHubConnection, times(1)).setListener(transport);
+        verify(mockedMqttIotHubConnection, times(1)).open();
+        assertSame(mockedConfig, constructedMqttIotHubConnectionArguments.get(0).get(0));
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_036: [If the default config's protocol is MQTT or MQTT_WS, this function shall set this object's iotHubTransportConnection to a new MqttIotHubConnection object.]
@@ -728,42 +506,20 @@ public class IotHubTransportTest
     public void openConnectionWithMqttWS() throws TransportException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
-        new Expectations(IotHubTransport.class)
-        {
-            {
-                mockedConfig.getProtocol();
-                result = IotHubClientProtocol.MQTT_WS;
-
-                new MqttIotHubConnection(mockedConfig);
-                result = mockedMqttIotHubConnection;
-            }
-        };
+        when(mockedConfig.getProtocol()).thenReturn(IotHubClientProtocol.MQTT_WS);
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        ((Map<String, ClientConfiguration>) Deencapsulation.getField(transport, "deviceClientConfigs")).put("someDeviceId", mockedConfig);
+        ((Map<String, ClientConfiguration>) TestReflection.getField(transport, "deviceClientConfigs")).put("someDeviceId", mockedConfig);
 
         //act
-        Deencapsulation.invoke(transport, "openConnection");
+        TestReflection.invoke(transport, "openConnection");
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedMqttIotHubConnection.setListener(transport);
-                times = 1;
-
-                mockedMqttIotHubConnection.open();
-                times = 1;
-            }
-        };
+        verify(mockedMqttIotHubConnection, times(1)).setListener(transport);
+        verify(mockedMqttIotHubConnection, times(1)).open();
+        assertSame(mockedConfig, constructedMqttIotHubConnectionArguments.get(0).get(0));
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_037: [If the default config's protocol is AMQPS or AMQPS_WS, this function shall set this object's iotHubTransportConnection to a new AmqpsIotHubConnection object.]
@@ -771,41 +527,20 @@ public class IotHubTransportTest
     public void openConnectionWithAmqps() throws TransportException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
-        new Expectations(IotHubTransport.class)
-        {
-            {
-                mockedConfig.getProtocol();
-                result = IotHubClientProtocol.AMQPS;
-                new AmqpsIotHubConnection(mockedConfig, anyString);
-                result = mockedAmqpsIotHubConnection;
-            }
-        };
+        when(mockedConfig.getProtocol()).thenReturn(IotHubClientProtocol.AMQPS);
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        ((Map<String, ClientConfiguration>) Deencapsulation.getField(transport, "deviceClientConfigs")).put("someDeviceId", mockedConfig);
+        ((Map<String, ClientConfiguration>) TestReflection.getField(transport, "deviceClientConfigs")).put("someDeviceId", mockedConfig);
 
         //act
-        Deencapsulation.invoke(transport, "openConnection");
+        TestReflection.invoke(transport, "openConnection");
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedAmqpsIotHubConnection.setListener(transport);
-                times = 1;
-
-                mockedAmqpsIotHubConnection.open();
-                times = 1;
-            }
-        };
+        verify(mockedAmqpsIotHubConnection, times(1)).setListener(transport);
+        verify(mockedAmqpsIotHubConnection, times(1)).open();
+        assertSame(mockedConfig, constructedAmqpsIotHubConnectionArguments.get(0).get(0));
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_037: [If the default config's protocol is AMQPS or AMQPS_WS, this function shall set this object's iotHubTransportConnection to a new AmqpsIotHubConnection object.]
@@ -813,39 +548,18 @@ public class IotHubTransportTest
     public void openConnectionWithAmqpsWS() throws TransportException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
-        new Expectations(IotHubTransport.class)
-        {
-            {
-                mockedConfig.getProtocol();
-                result = IotHubClientProtocol.AMQPS_WS;
-                new AmqpsIotHubConnection(mockedConfig, anyString);
-                result = mockedAmqpsIotHubConnection;
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
+        when(mockedConfig.getProtocol()).thenReturn(IotHubClientProtocol.AMQPS_WS);
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        ((Map<String, ClientConfiguration>) Deencapsulation.getField(transport, "deviceClientConfigs")).put("someDeviceId", mockedConfig);
+        ((Map<String, ClientConfiguration>) TestReflection.getField(transport, "deviceClientConfigs")).put("someDeviceId", mockedConfig);
 
         //act
-        Deencapsulation.invoke(transport, "openConnection");
+        TestReflection.invoke(transport, "openConnection");
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedAmqpsIotHubConnection.setListener(transport);
-                times = 1;
-
-                mockedAmqpsIotHubConnection.open();
-                times = 1;
-            }
-        };
+        verify(mockedAmqpsIotHubConnection, times(1)).setListener(transport);
+        verify(mockedAmqpsIotHubConnection, times(1)).open();
+        assertSame(mockedConfig, constructedAmqpsIotHubConnectionArguments.get(0).get(0));
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_043: [This function return true if and only if there are no packets in the waiting queue, in progress, or in the callbacks queue.]
@@ -857,18 +571,12 @@ public class IotHubTransportTest
         final Map<String, IotHubTransportPacket> inProgressPackets = new ConcurrentHashMap<>();
         final Queue<IotHubTransportPacket> callbackPacketsQueue = new ConcurrentLinkedQueue<>();
 
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressPackets);
-        Deencapsulation.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
+        TestReflection.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
+        TestReflection.setField(transport, "inProgressPackets", inProgressPackets);
+        TestReflection.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
 
         //act
         boolean isEmpty = transport.isEmpty();
@@ -887,18 +595,12 @@ public class IotHubTransportTest
         final Queue<IotHubTransportPacket> callbackPacketsQueue = new ConcurrentLinkedQueue<>();
         waitingPacketsQueue.add(mockedPacket);
 
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressPackets);
-        Deencapsulation.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
+        TestReflection.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
+        TestReflection.setField(transport, "inProgressPackets", inProgressPackets);
+        TestReflection.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
 
         //act
         boolean isEmpty = transport.isEmpty();
@@ -917,17 +619,11 @@ public class IotHubTransportTest
         final Queue<IotHubTransportPacket> callbackPacketsQueue = new ConcurrentLinkedQueue<>();
         inProgressPackets.put("asdf", mockedPacket);
 
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressPackets);
-        Deencapsulation.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
+        TestReflection.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
+        TestReflection.setField(transport, "inProgressPackets", inProgressPackets);
+        TestReflection.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
 
         //act
         boolean isEmpty = transport.isEmpty();
@@ -946,18 +642,12 @@ public class IotHubTransportTest
         final Queue<IotHubTransportPacket> callbackPacketsQueue = new ConcurrentLinkedQueue<>();
         callbackPacketsQueue.add(mockedPacket);
 
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressPackets);
-        Deencapsulation.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
+        TestReflection.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
+        TestReflection.setField(transport, "inProgressPackets", inProgressPackets);
+        TestReflection.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
 
         //act
         boolean isEmpty = transport.isEmpty();
@@ -971,25 +661,13 @@ public class IotHubTransportTest
     public void hasOperationTimedOutTrue()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        new NonStrictExpectations()
-        {
-            {
-                mockedConfig.getOperationTimeout();
-                result = 0;
-            }
-        };
+        when(mockedConfig.getOperationTimeout()).thenReturn(0L);
 
         //act
-        boolean hasTimedOut = Deencapsulation.invoke(transport, "hasOperationTimedOut", 1L);
+        boolean hasTimedOut = TestReflection.invoke(transport, "hasOperationTimedOut", 1L);
 
         //assert
         assertTrue(hasTimedOut);
@@ -1000,24 +678,12 @@ public class IotHubTransportTest
     public void hasOperationTimedOutReturnsFalseIfProvidedTimeIsZero()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        new NonStrictExpectations()
-        {
-            {
-                mockedConfig.getOperationTimeout();
-                result = 0;
-            }
-        };
+        when(mockedConfig.getOperationTimeout()).thenReturn(0L);
 
         //act
-        boolean hasTimedOut = Deencapsulation.invoke(transport, "hasOperationTimedOut", 0L);
+        boolean hasTimedOut = TestReflection.invoke(transport, "hasOperationTimedOut", 0L);
 
         //assert
         assertFalse(hasTimedOut);
@@ -1028,24 +694,12 @@ public class IotHubTransportTest
     public void hasOperationTimedOutFalse()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        new NonStrictExpectations()
-        {
-            {
-                mockedConfig.getOperationTimeout();
-                result = Long.MAX_VALUE;
-            }
-        };
+        when(mockedConfig.getOperationTimeout()).thenReturn(Long.MAX_VALUE);
 
         //act
-        boolean hasTimedOut = Deencapsulation.invoke(transport, "hasOperationTimedOut", 0L);
+        boolean hasTimedOut = TestReflection.invoke(transport, "hasOperationTimedOut", System.currentTimeMillis());
 
         //assert
         assertFalse(hasTimedOut);
@@ -1056,19 +710,14 @@ public class IotHubTransportTest
     public void addMessageThrowsIfDisconnected()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", DISCONNECTED);
+        TestReflection.setField(transport, "connectionStatus", DISCONNECTED);
 
         //act
-        transport.addMessage(mockedMessage, mockedEventCallback, new Object(), null);
+        Object context = new Object();
+        transport.addMessage(mockedMessage, mockedEventCallback, context, null);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_042: [This function shall build a transport packet from the provided message, callback, and context and then add that packet to the waiting queue.]
@@ -1076,31 +725,24 @@ public class IotHubTransportTest
     public void addMessageAddsMessage()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", CONNECTED);
+        TestReflection.setField(transport, "connectionStatus", CONNECTED);
         Queue<IotHubTransportPacket> waitingPacketsQueue = new ConcurrentLinkedQueue<>();
-        Deencapsulation.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
+        TestReflection.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
 
-        new NonStrictExpectations()
-        {
-            {
-                new IotHubTransportPacket(mockedMessage, mockedEventCallback, any, null, anyLong, null);
-                result = mockedPacket;
-            }
-        };
+
 
         //act
-        transport.addMessage(mockedMessage, mockedEventCallback, new Object(), null);
+        Object context = new Object();
+        transport.addMessage(mockedMessage, mockedEventCallback, context, null);
 
         //assert
         assertEquals(1, waitingPacketsQueue.size());
+        IotHubTransportPacket packet = waitingPacketsQueue.peek();
+        assertSame(mockedMessage, packet.getMessage());
+        assertSame(mockedEventCallback, packet.getCallback());
+        assertSame(context, packet.getContext());
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_043: [If the connection status of this object is not CONNECTED, this function shall do nothing]
@@ -1108,18 +750,12 @@ public class IotHubTransportTest
     public void sendMessagesDoesNothingIfNotConnected()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", DISCONNECTED);
+        TestReflection.setField(transport, "connectionStatus", DISCONNECTED);
         Queue<IotHubTransportPacket> waitingPacketsQueue = new ConcurrentLinkedQueue<>();
         waitingPacketsQueue.add(mockedPacket);
-        Deencapsulation.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
+        TestReflection.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
 
         //act
         transport.sendMessages();
@@ -1130,91 +766,57 @@ public class IotHubTransportTest
 
     //Tests_SRS_IOTHUBTRANSPORT_34_044: [This function continue to dequeue packets saved in the waiting
     // queue and send them until connection status isn't CONNECTED or until 10 messages have been sent]
-    @SuppressWarnings("EmptyMethod")
     @Test
-    public void sendMessagesSendsMessages()
+    public void sendMessagesSendsMessages() throws TransportException
     {
         //arrange
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void sendPacket(IotHubTransportPacket packet)
-            {
-                //do nothing
-            }
-        };
-
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        final int MAX_MESSAGES_TO_SEND_PER_THREAD = Deencapsulation.getField(transport, "DEFAULT_MAX_MESSAGES_TO_SEND_PER_THREAD");
-        Deencapsulation.setField(transport, "connectionStatus", CONNECTED);
+        final int MAX_MESSAGES_TO_SEND_PER_THREAD = TestReflection.getField(transport, "DEFAULT_MAX_MESSAGES_TO_SEND_PER_THREAD");
+        TestReflection.setField(transport, "connectionStatus", CONNECTED);
         Queue<IotHubTransportPacket> waitingPacketsQueue = new ConcurrentLinkedQueue<>();
         for (int i = 0; i < MAX_MESSAGES_TO_SEND_PER_THREAD + 1; i++)
         {
             waitingPacketsQueue.add(mockedPacket);
         }
 
-        Deencapsulation.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
+        TestReflection.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
+        when(mockedIotHubTransportConnection.sendMessage(mockedMessage)).thenReturn(IotHubStatusCode.OK);
 
         //act
         transport.sendMessages();
 
         //assert
         assertEquals(1, waitingPacketsQueue.size());
+        verify(mockedIotHubTransportConnection, times(MAX_MESSAGES_TO_SEND_PER_THREAD)).sendMessage(mockedMessage);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_045: [This function shall dequeue each packet in the callback queue and onStatusChanged
     // their saved callback with their saved status and context]
     @Test
-    public void invokeCallbacksInvokesAllCallbacks(final @Mocked IotHubStatusCode mockedStatus)
+    public void invokeCallbacksInvokesAllCallbacks()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         Queue<IotHubTransportPacket> callbackPacketsQueue = new ConcurrentLinkedQueue<>();
         callbackPacketsQueue.add(mockedPacket);
         callbackPacketsQueue.add(mockedPacket);
         callbackPacketsQueue.add(mockedPacket);
-        Deencapsulation.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
+        TestReflection.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
         final Object context = new Object();
-        new NonStrictExpectations()
-        {
-            {
-                mockedPacket.getCallback();
-                result = mockedEventCallback;
-
-                mockedPacket.getContext();
-                result = context;
-
-                mockedPacket.getStatus();
-                result = mockedStatus;
-            }
-        };
+        when(mockedPacket.getCallback()).thenReturn(mockedEventCallback);
+        when(mockedPacket.getContext()).thenReturn(context);
+        when(mockedPacket.getStatus()).thenReturn(mockedStatus);
 
         //act
         transport.invokeCallbacks();
 
         //assert
         assertTrue(callbackPacketsQueue.isEmpty());
-        new Verifications()
-        {
-            {
-                mockedEventCallback.onMessageSent(mockedMessage, (IotHubClientException) any, context);
-                times = 3;
-            }
-        };
+        verify(mockedEventCallback, times(3)).onMessageSent(eq(mockedMessage), nullable(IotHubClientException.class), eq(context));
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_046: [If this object's connection status is not CONNEECTED, this function shall do nothing.]
@@ -1222,35 +824,22 @@ public class IotHubTransportTest
     public void handleMessageDoesNothingIfNotConnected() throws IotHubClientException, TransportException
     {
         //arrange
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void addReceivedMessagesOverHttpToReceivedQueue()
-            {
-                fail("should not have called this method");
-            }
-        };
-
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", DISCONNECTED);
+        TestReflection.setField(transport, "connectionStatus", DISCONNECTED);
         Queue<IotHubTransportMessage> receivedMessagesQueue = new ConcurrentLinkedQueue<>();
         receivedMessagesQueue.add(mockedTransportMessage);
         receivedMessagesQueue.add(mockedTransportMessage);
-        Deencapsulation.setField(transport, "receivedMessagesQueue", receivedMessagesQueue);
+        TestReflection.setField(transport, "receivedMessagesQueue", receivedMessagesQueue);
 
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
 
         //act
         transport.handleMessage();
 
         //assert
         assertEquals(2, receivedMessagesQueue.size());
+        verifyNoInteractions(mockedHttpsIotHubConnection);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_047: [If this object's connection status is CONNECTED and is using HTTPS,
@@ -1259,46 +848,30 @@ public class IotHubTransportTest
     public void handleMessageChecksForHttpMessages() throws IotHubClientException, TransportException
     {
         //arrange
-        final StringBuilder methodsCalled = new StringBuilder();
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void acknowledgeReceivedMessage(IotHubTransportMessage receivedMessage)
-            {
-                if (receivedMessage.equals(mockedTransportMessage))
-                {
-                    methodsCalled.append("acknowledgeReceivedMessage");
-                }
-            }
+        when(mockedTransportMessage.getMessageCallback()).thenReturn(mockedMessageCallback);
+        when(mockedMessageCallback.onCloudToDeviceMessageReceived(eq(mockedTransportMessage), any()))
+                .thenReturn(IotHubMessageResult.COMPLETE);
+        when(mockedHttpsIotHubConnection.sendMessageResult(mockedTransportMessage, IotHubMessageResult.COMPLETE))
+                .thenReturn(true);
 
-            @Mock void addReceivedMessagesOverHttpToReceivedQueue()
-            {
-                methodsCalled.append("addReceivedMessagesOverHttpToReceivedQueue");
-            }
-        };
-
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", CONNECTED);
+        TestReflection.setField(transport, "connectionStatus", CONNECTED);
         Queue<IotHubTransportMessage> receivedMessagesQueue = new ConcurrentLinkedQueue<>();
         receivedMessagesQueue.add(mockedTransportMessage);
         receivedMessagesQueue.add(mockedTransportMessage);
-        Deencapsulation.setField(transport, "receivedMessagesQueue", receivedMessagesQueue);
+        TestReflection.setField(transport, "receivedMessagesQueue", receivedMessagesQueue);
 
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
 
         //act
         transport.handleMessage();
 
         //assert
         assertEquals(1, receivedMessagesQueue.size());
-        assertTrue(methodsCalled.toString().contains("addReceivedMessagesOverHttpToReceivedQueue"));
-        assertTrue(methodsCalled.toString().contains("acknowledgeReceivedMessage"));
+        verify(mockedHttpsIotHubConnection).receiveMessage();
+        verify(mockedMessageCallback).onCloudToDeviceMessageReceived(eq(mockedTransportMessage), any());
+        verify(mockedHttpsIotHubConnection).sendMessageResult(mockedTransportMessage, IotHubMessageResult.COMPLETE);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_048: [If this object's connection status is CONNECTED and there is a
@@ -1307,37 +880,27 @@ public class IotHubTransportTest
     public void handleMessageAcknowledgesAReceivedMessages() throws IotHubClientException, TransportException
     {
         //arrange
-        final StringBuilder methodsCalled = new StringBuilder();
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void acknowledgeReceivedMessage(IotHubTransportMessage receivedMessage)
-            {
-                if (receivedMessage.equals(mockedTransportMessage))
-                {
-                    methodsCalled.append("acknowledgeReceivedMessage");
-                }
-            }
-        };
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedTransportMessage.getMessageCallback()).thenReturn(mockedMessageCallback);
+        when(mockedMessageCallback.onCloudToDeviceMessageReceived(eq(mockedTransportMessage), any()))
+                .thenReturn(IotHubMessageResult.COMPLETE);
+        when(mockedIotHubTransportConnection.sendMessageResult(mockedTransportMessage, IotHubMessageResult.COMPLETE))
+                .thenReturn(true);
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", CONNECTED);
+        TestReflection.setField(transport, "connectionStatus", CONNECTED);
         Queue<IotHubTransportMessage> receivedMessagesQueue = new ConcurrentLinkedQueue<>();
         receivedMessagesQueue.add(mockedTransportMessage);
         receivedMessagesQueue.add(mockedTransportMessage);
-        Deencapsulation.setField(transport, "receivedMessagesQueue", receivedMessagesQueue);
+        TestReflection.setField(transport, "receivedMessagesQueue", receivedMessagesQueue);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
 
         //act
         transport.handleMessage();
 
         //assert
         assertEquals(1, receivedMessagesQueue.size());
-        assertEquals("acknowledgeReceivedMessage", methodsCalled.toString());
+        verify(mockedMessageCallback).onCloudToDeviceMessageReceived(eq(mockedTransportMessage), any());
+        verify(mockedIotHubTransportConnection).sendMessageResult(mockedTransportMessage, IotHubMessageResult.COMPLETE);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_051: [If the provided callback is null but the context is not, this function shall throw an IllegalArgumentException.]
@@ -1345,13 +908,7 @@ public class IotHubTransportTest
     public void setConnectionStatusChangeCallbackThrowsForNullCallback()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
         //act
@@ -1363,13 +920,7 @@ public class IotHubTransportTest
     public void setConnectionStatusChangeCallbackDoesNotThrowForNullCallbackIfContextIsAlsoNull()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
@@ -1385,41 +936,19 @@ public class IotHubTransportTest
     public void acknowledgeReceivedMessageSendsAck() throws TransportException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         final Object context = new Object();
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
-        new Expectations()
-        {
-            {
-                mockedTransportMessage.getMessageCallback();
-                result = mockedMessageCallback;
-
-                mockedTransportMessage.getMessageCallbackContext();
-                result = context;
-
-                mockedMessageCallback.onCloudToDeviceMessageReceived(mockedTransportMessage, context);
-                result = IotHubMessageResult.COMPLETE;
-            }
-        };
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
+        when(mockedTransportMessage.getMessageCallback()).thenReturn(mockedMessageCallback);
+        when(mockedTransportMessage.getMessageCallbackContext()).thenReturn(context);
+        when(mockedMessageCallback.onCloudToDeviceMessageReceived(mockedTransportMessage, context)).thenReturn(IotHubMessageResult.COMPLETE);
 
         //act
-        Deencapsulation.invoke(transport, "acknowledgeReceivedMessage", mockedTransportMessage);
+        TestReflection.invoke(transport, "acknowledgeReceivedMessage", mockedTransportMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedIotHubTransportConnection.sendMessageResult(mockedTransportMessage, IotHubMessageResult.COMPLETE);
-                times = 1;
-            }
-        };
+        verify(mockedIotHubTransportConnection, times(1)).sendMessageResult(mockedTransportMessage, IotHubMessageResult.COMPLETE);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_055: [If an exception is thrown while acknowledging the received message,
@@ -1428,39 +957,21 @@ public class IotHubTransportTest
     public void acknowledgeReceivedMessageReQueuesFailedMessages() throws TransportException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         final Object context = new Object();
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
-        new Expectations()
-        {
-            {
-                mockedTransportMessage.getMessageCallback();
-                result = mockedMessageCallback;
-
-                mockedTransportMessage.getMessageCallbackContext();
-                result = context;
-
-                mockedMessageCallback.onCloudToDeviceMessageReceived(mockedTransportMessage, context);
-                result = IotHubMessageResult.COMPLETE;
-
-                mockedIotHubTransportConnection.sendMessageResult(mockedTransportMessage, IotHubMessageResult.COMPLETE);
-                result = mockedTransportException;
-            }
-        };
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
+        when(mockedTransportMessage.getMessageCallback()).thenReturn(mockedMessageCallback);
+        when(mockedTransportMessage.getMessageCallbackContext()).thenReturn(context);
+        when(mockedMessageCallback.onCloudToDeviceMessageReceived(mockedTransportMessage, context)).thenReturn(IotHubMessageResult.COMPLETE);
+        doAnswer(invocation -> { throw mockedTransportException; }).when(mockedIotHubTransportConnection).sendMessageResult(mockedTransportMessage, IotHubMessageResult.COMPLETE);
 
         boolean exceptionRethrown = false;
 
         //act
         try
         {
-            Deencapsulation.invoke(transport, "acknowledgeReceivedMessage", mockedTransportMessage);
+            TestReflection.invoke(transport, "acknowledgeReceivedMessage", mockedTransportMessage);
         }
         catch (Exception e)
         {
@@ -1469,7 +980,7 @@ public class IotHubTransportTest
 
         //assert
         assertTrue(exceptionRethrown);
-        Queue<IotHubTransportMessage> receivedMessagesQueue = Deencapsulation.getField(transport, "receivedMessagesQueue");
+        Queue<IotHubTransportMessage> receivedMessagesQueue = TestReflection.getField(transport, "receivedMessagesQueue");
         assertEquals(1, receivedMessagesQueue.size());
     }
 
@@ -1478,30 +989,20 @@ public class IotHubTransportTest
     public void addReceivedMessagesOverHttpToReceivedQueueChecksForHttpMessages() throws TransportException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedHttpsIotHubConnection.receiveMessage()).thenReturn(mockedTransportMessage);
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
 
         //act
-        Deencapsulation.invoke(transport, "addReceivedMessagesOverHttpToReceivedQueue");
+        TestReflection.invoke(transport, "addReceivedMessagesOverHttpToReceivedQueue");
 
         //assert
-        Queue<IotHubTransportMessage> receivedMessagesQueue = Deencapsulation.getField(transport, "receivedMessagesQueue");
+        Queue<IotHubTransportMessage> receivedMessagesQueue = TestReflection.getField(transport, "receivedMessagesQueue");
         assertEquals(1, receivedMessagesQueue.size());
-        new Verifications()
-        {
-            {
-                mockedHttpsIotHubConnection.receiveMessage();
-                times = 1;
-            }
-        };
+        assertSame(mockedTransportMessage, receivedMessagesQueue.peek());
+        verify(mockedHttpsIotHubConnection, times(1)).receiveMessage();
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_063: [If the provided transportException is retryable, the packet has not
@@ -1512,252 +1013,128 @@ public class IotHubTransportTest
     {
         //arrange
         final String deviceId = "someDeviceId";
-        new MockUp<IotHubTransport>()
-        {
-            @Mock boolean hasOperationTimedOut(long time)
-            {
-                return false;
-            }
-        };
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = deviceId;
-            }
-        };
+        when(mockedPacket.getStartTimeMillis()).thenReturn(System.currentTimeMillis());
+        when(mockedConfig.getOperationTimeout()).thenReturn(Long.MAX_VALUE);
+        when(mockedConfig.getDeviceId()).thenReturn(deviceId);
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
-        final long expectedDelay = 0;
-        final long duration = 0;
-        Deencapsulation.setField(transport, "taskScheduler", mockedTaskScheduler);
-        new Expectations()
-        {
-            {
-                mockedTransportException.isRetryable();
-                result = true;
-
-                mockedConfig.getRetryPolicy();
-                result = mockedRetryPolicy;
-
-                mockedRetryPolicy.getRetryDecision(anyInt, mockedTransportException);
-                result = mockedRetryDecision;
-
-                mockedRetryDecision.shouldRetry();
-                result = true;
-
-                mockedRetryDecision.getDuration();
-                result = duration;
-
-                mockedPacket.getDeviceId();
-                result = deviceId;
-            }
-        };
+        final long expectedDelay = 1234;
+        final long duration = expectedDelay;
+        TestReflection.setField(transport, "taskScheduler", mockedTaskScheduler);
+        when(mockedTransportException.isRetryable()).thenReturn(true);
+        when(mockedConfig.getRetryPolicy()).thenReturn(mockedRetryPolicy);
+        when(mockedRetryPolicy.getRetryDecision(anyInt(), eq(mockedTransportException))).thenReturn(mockedRetryDecision);
+        when(mockedRetryDecision.shouldRetry()).thenReturn(true);
+        when(mockedRetryDecision.getDuration()).thenReturn(duration);
+        when(mockedPacket.getDeviceId()).thenReturn(deviceId);
 
         //act
-        Deencapsulation.invoke(transport, "handleMessageException", mockedPacket, mockedTransportException);
+        TestReflection.invoke(transport, "handleMessageException", mockedPacket, mockedTransportException);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedPacket.incrementRetryAttempt();
-                times = 1;
-
-                mockedTaskScheduler.schedule((IotHubTransport.MessageRetryRunnable) any, expectedDelay, TimeUnit.MILLISECONDS);
-                times = 1;
-            }
-        };
+        verify(mockedPacket, times(1)).incrementRetryAttempt();
+        ArgumentCaptor<IotHubTransport.MessageRetryRunnable> retry =
+                ArgumentCaptor.forClass(IotHubTransport.MessageRetryRunnable.class);
+        verify(mockedTaskScheduler).schedule(retry.capture(), eq(expectedDelay), eq(TimeUnit.MILLISECONDS));
+        assertFalse(transport.hasCallbacksToExecute());
+        assertFalse(transport.hasMessagesToSend());
+        retry.getValue().run();
+        Queue<IotHubTransportPacket> waiting = TestReflection.getField(transport, "waitingPacketsQueue");
+        assertSame(mockedPacket, waiting.peek());
+        assertEquals(1, transport.getSendThreadSemaphore().availablePermits());
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_064: [If the provided transportException is not retryable, the packet has expired,
     // or if the retry policy says to not retry, this function shall add the provided packet to the callback queue.]
     @Test
-    public void handleMessageExceptionDoesNotRetryIfDeviceOperationTimedOut(final @Mocked IotHubStatusCode mockedStatus)
+    public void handleMessageExceptionDoesNotRetryIfDeviceOperationTimedOut()
     {
         //arrange
-        new MockUp<IotHubTransport>()
-        {
-            @Mock boolean hasOperationTimedOut(long time)
-            {
-                return true;
-            }
-        };
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedPacket.getStartTimeMillis()).thenReturn(1L);
+        when(mockedConfig.getOperationTimeout()).thenReturn(0L);
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         final long expectedDelay = 0;
-        Deencapsulation.setField(transport, "taskScheduler", mockedTaskScheduler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedIothubServiceException.isRetryable();
-                result = true;
-
-                mockedConfig.getRetryPolicy();
-                result = mockedRetryPolicy;
-
-                mockedRetryPolicy.getRetryDecision(anyInt, mockedTransportException);
-                result = mockedRetryDecision;
-
-                mockedRetryDecision.shouldRetry();
-                result = true;
-
-                mockedIothubServiceException.getStatusCode();
-                result = mockedStatus;
-            }
-        };
+        TestReflection.setField(transport, "taskScheduler", mockedTaskScheduler);
+        when(mockedIothubServiceException.isRetryable()).thenReturn(true);
+        when(mockedConfig.getRetryPolicy()).thenReturn(mockedRetryPolicy);
+        when(mockedRetryPolicy.getRetryDecision(anyInt(), eq(mockedTransportException))).thenReturn(mockedRetryDecision);
+        when(mockedRetryDecision.shouldRetry()).thenReturn(true);
+        when(mockedIothubServiceException.getStatusCode()).thenReturn(mockedStatus);
 
         //act
-        Deencapsulation.invoke(transport, "handleMessageException", mockedPacket, mockedIothubServiceException);
+        TestReflection.invoke(transport, "handleMessageException", mockedPacket, mockedIothubServiceException);
 
         //assert
-        Queue<IotHubTransportPacket> callbackQueue = Deencapsulation.getField(transport, "callbackPacketsQueue");
+        Queue<IotHubTransportPacket> callbackQueue = TestReflection.getField(transport, "callbackPacketsQueue");
         assertEquals(1, callbackQueue.size());
         assertEquals(mockedPacket, callbackQueue.poll());
-        new Verifications()
-        {
-            {
-                mockedPacket.setStatus(mockedStatus);
-                times = 1;
-
-                mockedTaskScheduler.schedule((IotHubTransport.MessageRetryRunnable) any, expectedDelay, TimeUnit.MILLISECONDS);
-                times = 0;
-            }
-        };
+        verify(mockedPacket, times(1)).setStatus(mockedStatus);
+        verify(mockedTaskScheduler, times(0)).schedule(nullable(IotHubTransport.MessageRetryRunnable.class), eq(expectedDelay), eq(TimeUnit.MILLISECONDS));
+        verifyNoInteractions(mockedTaskScheduler, mockedRetryPolicy);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_064: [If the provided transportException is not retryable, the packet has expired,
     // or if the retry policy says to not retry, this function shall add the provided packet to the callback queue.]
     @Test
-    public void handleMessageExceptionDoesNotRetryIfExceptionIsNotRetryable(final @Mocked IotHubStatusCode mockedStatus)
+    public void handleMessageExceptionDoesNotRetryIfExceptionIsNotRetryable()
     {
         //arrange
-        new MockUp<IotHubTransport>()
-        {
-            @Mock boolean hasOperationTimedOut(long time)
-            {
-                return false;
-            }
-        };
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedPacket.getStartTimeMillis()).thenReturn(System.currentTimeMillis());
+        when(mockedConfig.getOperationTimeout()).thenReturn(Long.MAX_VALUE);
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         final long expectedDelay = 0;
-        Deencapsulation.setField(transport, "taskScheduler", mockedTaskScheduler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedTransportException.isRetryable();
-                result = false;
-
-                mockedConfig.getRetryPolicy();
-                result = mockedRetryPolicy;
-
-                mockedRetryPolicy.getRetryDecision(anyInt, mockedTransportException);
-                result = mockedRetryDecision;
-
-                mockedRetryDecision.shouldRetry();
-                result = true;
-
-                mockedIothubServiceException.getStatusCode();
-                result = mockedStatus;
-            }
-        };
+        TestReflection.setField(transport, "taskScheduler", mockedTaskScheduler);
+        when(mockedIothubServiceException.isRetryable()).thenReturn(false);
+        when(mockedConfig.getRetryPolicy()).thenReturn(mockedRetryPolicy);
+        when(mockedRetryPolicy.getRetryDecision(anyInt(), eq(mockedTransportException))).thenReturn(mockedRetryDecision);
+        when(mockedRetryDecision.shouldRetry()).thenReturn(true);
+        when(mockedIothubServiceException.getStatusCode()).thenReturn(mockedStatus);
 
         //act
-        Deencapsulation.invoke(transport, "handleMessageException", mockedPacket, mockedIothubServiceException);
+        TestReflection.invoke(transport, "handleMessageException", mockedPacket, mockedIothubServiceException);
 
         //assert
-        Queue<IotHubTransportPacket> callbackQueue = Deencapsulation.getField(transport, "callbackPacketsQueue");
+        Queue<IotHubTransportPacket> callbackQueue = TestReflection.getField(transport, "callbackPacketsQueue");
         assertEquals(1, callbackQueue.size());
         assertEquals(mockedPacket, callbackQueue.poll());
-        new Verifications()
-        {
-            {
-                mockedPacket.setStatus(mockedStatus);
-                times = 1;
-
-                mockedTaskScheduler.schedule((IotHubTransport.MessageRetryRunnable) any, expectedDelay, TimeUnit.MILLISECONDS);
-                times = 0;
-            }
-        };
+        verify(mockedPacket, times(1)).setStatus(mockedStatus);
+        verify(mockedTaskScheduler, times(0)).schedule(nullable(IotHubTransport.MessageRetryRunnable.class), eq(expectedDelay), eq(TimeUnit.MILLISECONDS));
+        verifyNoInteractions(mockedTaskScheduler, mockedRetryPolicy);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_064: [If the provided transportException is not retryable, the packet has expired,
     // or if the retry policy says to not retry, this function shall add the provided packet to the callback queue.]
     @Test
-    public void handleMessageExceptionDoesNotRetryIfRetryPolicySaysToNotRetry(final @Mocked IotHubStatusCode mockedStatus)
+    public void handleMessageExceptionDoesNotRetryIfRetryPolicySaysToNotRetry()
     {
         //arrange
         final String deviceId = "someDeviceId";
-        new MockUp<IotHubTransport>()
-        {
-            @Mock boolean hasOperationTimedOut(long time)
-            {
-                return false;
-            }
-        };
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = deviceId;
-            }
-        };
+        when(mockedPacket.getStartTimeMillis()).thenReturn(System.currentTimeMillis());
+        when(mockedConfig.getOperationTimeout()).thenReturn(Long.MAX_VALUE);
+        when(mockedConfig.getDeviceId()).thenReturn(deviceId);
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         final long expectedDelay = 0;
-        Deencapsulation.setField(transport, "taskScheduler", mockedTaskScheduler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedTransportException.isRetryable();
-                result = true;
-
-                mockedConfig.getRetryPolicy();
-                result = mockedRetryPolicy;
-
-                mockedRetryPolicy.getRetryDecision(anyInt, mockedTransportException);
-                result = mockedRetryDecision;
-
-                mockedRetryDecision.shouldRetry();
-                result = false;
-
-                mockedIothubServiceException.getStatusCode();
-                result = mockedStatus;
-
-                mockedPacket.getDeviceId();
-                result = deviceId;
-            }
-        };
+        TestReflection.setField(transport, "taskScheduler", mockedTaskScheduler);
+        when(mockedIothubServiceException.isRetryable()).thenReturn(true);
+        when(mockedConfig.getRetryPolicy()).thenReturn(mockedRetryPolicy);
+        when(mockedRetryPolicy.getRetryDecision(anyInt(), eq(mockedIothubServiceException))).thenReturn(mockedRetryDecision);
+        when(mockedRetryDecision.shouldRetry()).thenReturn(false);
+        when(mockedIothubServiceException.getStatusCode()).thenReturn(mockedStatus);
+        when(mockedPacket.getDeviceId()).thenReturn(deviceId);
 
         //act
-        Deencapsulation.invoke(transport, "handleMessageException", mockedPacket, mockedIothubServiceException);
+        TestReflection.invoke(transport, "handleMessageException", mockedPacket, mockedIothubServiceException);
 
         //assert
-        Queue<IotHubTransportPacket> callbackQueue = Deencapsulation.getField(transport, "callbackPacketsQueue");
+        Queue<IotHubTransportPacket> callbackQueue = TestReflection.getField(transport, "callbackPacketsQueue");
         assertEquals(1, callbackQueue.size());
         assertEquals(mockedPacket, callbackQueue.poll());
-        new Verifications()
-        {
-            {
-                mockedPacket.setStatus(mockedStatus);
-                times = 1;
-
-                mockedTaskScheduler.schedule((IotHubTransport.MessageRetryRunnable) any, expectedDelay, TimeUnit.MILLISECONDS);
-                times = 0;
-            }
-        };
+        verify(mockedPacket, times(1)).setStatus(mockedStatus);
+        verify(mockedTaskScheduler, times(0)).schedule(nullable(IotHubTransport.MessageRetryRunnable.class), eq(expectedDelay), eq(TimeUnit.MILLISECONDS));
+        verify(mockedRetryPolicy).getRetryDecision(anyInt(), same(mockedIothubServiceException));
+        verifyNoInteractions(mockedTaskScheduler);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_008:[This function shall set the packet status to MESSAGE_EXPIRED if packet has expired.]
@@ -1766,41 +1143,20 @@ public class IotHubTransportTest
     public void isMessageValidWithMessageExpired()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        new NonStrictExpectations(IotHubTransport.class)
-        {
-            {
-                mockedPacket.getMessage();
-                result = mockedMessage;
-                mockedMessage.isExpired();
-                result = true;
-                Deencapsulation.invoke(transport, "addToCallbackQueue", new Class[] {IotHubTransportPacket.class}, mockedPacket);
-                Deencapsulation.invoke(transport, "isSasTokenExpired");
-                result = false;
-            }
-        };
+        when(mockedPacket.getMessage()).thenReturn(mockedMessage);
+        when(mockedMessage.isExpired()).thenReturn(true);
 
         //act
-        boolean ret = Deencapsulation.invoke(transport, "isMessageValid", new Class[] {IotHubTransportPacket.class}, mockedPacket);
+        boolean ret = TestReflection.invoke(transport, "isMessageValid", new Class[] {IotHubTransportPacket.class}, mockedPacket);
 
         //assert
         assertFalse(ret);
-        new Verifications()
-        {
-            {
-                mockedPacket.setStatus(IotHubStatusCode.MESSAGE_EXPIRED);
-                times = 1;
-                Deencapsulation.invoke(transport, "addToCallbackQueue", new Class[] {IotHubTransportPacket.class}, mockedPacket);
-                times = 1;
-            }
-        };
+        verify(mockedPacket, times(1)).setStatus(IotHubStatusCode.MESSAGE_EXPIRED);
+        Queue<IotHubTransportPacket> callbacks = TestReflection.getField(transport, "callbackPacketsQueue");
+        assertEquals(1, callbacks.size());
+        assertSame(mockedPacket, callbacks.peek());
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_008:[This function shall set the packet status to MESSAGE_EXPIRED if packet has expired.]
@@ -1811,42 +1167,19 @@ public class IotHubTransportTest
     public void isMessageValidWithMessageNotExpiredAndValidSasToken()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        new NonStrictExpectations(IotHubTransport.class)
-        {
-            {
-                mockedPacket.getMessage();
-                result = mockedMessage;
-                mockedMessage.isExpired();
-                result = false;
-                Deencapsulation.invoke(transport, "addToCallbackQueue", new Class[] {IotHubTransportPacket.class}, mockedPacket);
-                Deencapsulation.invoke(transport, "isSasTokenExpired");
-                result = false;
-            }
-        };
+        when(mockedPacket.getMessage()).thenReturn(mockedMessage);
+        when(mockedMessage.isExpired()).thenReturn(false);
 
         //act
-        boolean ret = Deencapsulation.invoke(transport, "isMessageValid", new Class[] {IotHubTransportPacket.class}, mockedPacket);
+        boolean ret = TestReflection.invoke(transport, "isMessageValid", new Class[] {IotHubTransportPacket.class}, mockedPacket);
 
         //assert
         assertTrue(ret);
-        new Verifications()
-        {
-            {
-                mockedPacket.setStatus(IotHubStatusCode.MESSAGE_EXPIRED);
-                times = 0;
-                Deencapsulation.invoke(transport, "addToCallbackQueue", new Class[] {IotHubTransportPacket.class}, mockedPacket);
-                times = 0;
-            }
-        };
+        verify(mockedPacket, times(0)).setStatus(IotHubStatusCode.MESSAGE_EXPIRED);
+        assertFalse(transport.hasCallbacksToExecute());
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_006:[This function shall invoke all callbacks listening for the state change if the connection status has changed.]
@@ -1855,34 +1188,23 @@ public class IotHubTransportTest
     public void updateStatusConnectionStatusChangedToConnected()
     {
         //arrange
-        final StringBuilder methodsCalled = new StringBuilder();
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void invokeConnectionStatusChangeCallback(IotHubConnectionStatus status, IotHubConnectionStatusChangeReason reason, Throwable e)
-            {
-                methodsCalled.append("invokeConnectionStatusChangeCallback");
-            }
-        };
-
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", IotHubConnectionStatus.DISCONNECTED_RETRYING);
+        TestReflection.setField(transport, "connectionStatus", IotHubConnectionStatus.DISCONNECTED_RETRYING);
+        IotHubConnectionStatusChangeCallback userCallback = mock(IotHubConnectionStatusChangeCallback.class);
+        transport.setConnectionStatusChangeCallback(userCallback, null, "someDeviceId");
 
         //act
-        Deencapsulation.invoke(transport, "updateStatus",
+        TestReflection.invoke(transport, "updateStatus",
                 new Class[] {IotHubConnectionStatus.class, IotHubConnectionStatusChangeReason.class, Throwable.class},
                 IotHubConnectionStatus.CONNECTED, IotHubConnectionStatusChangeReason.NO_NETWORK, null);
 
         //assert
-        assertEquals(IotHubConnectionStatus.CONNECTED, Deencapsulation.getField(transport, "connectionStatus"));
-        assertTrue(methodsCalled.toString().equalsIgnoreCase("invokeConnectionStatusChangeCallback"));
+        assertEquals(IotHubConnectionStatus.CONNECTED, TestReflection.getField(transport, "connectionStatus"));
+        verifyStatusChange(CONNECTED, NO_NETWORK, null);
+        verify(userCallback).onStatusChanged(argThat(context ->
+                context.getNewStatus() == CONNECTED && context.getNewStatusReason() == NO_NETWORK));
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_005:[This function shall updated the saved connection status if the connection status has changed.]
@@ -1892,31 +1214,19 @@ public class IotHubTransportTest
     public void updateStatusConnectionStatusNotChanged()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", IotHubConnectionStatus.CONNECTED);
-        new Expectations(IotHubTransport.class)
-        {
-            {
-                Deencapsulation.invoke(transport, "invokeConnectionStatusChangeCallback",
-                        new Class[] {IotHubConnectionStatus.class, IotHubConnectionStatusChangeReason.class, Throwable.class},
-                        IotHubConnectionStatus.CONNECTED, null, null);
-            }
-        };
+        TestReflection.setField(transport, "connectionStatus", IotHubConnectionStatus.CONNECTED);
+
 
         //act
-        Deencapsulation.invoke(transport, "updateStatus",
+        TestReflection.invoke(transport, "updateStatus",
                 new Class[] {IotHubConnectionStatus.class, IotHubConnectionStatusChangeReason.class, Throwable.class},
                 IotHubConnectionStatus.CONNECTED, null, null);
 
         //assert
-        assertEquals(IotHubConnectionStatus.CONNECTED, Deencapsulation.getField(transport, "connectionStatus"));
+        assertEquals(IotHubConnectionStatus.CONNECTED, TestReflection.getField(transport, "connectionStatus"));
+        verifyNoInteractions(mockedIotHubConnectionStatusChangeCallback);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_005:[This function shall updated the saved connection status if the connection status has changed.]
@@ -1926,35 +1236,24 @@ public class IotHubTransportTest
     public void updateStatusConnectionStatusChangedToDisconnected()
     {
         //arrange
-        final StringBuilder methodsCalled = new StringBuilder();
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void invokeConnectionStatusChangeCallback(IotHubConnectionStatus status, IotHubConnectionStatusChangeReason reason, Throwable e)
-            {
-                if (status == DISCONNECTED && reason == NO_NETWORK)
-                {
-                    methodsCalled.append("invokeConnectionStatusChangeCallback");
-                }
-            }
-        };
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        Deencapsulation.setField(transport, "connectionStatus", IotHubConnectionStatus.DISCONNECTED_RETRYING);
+        TestReflection.setField(transport, "connectionStatus", IotHubConnectionStatus.DISCONNECTED_RETRYING);
+        Map<String, MultiplexedDeviceState> states = TestReflection.getField(transport, "multiplexedDeviceConnectionStates");
+        states.get("someDeviceId").setConnectionStatus(DISCONNECTED_RETRYING);
+        IotHubConnectionStatusChangeCallback userCallback = mock(IotHubConnectionStatusChangeCallback.class);
+        transport.setConnectionStatusChangeCallback(userCallback, null, "someDeviceId");
 
         //act
-        Deencapsulation.invoke(transport, "updateStatus",
+        TestReflection.invoke(transport, "updateStatus",
                 new Class[] {IotHubConnectionStatus.class, IotHubConnectionStatusChangeReason.class, Throwable.class},
                 IotHubConnectionStatus.DISCONNECTED, IotHubConnectionStatusChangeReason.NO_NETWORK, null);
 
         //assert
-        assertEquals(IotHubConnectionStatus.DISCONNECTED, Deencapsulation.getField(transport, "connectionStatus"));
-        assertEquals("invokeConnectionStatusChangeCallback", methodsCalled.toString());
+        assertEquals(IotHubConnectionStatus.DISCONNECTED, TestReflection.getField(transport, "connectionStatus"));
+        verifyStatusChange(DISCONNECTED, NO_NETWORK, null);
+        verify(userCallback).onStatusChanged(argThat(context ->
+                context.getNewStatus() == DISCONNECTED && context.getNewStatusReason() == NO_NETWORK));
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_004:[This function shall notify the connection status change callback if the callback is not null]
@@ -1963,29 +1262,17 @@ public class IotHubTransportTest
     {
         //arrange
         final String deviceId = "someDeviceId";
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = deviceId;
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn(deviceId);
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         transport.setConnectionStatusChangeCallback(mockedIotHubConnectionStatusChangeCallback, null, deviceId);
 
         //act
-        Deencapsulation.invoke(transport, "invokeConnectionStatusChangeCallback",
+        TestReflection.invoke(transport, "invokeConnectionStatusChangeCallback",
                 new Class[] {IotHubConnectionStatus.class, IotHubConnectionStatusChangeReason.class, Throwable.class},
                 IotHubConnectionStatus.CONNECTED, IotHubConnectionStatusChangeReason.CONNECTION_OK, new IOException());
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedIotHubConnectionStatusChangeCallback.onStatusChanged((ConnectionStatusChangeContext) any);
-                times = 1;
-            }
-        };
+        verify(mockedIotHubConnectionStatusChangeCallback, times(1)).onStatusChanged(nullable(ConnectionStatusChangeContext.class));
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_004:[This function shall notify the connection status change callback if the callback is not null]
@@ -1993,31 +1280,19 @@ public class IotHubTransportTest
     public void invokeConnectionStatusChangeCallbackWithNullCallback()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         final String deviceId = "someDevice";
         transport.setConnectionStatusChangeCallback(null, null, deviceId);
 
         //act
-        Deencapsulation.invoke(transport, "invokeConnectionStatusChangeCallback",
+        TestReflection.invoke(transport, "invokeConnectionStatusChangeCallback",
                 new Class[] {IotHubConnectionStatus.class, IotHubConnectionStatusChangeReason.class, Throwable.class},
                 DISCONNECTED_RETRYING, NO_NETWORK, new IOException());
 
         //assert
 
-        new Verifications()
-        {
-            {
-                mockedIotHubConnectionStatusChangeCallback.onStatusChanged((ConnectionStatusChangeContext) any);
-                times = 0;
-            }
-        };
+        verify(mockedIotHubConnectionStatusChangeCallback, times(0)).onStatusChanged(nullable(ConnectionStatusChangeContext.class));
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_003: [This function shall indicate if the device's sas token is expired.]
@@ -2025,26 +1300,13 @@ public class IotHubTransportTest
     public void isSasTokenExpiredAuthenticationTypeIsSasTokenAndExpired()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        new NonStrictExpectations()
-        {
-            {
-                mockedConfig.getAuthenticationType();
-                result = ClientConfiguration.AuthType.SAS_TOKEN;
-                mockedConfig.getSasTokenAuthentication().isSasTokenExpired();
-                result = true;
-            }
-        };
+        when(mockedConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.SAS_TOKEN);
+        when(mockedConfig.getSasTokenAuthentication().isSasTokenExpired()).thenReturn(true);
 
         //act
-        boolean ret = Deencapsulation.invoke(transport, "isSasTokenExpired");
+        boolean ret = TestReflection.invoke(transport, "isSasTokenExpired");
 
         //assert
         assertTrue(ret);
@@ -2055,26 +1317,13 @@ public class IotHubTransportTest
     public void isSasTokenExpiredAuthenticationTypeIsSasTokenAndNotExpired()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        new NonStrictExpectations()
-        {
-            {
-                mockedConfig.getAuthenticationType();
-                result = ClientConfiguration.AuthType.SAS_TOKEN;
-                mockedConfig.getSasTokenAuthentication().isAuthenticationProviderRenewalNecessary();
-                result = false;
-            }
-        };
+        when(mockedConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.SAS_TOKEN);
+        when(mockedConfig.getSasTokenAuthentication().isAuthenticationProviderRenewalNecessary()).thenReturn(false);
 
         //act
-        boolean ret = Deencapsulation.invoke(transport, "isSasTokenExpired");
+        boolean ret = TestReflection.invoke(transport, "isSasTokenExpired");
 
         //assert
         assertFalse(ret);
@@ -2085,26 +1334,13 @@ public class IotHubTransportTest
     public void isSasTokenExpiredAuthenticationTypeNotSasToken()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        new NonStrictExpectations()
-        {
-            {
-                mockedConfig.getAuthenticationType();
-                result = ClientConfiguration.AuthType.X509_CERTIFICATE;
-                mockedConfig.getSasTokenAuthentication().isAuthenticationProviderRenewalNecessary();
-                result = true;
-            }
-        };
+        when(mockedConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.X509_CERTIFICATE);
+        when(mockedConfig.getSasTokenAuthentication().isAuthenticationProviderRenewalNecessary()).thenReturn(true);
 
         //act
-        boolean ret = Deencapsulation.invoke(transport, "isSasTokenExpired");
+        boolean ret = TestReflection.invoke(transport, "isSasTokenExpired");
 
         //assert
         assertFalse(ret);
@@ -2112,60 +1348,36 @@ public class IotHubTransportTest
 
     //Tests_SRS_IOTHUBTRANSPORT_28_002: [This function shall add the packet to the callback queue if it has a callback.]
     @Test
-    public void addToCallbackQueuePacketHasCallback(@Mocked final MessageSentCallback mockCallback)
+    public void addToCallbackQueuePacketHasCallback()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        new NonStrictExpectations()
-        {
-            {
-                mockedPacket.getCallback();
-                result = mockCallback;
-            }
-        };
+        when(mockedPacket.getCallback()).thenReturn(mockedEventCallback);
 
         //act
-        Deencapsulation.invoke(transport, "addToCallbackQueue", mockedPacket);
+        TestReflection.invoke(transport, "addToCallbackQueue", mockedPacket);
 
         //assert
-        Queue<IotHubTransportPacket> callbackPacketsQueue = Deencapsulation.getField(transport, "callbackPacketsQueue");
+        Queue<IotHubTransportPacket> callbackPacketsQueue = TestReflection.getField(transport, "callbackPacketsQueue");
         assertEquals(1, callbackPacketsQueue.size());
         assertTrue(callbackPacketsQueue.contains(mockedPacket));
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_002: [This function shall add the packet to the callback queue if it has a callback.]
     @Test
-    public void addToCallbackQueuePacketNoCallback(@Mocked final MessageSentCallback mockCallback)
+    public void addToCallbackQueuePacketNoCallback()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
-        new NonStrictExpectations()
-        {
-            {
-                mockedPacket.getCallback();
-                result = null;
-            }
-        };
+        when(mockedPacket.getCallback()).thenReturn(null);
 
         //act
-        Deencapsulation.invoke(transport, "addToCallbackQueue", mockedPacket);
+        TestReflection.invoke(transport, "addToCallbackQueue", mockedPacket);
 
         //assert
-        Queue<IotHubTransportPacket> callbackPacketsQueue = Deencapsulation.getField(transport, "callbackPacketsQueue");
+        Queue<IotHubTransportPacket> callbackPacketsQueue = TestReflection.getField(transport, "callbackPacketsQueue");
         assertEquals(0, callbackPacketsQueue.size());
     }
 
@@ -2174,36 +1386,17 @@ public class IotHubTransportTest
     public void checkForUnauthorizedExceptionInMqttUnauthroizedException()
     {
         //arrange
-        new MockUp<IotHubTransport>()
-        {
-            @Mock boolean isSasTokenExpired()
-            {
-                return false;
-            }
-        };
         final MqttUnauthorizedException testException = new MqttUnauthorizedException();
 
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
         //act
-        Deencapsulation.invoke(transport, "checkForUnauthorizedException", testException);
+        TestReflection.invoke(transport, "checkForUnauthorizedException", testException);
 
         //assert
-        new Verifications()
-        {
-            {
-                testException.setRetryable(true);
-                times = 1;
-            }
-        };
+        assertTrue(testException.isRetryable());
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_001: [This function shall set the MqttUnauthorizedException, UnauthorizedException or
@@ -2212,37 +1405,18 @@ public class IotHubTransportTest
     public void checkForUnauthorizedExceptionInUnauthorizedException()
     {
         //arrange
-        new MockUp<IotHubTransport>()
-        {
-            @Mock boolean isSasTokenExpired()
-            {
-                return false;
-            }
-        };
 
         final UnauthorizedException testException = new UnauthorizedException();
 
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
         //act
-        Deencapsulation.invoke(transport, "checkForUnauthorizedException", testException);
+        TestReflection.invoke(transport, "checkForUnauthorizedException", testException);
 
         //assert
-        new Verifications()
-        {
-            {
-                testException.setRetryable(true);
-                times = 1;
-            }
-        };
+        assertTrue(testException.isRetryable());
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_001: [This function shall set the MqttUnauthorizedException, UnauthorizedException or
@@ -2251,37 +1425,18 @@ public class IotHubTransportTest
     public void checkForUnauthorizedExceptionInAmqpUnauthorizedAccessException()
     {
         //arrange
-        new MockUp<IotHubTransport>()
-        {
-            @Mock boolean isSasTokenExpired()
-            {
-                return false;
-            }
-        };
 
         final AmqpUnauthorizedAccessException testException = new AmqpUnauthorizedAccessException();
 
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
         //act
-        Deencapsulation.invoke(transport, "checkForUnauthorizedException", testException);
+        TestReflection.invoke(transport, "checkForUnauthorizedException", testException);
 
         //assert
-        new Verifications()
-        {
-            {
-                testException.setRetryable(true);
-                times = 1;
-            }
-        };
+        assertTrue(testException.isRetryable());
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_001: [This function shall set the MqttUnauthorizedException, UnauthorizedException or
@@ -2290,36 +1445,19 @@ public class IotHubTransportTest
     public void checkForUnauthorizedExceptionWithExpiredSASToken()
     {
         //arrange
-        new MockUp<IotHubTransport>()
-        {
-            @Mock boolean isAuthenticationProviderExpired()
-            {
-                return true;
-            }
-        };
+        when(mockedConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.SAS_TOKEN);
+        when(mockedConfig.getSasTokenAuthentication().isAuthenticationProviderRenewalNecessary()).thenReturn(true);
         final UnauthorizedException testException = new UnauthorizedException();
 
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
         //act
-        Deencapsulation.invoke(transport, "checkForUnauthorizedException", testException);
+        TestReflection.invoke(transport, "checkForUnauthorizedException", testException);
 
         //assert
-        new Verifications()
-        {
-            {
-                testException.setRetryable(true);
-                times = 0;
-            }
-        };
+        assertFalse(testException.isRetryable());
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_28_001: [This function shall set the MqttUnauthorizedException, UnauthorizedException or
@@ -2328,34 +1466,15 @@ public class IotHubTransportTest
     public void checkForUnauthorizedExceptionWithOtherTransportException()
     {
         //arrange
-        new MockUp<IotHubTransport>()
-        {
-            @Mock boolean isSasTokenExpired()
-            {
-                return true;
-            }
-        };
         final TransportException testException = new TransportException();
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
         //act
-        Deencapsulation.invoke(transport, "checkForUnauthorizedException", testException);
+        TestReflection.invoke(transport, "checkForUnauthorizedException", testException);
 
         //assert
-        new Verifications()
-        {
-            {
-                testException.setRetryable(true);
-                times = 0;
-            }
-        };
+        assertFalse(testException.isRetryable());
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_072: [This function shall check if the provided message should expect an ACK or not.]
@@ -2365,33 +1484,17 @@ public class IotHubTransportTest
     public void sendPacketHappyPathWithAck() throws TransportException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         Map<String, IotHubTransportPacket> inProgressMessages = new HashMap<>();
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressMessages);
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
-        new NonStrictExpectations()
-        {
-            {
-                mockedPacket.getMessage();
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.isMessageAckNeeded((IotHubClientProtocol) any);
-                result = true;
-
-                mockedHttpsIotHubConnection.sendMessage((Message) any);
-                result = IotHubStatusCode.OK;
-            }
-        };
+        TestReflection.setField(transport, "inProgressPackets", inProgressMessages);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
+        when(mockedPacket.getMessage()).thenReturn(mockedTransportMessage);
+        when(mockedTransportMessage.isMessageAckNeeded(nullable(IotHubClientProtocol.class))).thenReturn(true);
+        when(mockedHttpsIotHubConnection.sendMessage(nullable(Message.class))).thenReturn(IotHubStatusCode.OK);
 
         //act
-        Deencapsulation.invoke(transport, "sendPacket", mockedPacket);
+        TestReflection.invoke(transport, "sendPacket", mockedPacket);
 
         //assert
         assertEquals(1, inProgressMessages.size());
@@ -2404,48 +1507,23 @@ public class IotHubTransportTest
     public void sendPacketReceivesStatusThatIsNotOkOrOkEmpty() throws TransportException
     {
         //arrange
-        final StringBuilder methodsCalled = new StringBuilder();
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void handleMessageException(IotHubTransportPacket packet, TransportException exception)
-            {
-                if (packet.equals(mockedPacket))
-                {
-                    methodsCalled.append("handleMessageException");
-                }
-            }
-        };
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         Map<String, IotHubTransportPacket> inProgressMessages = new HashMap<>();
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressMessages);
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
-        new Expectations()
-        {
-            {
-                mockedPacket.getMessage();
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.isMessageAckNeeded((IotHubClientProtocol) any);
-                result = true;
-
-                mockedHttpsIotHubConnection.sendMessage((Message) any);
-                result = IotHubStatusCode.NOT_FOUND;
-            }
-        };
+        TestReflection.setField(transport, "inProgressPackets", inProgressMessages);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
+        when(mockedPacket.getMessage()).thenReturn(mockedTransportMessage);
+        when(mockedTransportMessage.isMessageAckNeeded(nullable(IotHubClientProtocol.class))).thenReturn(true);
+        when(mockedHttpsIotHubConnection.sendMessage(nullable(Message.class))).thenReturn(IotHubStatusCode.NOT_FOUND);
 
         //act
-        Deencapsulation.invoke(transport, "sendPacket", mockedPacket);
+        TestReflection.invoke(transport, "sendPacket", mockedPacket);
 
         //assert
         assertEquals(0, inProgressMessages.size());
-        assertEquals("handleMessageException", methodsCalled.toString());
+        verify(mockedPacket).incrementRetryAttempt();
+        verify(mockedPacket).setStatus(IotHubStatusCode.NOT_FOUND);
+        assertTrue(transport.hasCallbacksToExecute());
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_075: [If the response from sending is OK or OK and no ack is expected,
@@ -2454,46 +1532,24 @@ public class IotHubTransportTest
     public void sendPacketHappyPathWithoutAck() throws TransportException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         Map<String, IotHubTransportPacket> inProgressMessages = new HashMap<>();
         Queue<IotHubTransportPacket> callbackPacketsQueue = new ConcurrentLinkedQueue<>();
-        Deencapsulation.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressMessages);
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
-        new NonStrictExpectations()
-        {
-            {
-                mockedPacket.getMessage();
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.isMessageAckNeeded((IotHubClientProtocol) any);
-                result = false;
-
-                mockedHttpsIotHubConnection.sendMessage((Message) any);
-                result = IotHubStatusCode.OK;
-            }
-        };
+        TestReflection.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
+        TestReflection.setField(transport, "inProgressPackets", inProgressMessages);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
+        when(mockedPacket.getMessage()).thenReturn(mockedTransportMessage);
+        when(mockedTransportMessage.isMessageAckNeeded(nullable(IotHubClientProtocol.class))).thenReturn(false);
+        when(mockedHttpsIotHubConnection.sendMessage(nullable(Message.class))).thenReturn(IotHubStatusCode.OK);
 
         //act
-        Deencapsulation.invoke(transport, "sendPacket", mockedPacket);
+        TestReflection.invoke(transport, "sendPacket", mockedPacket);
 
         //assert
         assertEquals(0, inProgressMessages.size());
         assertEquals(1, callbackPacketsQueue.size());
-        new Verifications()
-        {
-            {
-                mockedPacket.setStatus(IotHubStatusCode.OK);
-                times = 1;
-            }
-        };
+        verify(mockedPacket, times(1)).setStatus(IotHubStatusCode.OK);
     }
 
 
@@ -2503,50 +1559,27 @@ public class IotHubTransportTest
     public void sendPacketFailsToSend() throws TransportException
     {
         //arrange
-        final StringBuilder methodsCalled = new StringBuilder();
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void handleMessageException(IotHubTransportPacket packet, TransportException exception)
-            {
-                methodsCalled.append("handleMessageException");
-            }
-        };
-
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         Map<String, IotHubTransportPacket> inProgressMessages = new HashMap<>();
         Queue<IotHubTransportPacket> callbackPacketsQueue = new ConcurrentLinkedQueue<>();
-        Deencapsulation.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressMessages);
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
-        new Expectations()
-        {
-            {
-                mockedPacket.getMessage();
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.isMessageAckNeeded((IotHubClientProtocol) any);
-                result = false;
-
-                mockedHttpsIotHubConnection.sendMessage((Message) any);
-                result = mockedTransportException;
-            }
-        };
+        TestReflection.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
+        TestReflection.setField(transport, "inProgressPackets", inProgressMessages);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
+        when(mockedPacket.getMessage()).thenReturn(mockedTransportMessage);
+        when(mockedTransportMessage.isMessageAckNeeded(nullable(IotHubClientProtocol.class))).thenReturn(false);
+        doAnswer(invocation -> { throw mockedTransportException; }).when(mockedHttpsIotHubConnection).sendMessage(nullable(Message.class));
 
         //act
-        Deencapsulation.invoke(transport, "sendPacket", mockedPacket);
+        TestReflection.invoke(transport, "sendPacket", mockedPacket);
 
         //assert
         assertEquals(0, inProgressMessages.size());
-        assertEquals(0, callbackPacketsQueue.size());
-        assertEquals(methodsCalled.toString(), "handleMessageException");
+        assertEquals(1, callbackPacketsQueue.size());
+        assertSame(mockedPacket, callbackPacketsQueue.peek());
+        verify(mockedPacket).incrementRetryAttempt();
+        verify(mockedPacket).setStatus(IotHubStatusCode.ERROR);
     }
 
     //Tests_SRS_IOTHUBTRANSPORT_34_076: [If an exception is encountered while sending the message, this function
@@ -2555,84 +1588,46 @@ public class IotHubTransportTest
     public void sendPacketFailsToSendAndExpectsAck() throws TransportException
     {
         //arrange
-        final StringBuilder methodsCalled = new StringBuilder();
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void handleMessageException(IotHubTransportPacket packet, TransportException exception)
-            {
-                if (packet.equals(mockedPacket) && exception.equals(mockedTransportException))
-                {
-                    methodsCalled.append("handleMessageException");
-                }
-            }
-        };
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         final IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         Map<String, IotHubTransportPacket> inProgressMessages = new HashMap<>();
         Queue<IotHubTransportPacket> callbackPacketsQueue = new ConcurrentLinkedQueue<>();
-        Deencapsulation.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressMessages);
-        Deencapsulation.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
-        new Expectations()
-        {
-            {
-                mockedPacket.getMessage();
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.isMessageAckNeeded((IotHubClientProtocol) any);
-                result = true;
-
-                mockedHttpsIotHubConnection.sendMessage((Message) any);
-                result = mockedTransportException;
-            }
-        };
+        TestReflection.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
+        TestReflection.setField(transport, "inProgressPackets", inProgressMessages);
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedHttpsIotHubConnection);
+        when(mockedPacket.getMessage()).thenReturn(mockedTransportMessage);
+        when(mockedTransportMessage.isMessageAckNeeded(nullable(IotHubClientProtocol.class))).thenReturn(true);
+        doAnswer(invocation -> { throw mockedTransportException; }).when(mockedHttpsIotHubConnection).sendMessage(nullable(Message.class));
 
         //act
-        Deencapsulation.invoke(transport, "sendPacket", mockedPacket);
+        TestReflection.invoke(transport, "sendPacket", mockedPacket);
 
         //assert
         assertEquals(0, inProgressMessages.size());
-        assertEquals(0, callbackPacketsQueue.size());
-        assertEquals("handleMessageException", methodsCalled.toString());
+        assertEquals(1, callbackPacketsQueue.size());
+        assertSame(mockedPacket, callbackPacketsQueue.peek());
+        verify(mockedPacket).incrementRetryAttempt();
+        verify(mockedPacket).setStatus(IotHubStatusCode.ERROR);
     }
 
     @Test
     public void sendMessagesChecksForExpiredMessagesInWaitingQueue()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         Map<String, IotHubTransportPacket> inProgressMessages = new HashMap<>();
         Queue<IotHubTransportPacket> callbackPacketsQueue = new ConcurrentLinkedQueue<>();
         Queue<IotHubTransportPacket> waitingPacketsQueue = new ConcurrentLinkedQueue<>();
-        Deencapsulation.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressMessages);
-        Deencapsulation.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
-        Deencapsulation.setField(transport, "connectionStatus", CONNECTED);
+        TestReflection.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
+        TestReflection.setField(transport, "inProgressPackets", inProgressMessages);
+        TestReflection.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
+        TestReflection.setField(transport, "connectionStatus", CONNECTED);
 
         waitingPacketsQueue.add(mockedPacket);
 
-        new Expectations()
-        {
-            {
-                mockedPacket.getMessage();
-                result = mockedMessage;
-                mockedMessage.isExpired();
-                result = true;
-            }
-        };
+        when(mockedPacket.getMessage()).thenReturn(mockedMessage);
+        when(mockedMessage.isExpired()).thenReturn(true);
 
         //act
         transport.sendMessages();
@@ -2640,47 +1635,28 @@ public class IotHubTransportTest
         //assert
         assertTrue(waitingPacketsQueue.isEmpty());
         assertTrue(callbackPacketsQueue.contains(mockedPacket));
-        new Verifications()
-        {
-            {
-                mockedPacket.setStatus(IotHubStatusCode.MESSAGE_EXPIRED);
-                times = 1;
-            }
-        };
+        verify(mockedPacket, times(1)).setStatus(IotHubStatusCode.MESSAGE_EXPIRED);
     }
 
     @Test
     public void sendMessagesChecksForExpiredMessagesInInProgressPackets()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
 
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
         Map<String, IotHubTransportPacket> inProgressMessages = new HashMap<>();
         Queue<IotHubTransportPacket> callbackPacketsQueue = new ConcurrentLinkedQueue<>();
         Queue<IotHubTransportPacket> waitingPacketsQueue = new ConcurrentLinkedQueue<>();
-        Deencapsulation.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
-        Deencapsulation.setField(transport, "inProgressPackets", inProgressMessages);
-        Deencapsulation.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
-        Deencapsulation.setField(transport, "connectionStatus", CONNECTED);
+        TestReflection.setField(transport, "callbackPacketsQueue", callbackPacketsQueue);
+        TestReflection.setField(transport, "inProgressPackets", inProgressMessages);
+        TestReflection.setField(transport, "waitingPacketsQueue", waitingPacketsQueue);
+        TestReflection.setField(transport, "connectionStatus", CONNECTED);
 
         inProgressMessages.put("someMessageId", mockedPacket);
 
-        new Expectations()
-        {
-            {
-                mockedPacket.getMessage();
-                result = mockedMessage;
-                mockedMessage.isExpired();
-                result = true;
-            }
-        };
+        when(mockedPacket.getMessage()).thenReturn(mockedMessage);
+        when(mockedMessage.isExpired()).thenReturn(true);
 
         //act
         transport.sendMessages();
@@ -2688,53 +1664,25 @@ public class IotHubTransportTest
         //assert
         assertTrue(callbackPacketsQueue.contains(mockedPacket));
         assertTrue(inProgressMessages.isEmpty());
-        new Verifications()
-        {
-            {
-                mockedPacket.setStatus(IotHubStatusCode.MESSAGE_EXPIRED);
-                times = 1;
-            }
-        };
+        verify(mockedPacket, times(1)).setStatus(IotHubStatusCode.MESSAGE_EXPIRED);
     }
 
     @Test
-    public void openWithRetryThrowsIfOperationTimesOut() throws IotHubClientException
+    public void openWithRetryThrowsIfOperationTimesOut() throws IotHubClientException, TransportException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-
-                mockedConfig.getRetryPolicy();
-                result = mockedRetryPolicy;
-
-                mockedRetryPolicy.getRetryDecision(anyInt, (TransportException) any);
-                result = mockedRetryDecision;
-
-                mockedRetryDecision.getDuration();
-                result = 0;
-
-                mockedRetryDecision.shouldRetry();
-                result = true;
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
+        when(mockedConfig.getRetryPolicy()).thenReturn(mockedRetryPolicy);
+        when(mockedRetryPolicy.getRetryDecision(anyInt(), nullable(TransportException.class))).thenReturn(mockedRetryDecision);
+        when(mockedRetryDecision.getDuration()).thenReturn(0L);
+        when(mockedRetryDecision.shouldRetry()).thenReturn(true);
 
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void openConnection() throws TransportException
-            {
-                throw new ProtocolException("mock exception");
-            }
-
-            @Mock boolean hasOperationTimedOut(long time)
-            {
-                return true;
-            }
-        };
+        ProtocolException failure = new ProtocolException("mock exception");
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
+        doThrow(failure).when(mockedIotHubTransportConnection).open();
+        when(mockedConfig.getOperationTimeout()).thenReturn(-1L);
 
         //act
         try
@@ -2745,47 +1693,28 @@ public class IotHubTransportTest
         catch (TransportException transportException)
         {
             assertFalse(transportException instanceof ProtocolException);
+            assertSame(failure, transportException.getCause());
+            assertTrue(transportException.getMessage().contains("timed out"));
+            verify(mockedIotHubTransportConnection).open();
         }
     }
 
     @Test
-    public void openWithRetryThrowsIfRetryExpires() throws IotHubClientException
+    public void openWithRetryThrowsIfRetryExpires() throws IotHubClientException, TransportException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedConfig.getDeviceId();
-                result = "someDeviceId";
-
-                mockedConfig.getRetryPolicy();
-                result = mockedRetryPolicy;
-
-                mockedRetryPolicy.getRetryDecision(anyInt, (TransportException) any);
-                result = mockedRetryDecision;
-
-                mockedRetryDecision.getDuration();
-                result = 0;
-
-                mockedRetryDecision.shouldRetry();
-                result = false;
-            }
-        };
+        when(mockedConfig.getDeviceId()).thenReturn("someDeviceId");
+        when(mockedConfig.getRetryPolicy()).thenReturn(mockedRetryPolicy);
+        when(mockedRetryPolicy.getRetryDecision(anyInt(), nullable(TransportException.class))).thenReturn(mockedRetryDecision);
+        when(mockedRetryDecision.getDuration()).thenReturn(0L);
+        when(mockedRetryDecision.shouldRetry()).thenReturn(false);
 
         IotHubTransport transport = new IotHubTransport(mockedConfig, mockedIotHubConnectionStatusChangeCallback, false);
 
-        new MockUp<IotHubTransport>()
-        {
-            @Mock void openConnection() throws TransportException
-            {
-                throw new ProtocolException("mock exception");
-            }
-
-            @Mock boolean hasOperationTimedOut(long time)
-            {
-                return false;
-            }
-        };
+        ProtocolException failure = new ProtocolException("mock exception");
+        TestReflection.setField(transport, "iotHubTransportConnection", mockedIotHubTransportConnection);
+        doThrow(failure).when(mockedIotHubTransportConnection).open();
+        when(mockedConfig.getOperationTimeout()).thenReturn(Long.MAX_VALUE);
 
         //act
         try
@@ -2796,6 +1725,9 @@ public class IotHubTransportTest
         catch (TransportException transportException)
         {
             assertFalse(transportException instanceof ProtocolException);
+            assertSame(failure, transportException.getCause());
+            assertTrue(transportException.getMessage().contains("Retry expired"));
+            verify(mockedIotHubTransportConnection).open();
         }
     }
 }

@@ -6,7 +6,7 @@ package com.microsoft.azure.sdk.iot.device.twin;
 
 import com.microsoft.azure.sdk.iot.device.MessageType;
 import com.microsoft.azure.sdk.iot.device.transport.IotHubTransportMessage;
-import mockit.Deencapsulation;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -32,10 +32,10 @@ public class DeviceTwinMessageTest
         IotHubTransportMessage msg = new IotHubTransportMessage(actualData, MessageType.DEVICE_TWIN);
 
         //assert
-        Integer actualVersion = Deencapsulation.getField(msg, "version");
-        String actualRequestId = Deencapsulation.getField(msg, "requestId");
-        String actualStatus = Deencapsulation.getField(msg, "status");
-        DeviceOperations operationType = Deencapsulation.getField(msg, "operationType");
+        Integer actualVersion = TestReflection.getField(msg, "version");
+        String actualRequestId = TestReflection.getField(msg, "requestId");
+        String actualStatus = TestReflection.getField(msg, "status");
+        DeviceOperations operationType = TestReflection.getField(msg, "operationType");
 
         assertNull(actualVersion);
         assertNull(actualRequestId);
@@ -67,10 +67,10 @@ public class DeviceTwinMessageTest
         DeviceOperations testOpType = msg.getDeviceOperationType();
 
         //assert
-        Integer actualVersion = Deencapsulation.getField(msg, "version");
-        String actualRequestId = Deencapsulation.getField(msg, "requestId");
-        String actualStatus = Deencapsulation.getField(msg, "status");
-        DeviceOperations actualOperationType = Deencapsulation.getField(msg, "operationType");
+        Integer actualVersion = TestReflection.getField(msg, "version");
+        String actualRequestId = TestReflection.getField(msg, "requestId");
+        String actualStatus = TestReflection.getField(msg, "status");
+        DeviceOperations actualOperationType = TestReflection.getField(msg, "operationType");
 
         assertEquals(testRequestId, actualRequestId);
         assertEquals(testStatus, actualStatus);

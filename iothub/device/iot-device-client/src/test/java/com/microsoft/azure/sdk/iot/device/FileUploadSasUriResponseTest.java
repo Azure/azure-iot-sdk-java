@@ -3,8 +3,8 @@
 
 package com.microsoft.azure.sdk.iot.device;
 
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -31,11 +31,11 @@ public class FileUploadSasUriResponseTest
     {
         assertNotNull(fileUploadSasUriResponse);
 
-        String correlationId = Deencapsulation.getField(fileUploadSasUriResponse, "correlationId");
-        String hostName = Deencapsulation.getField(fileUploadSasUriResponse, "hostName");
-        String containerName = Deencapsulation.getField(fileUploadSasUriResponse, "containerName");
-        String blobName = Deencapsulation.getField(fileUploadSasUriResponse, "blobName");
-        String sasToken = Deencapsulation.getField(fileUploadSasUriResponse, "sasToken");
+        String correlationId = TestReflection.getField(fileUploadSasUriResponse, "correlationId");
+        String hostName = TestReflection.getField(fileUploadSasUriResponse, "hostName");
+        String containerName = TestReflection.getField(fileUploadSasUriResponse, "containerName");
+        String blobName = TestReflection.getField(fileUploadSasUriResponse, "blobName");
+        String sasToken = TestReflection.getField(fileUploadSasUriResponse, "sasToken");
 
         assertEquals(expectedCorrelationId, correlationId);
         assertEquals(expectedHostName, hostName);

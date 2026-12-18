@@ -5,10 +5,9 @@
 
 package com.microsoft.azure.sdk.iot.device;
 
-import mockit.Deencapsulation;
-import mockit.Expectations;
-import mockit.Mocked;
 import org.junit.Test;
+import static org.mockito.Mockito.*;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import java.net.InetSocketAddress;
 import java.net.Proxy;
@@ -17,11 +16,9 @@ import static junit.framework.TestCase.assertEquals;
 
 public class ProxySettingsTest
 {
-    @Mocked
-    Proxy mockProxy;
+    Proxy mockProxy = mock(Proxy.class);
 
-    @Mocked
-    InetSocketAddress mockInetSocketAddress;
+    InetSocketAddress mockInetSocketAddress = mock(InetSocketAddress.class);
 
     @Test
     public void constructorSavesProxy()
@@ -30,7 +27,7 @@ public class ProxySettingsTest
         ProxySettings proxySettings = new ProxySettings(mockProxy);
 
         //assert
-        Proxy actualProxy = Deencapsulation.getField(proxySettings, "proxy");
+        Proxy actualProxy = TestReflection.getField(proxySettings, "proxy");
         assertEquals(mockProxy, actualProxy);
     }
 
@@ -38,16 +35,12 @@ public class ProxySettingsTest
     public void constructorThrowsForDirectProxy()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockProxy.type();
-                result = Proxy.Type.DIRECT;
-            }
-        };
+        when(mockProxy.type()).thenReturn(Proxy.Type.DIRECT);
 
         //act
         new ProxySettings(mockProxy);
+
+        verify(mockProxy, atLeastOnce()).type();
     }
 
     @Test (expected = IllegalArgumentException.class)
@@ -62,16 +55,8 @@ public class ProxySettingsTest
     {
         //arrange
         final String expectedHostname = "127.0.0.1";
-        new Expectations()
-        {
-            {
-                mockProxy.address();
-                result = mockInetSocketAddress;
-
-                mockInetSocketAddress.getHostName();
-                result = expectedHostname;
-            }
-        };
+        when(mockProxy.address()).thenReturn(mockInetSocketAddress);
+        when(mockInetSocketAddress.getHostName()).thenReturn(expectedHostname);
 
         ProxySettings proxySettings = new ProxySettings(mockProxy);
 
@@ -80,6 +65,9 @@ public class ProxySettingsTest
 
         //assert
         assertEquals(expectedHostname, actualHostname);
+
+        verify(mockProxy, atLeastOnce()).address();
+        verify(mockInetSocketAddress, atLeastOnce()).getHostName();
     }
 
     @Test
@@ -87,16 +75,8 @@ public class ProxySettingsTest
     {
         //arrange
         final int expectedPort = 1234;
-        new Expectations()
-        {
-            {
-                mockProxy.address();
-                result = mockInetSocketAddress;
-
-                mockInetSocketAddress.getPort();
-                result = expectedPort;
-            }
-        };
+        when(mockProxy.address()).thenReturn(mockInetSocketAddress);
+        when(mockInetSocketAddress.getPort()).thenReturn(expectedPort);
 
         ProxySettings proxySettings = new ProxySettings(mockProxy);
 
@@ -105,5 +85,8 @@ public class ProxySettingsTest
 
         //assert
         assertEquals(expectedPort, actualPort);
+
+        verify(mockProxy, atLeastOnce()).address();
+        verify(mockInetSocketAddress, atLeastOnce()).getPort();
     }
 }

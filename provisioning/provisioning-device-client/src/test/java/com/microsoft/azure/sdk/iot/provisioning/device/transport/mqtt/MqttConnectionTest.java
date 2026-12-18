@@ -5,24 +5,65 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.transport.mqtt;
 
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import com.microsoft.azure.sdk.iot.provisioning.device.transport.mqtt.MqttMessage;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.integration.junit4.JMockit;
 import org.eclipse.paho.client.mqttv3.*;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.junit.Assert;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
 
 /** Unit tests for AmqpConnection.
  * Coverage : 100% method, 96% line */
-@RunWith(JMockit.class)
 public class MqttConnectionTest
 {
+    private org.mockito.MockedConstruction<MqttAsyncClient> MqttAsyncClientConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> MqttAsyncClientConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MqttConnectOptions> MqttConnectOptionsConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> MqttConnectOptionsConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MqttMessage> MqttMessageConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> MqttMessageConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<org.eclipse.paho.client.mqttv3.MqttMessage> orgeclipsepahoclientmqttv3MqttMessageConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> orgeclipsepahoclientmqttv3MqttMessageConstructionContexts = new java.util.ArrayList<>();
+    private final java.util.List<org.junit.function.ThrowingRunnable> mockChecks = new java.util.ArrayList<>();
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockedSSLContext = mock(SSLContext.class, RETURNS_DEEP_STUBS);
+        mockedMqttAsyncClient = mock(MqttAsyncClient.class, RETURNS_DEEP_STUBS);
+        mockedMqttConnectOptions = mock(MqttConnectOptions.class, RETURNS_DEEP_STUBS);
+        mockedMqttListener = mock(MqttListener.class, RETURNS_DEEP_STUBS);
+        mockedMqttMessage = mock(MqttMessage.class, RETURNS_DEEP_STUBS);
+        mockedMqttQos = mock(MqttQos.class, RETURNS_DEEP_STUBS);
+        mockedIMqttToken = mock(IMqttToken.class, RETURNS_DEEP_STUBS);
+        mockedIMqttDeliveryToken = mock(IMqttDeliveryToken.class, RETURNS_DEEP_STUBS);
+        mockedPahoMqttMessage = mock(org.eclipse.paho.client.mqttv3.MqttMessage.class, RETURNS_DEEP_STUBS);
+        MqttAsyncClientConstruction = mockConstruction(MqttAsyncClient.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedMqttAsyncClient)), (mock, context) -> MqttAsyncClientConstructionContexts.add(context));
+        MqttConnectOptionsConstruction = mockConstruction(MqttConnectOptions.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedMqttConnectOptions)), (mock, context) -> MqttConnectOptionsConstructionContexts.add(context));
+        MqttMessageConstruction = mockConstruction(MqttMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedMqttMessage)), (mock, context) -> MqttMessageConstructionContexts.add(context));
+        orgeclipsepahoclientmqttv3MqttMessageConstruction = mockConstruction(org.eclipse.paho.client.mqttv3.MqttMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedPahoMqttMessage)), (mock, context) -> orgeclipsepahoclientmqttv3MqttMessageConstructionContexts.add(context));
+    }
+
+    @org.junit.After
+    public void closeMocks() throws Throwable
+    {
+        try
+        {
+            for (org.junit.function.ThrowingRunnable check : mockChecks) check.run();
+        }
+        finally
+        {
+            if (orgeclipsepahoclientmqttv3MqttMessageConstruction != null) orgeclipsepahoclientmqttv3MqttMessageConstruction.close();
+            if (MqttMessageConstruction != null) MqttMessageConstruction.close();
+            if (MqttConnectOptionsConstruction != null) MqttConnectOptionsConstruction.close();
+            if (MqttAsyncClientConstruction != null) MqttAsyncClientConstruction.close();
+        }
+    }
+
     private static final String TEST_HOST_NAME = "testHostName";
     private static final String TEST_CLIENT_ID = "testClientId";
 
@@ -36,44 +77,31 @@ public class MqttConnectionTest
     private static final String SOCKET_URI_NAME = "ssl://testHostName:8883";
     private static final String TEST_TOPIC = "testTopic";
 
-    @Mocked
     private SSLContext mockedSSLContext;
 
-    @Mocked
     private MqttAsyncClient mockedMqttAsyncClient;
 
-    @Mocked
     private MqttConnectOptions mockedMqttConnectOptions;
 
-    @Mocked
     private MqttListener mockedMqttListener;
 
-    @Mocked
     private MqttMessage mockedMqttMessage;
 
-    @Mocked
     private MqttQos mockedMqttQos;
 
-    @Mocked
     private IMqttToken mockedIMqttToken;
 
-    @Mocked
     private IMqttDeliveryToken mockedIMqttDeliveryToken;
 
-    @Mocked
     private org.eclipse.paho.client.mqttv3.MqttMessage mockedPahoMqttMessage;
 
     private final Throwable mockedThrowable = new Throwable();
 
     @Test (expected = IllegalArgumentException.class)
-    public void mqttConnectionConstructorThrowsWhenHostnameNULL() throws IOException, MqttException
+    public void mqttConnectionConstructorThrowsWhenHostnameNULL() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         MqttConnection mqttConnection = new MqttConnection(null, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, false);
@@ -82,14 +110,10 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IllegalArgumentException.class)
-    public void mqttConnectionConstructorThrowsWhenHostnameEmpty() throws IOException, MqttException
+    public void mqttConnectionConstructorThrowsWhenHostnameEmpty() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         MqttConnection mqttConnection = new MqttConnection("", TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, false);
@@ -98,14 +122,10 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IllegalArgumentException.class)
-    public void mqttConnectionConstructorThrowsWhenClientIdNULL() throws IOException, MqttException
+    public void mqttConnectionConstructorThrowsWhenClientIdNULL() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, null, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, false);
@@ -114,14 +134,10 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IllegalArgumentException.class)
-    public void mqttConnectionConstructorThrowsWhenClientIdEmpty() throws IOException, MqttException
+    public void mqttConnectionConstructorThrowsWhenClientIdEmpty() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, "", TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, false);
@@ -130,14 +146,10 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IllegalArgumentException.class)
-    public void MqttConnectionConstructorThrowsWhenUsernameNULL() throws IOException, MqttException
+    public void MqttConnectionConstructorThrowsWhenUsernameNULL() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, null, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, false);
@@ -146,14 +158,10 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IllegalArgumentException.class)
-    public void mqttConnectionConstructorThrowsWhenUsernameEmpty() throws IOException, MqttException
+    public void mqttConnectionConstructorThrowsWhenUsernameEmpty() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, "", TEST_PASSWORD, mockedSSLContext, mockedMqttListener, false);
@@ -162,14 +170,10 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IllegalArgumentException.class)
-    public void MqttConnectionConstructorThrowsWhenSslContextNULL() throws IOException, MqttException
+    public void MqttConnectionConstructorThrowsWhenSslContextNULL() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, null, mockedMqttListener, false);
@@ -178,19 +182,10 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void mqttConnectionConstructorSucceeds() throws IOException, MqttException
+    public void mqttConnectionConstructorSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
 
         // Act
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, false);
@@ -199,19 +194,10 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void mqttConnectionConstructorWebSocketsSucceeds() throws IOException, MqttException
+    public void mqttConnectionConstructorWebSocketsSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(WEB_SOCKET_URI_NAME, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
 
         // Act
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
@@ -220,16 +206,11 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IOException.class)
-    public void mqttConnectionConstructorThrowsOnMqttAsyncClient() throws IOException, MqttException
+    public void mqttConnectionConstructorThrowsOnMqttAsyncClient() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(WEB_SOCKET_URI_NAME, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = new MqttException(0);
-            }
-        };
+        doAnswer(invocation -> { throw new MqttException(0); })
+            .when(mockedMqttAsyncClient).setCallback(any(MqttCallback.class));
 
         // Act
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
@@ -239,7 +220,7 @@ public class MqttConnectionTest
 
 
     @Test (expected = IllegalArgumentException.class)
-    public void mqttConnectionConstructorThrowsOnListenerNullFail() throws IOException, MqttException
+    public void mqttConnectionConstructorThrowsOnListenerNullFail() throws Exception
     {
         // Arrange
 
@@ -250,28 +231,13 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void isMqttConnectedSucceeds() throws IOException, MqttException
+    public void isMqttConnectedSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = true;
-            }
-        };
+        doReturn(true).when(mockedMqttAsyncClient).isConnected();
 
         // Act
         boolean result = mqttConnection.isMqttConnected();
@@ -281,16 +247,10 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void isMqttConnectedMqttAsyncClientNullSucceeds() throws IOException, MqttException
+    public void isMqttConnectedMqttAsyncClientNullSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
-            }
-        };
+
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
         // Act
@@ -301,33 +261,15 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void connectSucceeds() throws IOException, MqttException
+    public void connectSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = false;
-
-                mockedMqttAsyncClient.connect((MqttConnectOptions)any);
-                result = mockedIMqttToken;
-
-                mockedIMqttToken.waitForCompletion();
-            }
-        };
+        doReturn(false).when(mockedMqttAsyncClient).isConnected();
+        doReturn(mockedIMqttToken).when(mockedMqttAsyncClient).connect(nullable(MqttConnectOptions.class));
+        mockChecks.add(() -> verify(mockedIMqttToken, times(1)).waitForCompletion());
 
         // Act
         mqttConnection.connect();
@@ -336,33 +278,15 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void connectWithListnerSucceeds() throws IOException, MqttException
+    public void connectWithListnerSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = false;
-
-                mockedMqttAsyncClient.connect((MqttConnectOptions)any);
-                result = mockedIMqttToken;
-
-                mockedIMqttToken.waitForCompletion();
-            }
-        };
+        doReturn(false).when(mockedMqttAsyncClient).isConnected();
+        doReturn(mockedIMqttToken).when(mockedMqttAsyncClient).connect(nullable(MqttConnectOptions.class));
+        mockChecks.add(() -> verify(mockedIMqttToken, times(1)).waitForCompletion());
 
         // Act
         mqttConnection.connect();
@@ -371,31 +295,14 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IOException.class)
-    public void connectThrowsOnConnectFail() throws IOException, MqttException
+    public void connectThrowsOnConnectFail() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = false;
-
-                mockedMqttAsyncClient.connect((MqttConnectOptions)any);
-                result = new MqttException(0);
-            }
-        };
+        doReturn(false).when(mockedMqttAsyncClient).isConnected();
+        doAnswer(invocation -> { throw new MqttException(0); }).when(mockedMqttAsyncClient).connect(nullable(MqttConnectOptions.class));
 
         // Act
         mqttConnection.connect();
@@ -404,33 +311,15 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void disconnectSucceeds() throws IOException, MqttException
+    public void disconnectSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = true;
-
-                mockedMqttAsyncClient.disconnect();
-                result = mockedIMqttToken;
-
-                mockedIMqttToken.waitForCompletion();
-            }
-        };
+        doReturn(true).when(mockedMqttAsyncClient).isConnected();
+        doReturn(mockedIMqttToken).when(mockedMqttAsyncClient).disconnect();
+        mockChecks.add(() -> verify(mockedIMqttToken, times(1)).waitForCompletion());
 
         // Act
         mqttConnection.disconnect();
@@ -439,31 +328,14 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IOException.class)
-    public void disconnectThrowsOnDisconnect() throws IOException, MqttException
+    public void disconnectThrowsOnDisconnect() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = true;
-
-                mockedMqttAsyncClient.disconnect();
-                result = new MqttException(0);
-            }
-        };
+        doReturn(true).when(mockedMqttAsyncClient).isConnected();
+        doAnswer(invocation -> { throw new MqttException(0); }).when(mockedMqttAsyncClient).disconnect();
 
         // Act
         mqttConnection.disconnect();
@@ -472,39 +344,16 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void publishMessageTopicSucceeds() throws IOException, MqttException
+    public void publishMessageTopicSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                new MqttMessage(TEST_TOPIC);
-                result = mockedMqttMessage;
-
-                mockedMqttMessage.setQos(mockedMqttQos);
-
-                mockedMqttAsyncClient.isConnected();
-                result = true;
-
-                mockedMqttAsyncClient.publish(anyString, (org.eclipse.paho.client.mqttv3.MqttMessage)any);
-                result = mockedIMqttDeliveryToken;
-
-                mockedIMqttDeliveryToken.waitForCompletion();
-
-            }
-        };
+        mockChecks.add(() -> verify(mockedMqttMessage, times(1)).setQos(mockedMqttQos));
+        doReturn(true).when(mockedMqttAsyncClient).isConnected();
+        doReturn(mockedIMqttDeliveryToken).when(mockedMqttAsyncClient).publish(nullable(String.class), nullable(org.eclipse.paho.client.mqttv3.MqttMessage.class));
+        mockChecks.add(() -> verify(mockedIMqttDeliveryToken, times(1)).waitForCompletion());
 
         // Act
         mqttConnection.publishMessage(TEST_TOPIC, mockedMqttQos, null);
@@ -513,38 +362,17 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void publishMessageTopicWithMessageSucceeds() throws IOException, MqttException
+    public void publishMessageTopicWithMessageSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
+        doReturn(TEST_TOPIC).when(mockedMqttMessage).getTopic();
 
-        new NonStrictExpectations()
-        {
-            {
-                new MqttMessage(TEST_TOPIC, (byte[])any);
-                result = mockedMqttMessage;
-
-                mockedMqttMessage.setQos(mockedMqttQos);
-
-                mockedMqttAsyncClient.isConnected();
-                result = true;
-
-                mockedMqttAsyncClient.publish(TEST_TOPIC, (org.eclipse.paho.client.mqttv3.MqttMessage)any);
-                result = mockedIMqttDeliveryToken;
-
-                mockedIMqttToken.waitForCompletion();
-            }
-        };
+        mockChecks.add(() -> verify(mockedMqttMessage, times(1)).setQos(mockedMqttQos));
+        doReturn(true).when(mockedMqttAsyncClient).isConnected();
+        doReturn(mockedIMqttDeliveryToken).when(mockedMqttAsyncClient).publish(eq(TEST_TOPIC), nullable(org.eclipse.paho.client.mqttv3.MqttMessage.class));
+        mockChecks.add(() -> verify(mockedIMqttDeliveryToken, times(1)).waitForCompletion());
 
         byte[] message = new byte[10];
 
@@ -555,33 +383,15 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void publishMessageMqttMessageSucceeds() throws IOException, MqttException
+    public void publishMessageMqttMessageSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = true;
-
-                mockedMqttAsyncClient.publish(anyString, (org.eclipse.paho.client.mqttv3.MqttMessage)any);
-                result = mockedIMqttDeliveryToken;
-
-                mockedIMqttDeliveryToken.waitForCompletion();
-            }
-        };
+        doReturn(true).when(mockedMqttAsyncClient).isConnected();
+        doReturn(mockedIMqttDeliveryToken).when(mockedMqttAsyncClient).publish(nullable(String.class), nullable(org.eclipse.paho.client.mqttv3.MqttMessage.class));
+        mockChecks.add(() -> verify(mockedIMqttDeliveryToken, times(1)).waitForCompletion());
 
         // Act
         mqttConnection.publishMessage(mockedMqttMessage);
@@ -590,31 +400,14 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IOException.class)
-    public void publishMessageThrowsOnPublishFail() throws IOException, MqttException
+    public void publishMessageThrowsOnPublishFail() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = true;
-
-                mockedMqttAsyncClient.publish(anyString, (org.eclipse.paho.client.mqttv3.MqttMessage)any);
-                result = new MqttException(0);
-            }
-        };
+        doReturn(true).when(mockedMqttAsyncClient).isConnected();
+        doAnswer(invocation -> { throw new MqttException(0); }).when(mockedMqttAsyncClient).publish(nullable(String.class), nullable(org.eclipse.paho.client.mqttv3.MqttMessage.class));
 
         // Act
         mqttConnection.publishMessage(mockedMqttMessage);
@@ -623,28 +416,13 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IOException.class)
-    public void publishMessageThrowsOnNoConnectedFail() throws IOException, MqttException
+    public void publishMessageThrowsOnNoConnectedFail() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = false;
-            }
-        };
+        doReturn(false).when(mockedMqttAsyncClient).isConnected();
 
         // Act
         mqttConnection.publishMessage(mockedMqttMessage);
@@ -653,28 +431,13 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IOException.class)
-    public void publishMessageThrowsOnMessageNullFail() throws IOException, MqttException
+    public void publishMessageThrowsOnMessageNullFail() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = true;
-            }
-        };
+        doReturn(true).when(mockedMqttAsyncClient).isConnected();
 
         // Act
         mqttConnection.publishMessage(null);
@@ -683,33 +446,15 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void subscribeSucceeds() throws IOException, MqttException
+    public void subscribeSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = true;
-
-                mockedMqttAsyncClient.subscribe(TEST_TOPIC, anyInt);
-                result = mockedIMqttToken;
-
-                mockedIMqttToken.waitForCompletion();
-            }
-        };
+        doReturn(true).when(mockedMqttAsyncClient).isConnected();
+        doReturn(mockedIMqttToken).when(mockedMqttAsyncClient).subscribe(eq(TEST_TOPIC), anyInt());
+        mockChecks.add(() -> verify(mockedIMqttToken, times(1)).waitForCompletion(anyLong()));
 
         // Act
         mqttConnection.subscribe(TEST_TOPIC, mockedMqttQos);
@@ -718,31 +463,14 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IOException.class)
-    public void subscribeThrowsOnSubscribeFail() throws IOException, MqttException
+    public void subscribeThrowsOnSubscribeFail() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = true;
-
-                mockedMqttAsyncClient.subscribe(TEST_TOPIC, anyInt);
-                result = new MqttException(0);
-            }
-        };
+        doReturn(true).when(mockedMqttAsyncClient).isConnected();
+        doAnswer(invocation -> { throw new MqttException(0); }).when(mockedMqttAsyncClient).subscribe(eq(TEST_TOPIC), anyInt());
 
         // Act
         mqttConnection.subscribe(TEST_TOPIC, mockedMqttQos);
@@ -751,28 +479,13 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IOException.class)
-    public void subscribeThrowsOnNotConnectedFail() throws IOException, MqttException
+    public void subscribeThrowsOnNotConnectedFail() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.isConnected();
-                result = false;
-            }
-        };
+        doReturn(false).when(mockedMqttAsyncClient).isConnected();
 
         // Act
         mqttConnection.subscribe(TEST_TOPIC, mockedMqttQos);
@@ -781,30 +494,14 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void unsubscribeSucceeds() throws IOException, MqttException
+    public void unsubscribeSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.unsubscribe(TEST_TOPIC);
-                result = mockedIMqttToken;
-
-                mockedIMqttToken.waitForCompletion();
-            }
-        };
+        doReturn(mockedIMqttToken).when(mockedMqttAsyncClient).unsubscribe(TEST_TOPIC);
+        mockChecks.add(() -> verify(mockedIMqttToken, times(1)).waitForCompletion());
 
         // Act
         mqttConnection.unsubscribe(TEST_TOPIC);
@@ -813,28 +510,13 @@ public class MqttConnectionTest
     }
 
     @Test (expected = IOException.class)
-    public void unsubscribeThrowsOnSubscribeFail() throws IOException, MqttException
+    public void unsubscribeThrowsOnSubscribeFail() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttAsyncClient.unsubscribe(TEST_TOPIC);
-                result = new MqttException(0);
-            }
-        };
+        doAnswer(invocation -> { throw new MqttException(0); }).when(mockedMqttAsyncClient).unsubscribe(TEST_TOPIC);
 
         // Act
         mqttConnection.unsubscribe(TEST_TOPIC);
@@ -843,27 +525,13 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void messageArrivedSucceeds() throws IOException, MqttException
+    public void messageArrivedSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMqttListener.messageReceived((MqttMessage)any);
-            }
-        };
+        mockChecks.add(() -> verify(mockedMqttListener, times(1)).messageReceived(nullable(MqttMessage.class)));
 
         // Act
         mqttConnection.messageArrived(TEST_TOPIC, mockedPahoMqttMessage);
@@ -872,26 +540,13 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void deliveryCompleteSucceeds() throws IOException, MqttException
+    public void deliveryCompleteSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-            }
-        };
+
 
         // Act
         mqttConnection.deliveryComplete(mockedIMqttDeliveryToken);
@@ -900,27 +555,13 @@ public class MqttConnectionTest
     }
 
     @Test
-    public void connectionLostSucceeds() throws IOException, MqttException
+    public void connectionLostSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                new MqttAsyncClient(anyString, TEST_CLIENT_ID, (MemoryPersistence)any);
-                result = mockedMqttAsyncClient;
 
-                new MqttConnectOptions();
-                result = mockedMqttConnectOptions;
-            }
-        };
         MqttConnection mqttConnection = new MqttConnection(TEST_HOST_NAME, TEST_CLIENT_ID, TEST_USERNAME, TEST_PASSWORD, mockedSSLContext, mockedMqttListener, true);
 
-        new NonStrictExpectations()
-        {
-            {
-                //mockedMqttListener.connectionLost(new Throwable());
-            }
-        };
+
 
         // Act
         mqttConnection.connectionLost(mockedThrowable);

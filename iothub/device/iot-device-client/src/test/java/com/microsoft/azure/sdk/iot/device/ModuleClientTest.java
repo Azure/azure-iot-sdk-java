@@ -16,8 +16,16 @@ import com.microsoft.azure.sdk.iot.device.hsm.IotHubSasTokenHsmAuthenticationPro
 import com.microsoft.azure.sdk.iot.device.hsm.UnixDomainSocketChannel;
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
 import com.microsoft.azure.sdk.iot.device.transport.https.HttpsTransportManager;
-import mockit.*;
 import org.junit.Test;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.Before;
+import org.junit.After;
+import org.mockito.MockedConstruction;
+import org.mockito.MockedStatic;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
@@ -30,8 +38,7 @@ import java.security.cert.CertificateException;
 import java.util.HashMap;
 import java.util.Map;
 
-import static junit.framework.TestCase.assertEquals;
-import static junit.framework.TestCase.assertNotNull;
+import static org.junit.Assert.*;
 
 /**
  * Unit tests for ModuleClient.java
@@ -40,113 +47,129 @@ import static junit.framework.TestCase.assertNotNull;
  */
 public class ModuleClientTest
 {
-    @Mocked
-    ClientConfiguration mockedClientConfiguration;
+    private final HttpsHsmTrustBundleProvider mockedHttpsHsmTrustBundleProvider = mock(HttpsHsmTrustBundleProvider.class);
+    private MockedConstruction<IotHubConnectionString> constructedIotHubConnectionString;
+    private final List<List<?>> argumentsIotHubConnectionString = new ArrayList<>();
+    private MockedConstruction<ClientConfiguration> constructedClientConfiguration;
+    private final List<List<?>> argumentsClientConfiguration = new ArrayList<>();
+    private MockedConstruction<DeviceIO> constructedDeviceIO;
+    private final List<List<?>> argumentsDeviceIO = new ArrayList<>();
+    private MockedConstruction<HttpHsmSignatureProvider> constructedHttpHsmSignatureProvider;
+    private final List<List<?>> argumentsHttpHsmSignatureProvider = new ArrayList<>();
+    private MockedConstruction<HttpsHsmTrustBundleProvider> constructedHttpsHsmTrustBundleProvider;
+    private final List<List<?>> argumentsHttpsHsmTrustBundleProvider = new ArrayList<>();
+    private MockedConstruction<HttpsTransportManager> constructedHttpsTransportManager;
+    private final List<List<?>> argumentsHttpsTransportManager = new ArrayList<>();
+    private MockedStatic<IotHubSSLContext> staticIotHubSSLContext;
+    private MockedStatic<IotHubSasTokenHsmAuthenticationProvider> staticIotHubSasTokenHsmAuthenticationProvider;
+    @org.junit.Rule
+    public uk.org.webcompere.systemstubs.rules.EnvironmentVariablesRule environment =
+        new uk.org.webcompere.systemstubs.rules.EnvironmentVariablesRule();
 
-    @Mocked
-    IotHubConnectionString mockedIotHubConnectionString;
+    private void setEnvironment(Map<String, String> values)
+    {
+        new java.util.HashSet<>(System.getenv().keySet()).forEach(key -> environment.set(key, null));
+        values.forEach((key, value) -> { if (value != null) environment.set(key, value); });
+    }
 
-    @Mocked
-    Message mockedMessage;
+    @Before
+    public void setUpMockito() throws Exception
+    {
+        constructedIotHubConnectionString = mockConstruction(IotHubConnectionString.class, withSettings().defaultAnswer(delegatesTo(mockedIotHubConnectionString)), (mock, context) -> argumentsIotHubConnectionString.add(context.arguments()));
+        constructedClientConfiguration = mockConstruction(ClientConfiguration.class, withSettings().defaultAnswer(delegatesTo(mockedClientConfiguration)), (mock, context) -> argumentsClientConfiguration.add(context.arguments()));
+        constructedDeviceIO = mockConstruction(DeviceIO.class, withSettings().defaultAnswer(delegatesTo(mockedDeviceIO)), (mock, context) -> argumentsDeviceIO.add(context.arguments()));
+        constructedHttpHsmSignatureProvider = mockConstruction(HttpHsmSignatureProvider.class, withSettings().defaultAnswer(delegatesTo(mockedHttpHsmSignatureProvider)), (mock, context) -> argumentsHttpHsmSignatureProvider.add(context.arguments()));
+        constructedHttpsHsmTrustBundleProvider = mockConstruction(HttpsHsmTrustBundleProvider.class, withSettings().defaultAnswer(delegatesTo(mockedHttpsHsmTrustBundleProvider)), (mock, context) -> argumentsHttpsHsmTrustBundleProvider.add(context.arguments()));
+        constructedHttpsTransportManager = mockConstruction(HttpsTransportManager.class, withSettings().defaultAnswer(delegatesTo(mockedHttpsTransportManager)), (mock, context) -> argumentsHttpsTransportManager.add(context.arguments()));
+        staticIotHubSSLContext = mockStatic(IotHubSSLContext.class);
+        staticIotHubSasTokenHsmAuthenticationProvider = mockStatic(IotHubSasTokenHsmAuthenticationProvider.class);
+    }
 
-    @Mocked
-    MessageSentCallback mockedMessageSentCallback;
+    @After
+    public void tearDownMockito()
+    {
+        staticIotHubSasTokenHsmAuthenticationProvider.closeOnDemand();
+        staticIotHubSSLContext.closeOnDemand();
+        constructedHttpsTransportManager.closeOnDemand();
+        constructedHttpsHsmTrustBundleProvider.closeOnDemand();
+        constructedHttpHsmSignatureProvider.closeOnDemand();
+        constructedDeviceIO.closeOnDemand();
+        constructedClientConfiguration.closeOnDemand();
+        constructedIotHubConnectionString.closeOnDemand();
+    }
 
-    @Mocked
-    DeviceIO mockedDeviceIO;
+    ClientConfiguration mockedClientConfiguration = mock(ClientConfiguration.class);
 
-    @Mocked
-    MessageCallback mockedMessageCallback;
+    IotHubConnectionString mockedIotHubConnectionString = mock(IotHubConnectionString.class);
 
-    @Mocked
-    HttpHsmSignatureProvider mockedHttpHsmSignatureProvider;
+    Message mockedMessage = mock(Message.class);
 
-    @Mocked
-    IotHubAuthenticationProvider mockedIotHubAuthenticationProvider;
+    MessageSentCallback mockedMessageSentCallback = mock(MessageSentCallback.class);
 
-    @Mocked
-    IotHubSasTokenHsmAuthenticationProvider mockedModuleAuthenticationWithHsm;
+    DeviceIO mockedDeviceIO = mock(DeviceIO.class);
 
-    @Mocked
-    URL mockedURL;
+    MessageCallback mockedMessageCallback = mock(MessageCallback.class);
 
-    @Mocked
-    DirectMethodResponse mockedDirectMethodResponse;
+    HttpHsmSignatureProvider mockedHttpHsmSignatureProvider = mock(HttpHsmSignatureProvider.class);
 
-    @Mocked
-    DirectMethodRequest mockedDirectMethodRequest;
+    IotHubAuthenticationProvider mockedIotHubAuthenticationProvider = mock(IotHubAuthenticationProvider.class);
 
-    @Mocked
-    HttpsTransportManager mockedHttpsTransportManager;
+    IotHubSasTokenHsmAuthenticationProvider mockedModuleAuthenticationWithHsm = mock(IotHubSasTokenHsmAuthenticationProvider.class);
 
-    @Mocked
-    IotHubSSLContext mockIotHubSSLContext;
+    URL mockedURL = mock(URL.class);
 
-    @Mocked
-    UnixDomainSocketChannel mockedUnixDomainSocketChannel;
+    DirectMethodResponse mockedDirectMethodResponse = mock(DirectMethodResponse.class);
+
+    DirectMethodRequest mockedDirectMethodRequest = mock(DirectMethodRequest.class);
+
+    HttpsTransportManager mockedHttpsTransportManager = mock(HttpsTransportManager.class);
+
+    IotHubSSLContext mockIotHubSSLContext = mock(IotHubSSLContext.class);
+
+    UnixDomainSocketChannel mockedUnixDomainSocketChannel = mock(UnixDomainSocketChannel.class);
 
     private void baseExpectations() throws URISyntaxException
     {
-        new NonStrictExpectations()
-        {
-            {
-                new IotHubConnectionString(anyString);
-                result = mockedIotHubConnectionString;
-
-                mockedIotHubConnectionString.getModuleId();
-                result = "someModuleId";
-
-                mockedClientConfiguration.getModuleId();
-                result = "someModuleId";
-            }
-        };
+        when(mockedIotHubConnectionString.getModuleId()).thenReturn("someModuleId");
+        when(mockedClientConfiguration.getModuleId()).thenReturn("someModuleId");
     }
 
     //Tests_SRS_MODULECLIENT_34_004: [If the provided connection string does not contain a module id, this function shall throw an IllegalArgumentException.]
-    @Test (expected = IllegalArgumentException.class)
+    @Test
     public void constructorRequiresModuleId() throws URISyntaxException
     {
         //arrange
         final String connectionString = "some connection string";
-        new NonStrictExpectations()
-        {
-            {
-                new IotHubConnectionString(connectionString);
-                result = mockedIotHubConnectionString;
-
-                mockedIotHubConnectionString.getModuleId();
-                result = null;
-            }
-        };
+        when(mockedIotHubConnectionString.getModuleId()).thenReturn(null);
 
         //act
-        new ModuleClient(connectionString, IotHubClientProtocol.AMQPS);
+        assertThrows(IllegalArgumentException.class,
+            () -> new ModuleClient(connectionString, IotHubClientProtocol.AMQPS));
+
+        assertEquals(1, argumentsIotHubConnectionString.size());
+        assertEquals(connectionString, argumentsIotHubConnectionString.get(0).get(0));
     }
 
     //Tests_SRS_MODULECLIENT_34_007: [If the provided protocol is not MQTT, AMQPS, MQTT_WS, or AMQPS_WS, this function shall throw an UnsupportedOperationException.]
-    @Test (expected = UnsupportedOperationException.class)
+    @Test
     public void constructorThrowsForHTTP() throws URISyntaxException
     {
         //arrange
         final String connectionString = "some connection string";
-        new NonStrictExpectations()
-        {
-            {
-                new IotHubConnectionString(connectionString);
-                result = mockedIotHubConnectionString;
-
-                mockedIotHubConnectionString.getModuleId();
-                result = "module";
-            }
-        };
+        when(mockedIotHubConnectionString.getModuleId()).thenReturn("module");
 
         //act
-        new ModuleClient(connectionString, IotHubClientProtocol.HTTPS);
+        assertThrows(UnsupportedOperationException.class,
+            () -> new ModuleClient(connectionString, IotHubClientProtocol.HTTPS));
+
+        assertEquals(1, argumentsIotHubConnectionString.size());
+        assertEquals(connectionString, argumentsIotHubConnectionString.get(0).get(0));
     }
 
     @Test
-    public void constructorWithModelIdSuccess(final @Mocked System mockedSystem) throws URISyntaxException, IOException, IotHubClientException
+    public void constructorFromEnvironmentWithModelIdSuccess() throws URISyntaxException, IOException, IotHubClientException
     {
+
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         final String expectedEdgeHubConnectionString = null;
@@ -154,51 +177,43 @@ public class ModuleClientTest
         final ClientOptions clientOptions = ClientOptions.builder().modelId("testModelId").build();
 
         final Map<String, String> mockedSystemVariables = new HashMap<>();
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "EdgehubConnectionstringVariableName").toString(), expectedEdgeHubConnectionString);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IothubConnectionstringVariableName").toString(), expectedIotHubConnectionString);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "EdgehubConnectionstringVariableName").toString(), expectedEdgeHubConnectionString);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IothubConnectionstringVariableName").toString(), expectedIotHubConnectionString);
 
         //assert
-        new Expectations()
-        {
-            {
-                System.getenv();
-                result = mockedSystemVariables;
-
-                mockedClientConfiguration.getModuleId();
-                result = "someModuleId";
-            }
-        };
+        setEnvironment(mockedSystemVariables);
+        when(mockedClientConfiguration.getModuleId()).thenReturn("someModuleId");
 
         // act
         ModuleClient.createFromEnvironment(mockedUnixDomainSocketChannel, protocol, clientOptions);
+        verify(mockedClientConfiguration, atLeastOnce()).getModuleId();
+        ClientOptions actualOptions = (ClientOptions) argumentsClientConfiguration.get(0).get(2);
+        assertEquals(clientOptions.getModelId(), actualOptions.getModelId());
+        assertEquals(protocol, argumentsClientConfiguration.get(0).get(1));
+        assertEquals(expectedIotHubConnectionString, argumentsIotHubConnectionString.get(0).get(0));
     }
 
     //Tests_SRS_MODULECLIENT_34_006: [This function shall invoke the super constructor.]
-    @Test (expected = IllegalArgumentException.class)
+    @Test
     public void constructorCallsSuper() throws URISyntaxException
     {
         //arrange
         final String connectionString = "some connection string";
-        new NonStrictExpectations()
-        {
-            {
-                new IotHubConnectionString(connectionString);
-                result = mockedIotHubConnectionString;
-
-                mockedIotHubConnectionString.getModuleId();
-                result = "some module";
-
-                mockedIotHubConnectionString.isUsingX509();
-                result = false;
-            }
-        };
+        when(mockedIotHubConnectionString.getModuleId()).thenReturn("some module");
+        when(mockedIotHubConnectionString.isUsingX509()).thenReturn(false);
 
         //act
+        assertThrows(IllegalArgumentException.class,
+            () -> new ModuleClient(connectionString, IotHubClientProtocol.AMQPS));
+        when(mockedClientConfiguration.getModuleId()).thenReturn("some module");
         ModuleClient client = new ModuleClient(connectionString, IotHubClientProtocol.AMQPS);
 
         //assert
         assertNotNull(client.getConfig());
-        assertNotNull(Deencapsulation.getField(client, "deviceIO"));
+        assertNotNull(TestReflection.getField(client, "deviceIO"));
+
+        assertEquals(2, argumentsIotHubConnectionString.size());
+        assertEquals(connectionString, argumentsIotHubConnectionString.get(0).get(0));
     }
 
     @Test
@@ -208,19 +223,15 @@ public class ModuleClientTest
                 "TestConnectionString";
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS_WS;
 
-        new Expectations()
-        {
-            {
-                new IotHubConnectionString(connString);
-                result = mockedIotHubConnectionString;
-
-                mockedClientConfiguration.getModuleId();
-                result = "some module id";
-            }
-        };
+        when(mockedClientConfiguration.getModuleId()).thenReturn("some module id");
 
         // act
         new ModuleClient(connString, protocol, null);
+
+        assertEquals(1, argumentsIotHubConnectionString.size());
+        assertEquals(connString, argumentsIotHubConnectionString.get(0).get(0));
+
+        verify(mockedClientConfiguration, atLeastOnce()).getModuleId();
     }
 
     //Tests_SRS_MODULECLIENT_34_001: [If the provided outputName is null or empty, this function shall throw an IllegalArgumentException.]
@@ -256,22 +267,14 @@ public class ModuleClientTest
         baseExpectations();
         ModuleClient client = new ModuleClient("some connection string", IotHubClientProtocol.MQTT);
         final String expectedOutputName = "some output name";
-        Deencapsulation.setField(client, "config", mockedClientConfiguration);
+        TestReflection.setField(client, "config", mockedClientConfiguration);
 
         //act
         client.sendEventAsync(mockedMessage, mockedMessageSentCallback, new Object(), expectedOutputName);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedMessage.setOutputName(expectedOutputName);
-                times = 1;
-
-                mockedDeviceIO.sendEventAsync(mockedMessage, mockedMessageSentCallback, any, anyString);
-                times = 1;
-            }
-        };
+        verify(mockedMessage).setOutputName(expectedOutputName);
+        verify(mockedDeviceIO).sendEventAsync(eq(mockedMessage), eq(mockedMessageSentCallback), any(), nullable(String.class));
     }
 
     //Tests_SRS_MODULECLIENT_34_040: [This function shall set the message's connection moduleId to the config's saved module id.]
@@ -284,33 +287,18 @@ public class ModuleClientTest
         ModuleClient client = new ModuleClient("some connection string", IotHubClientProtocol.MQTT);
         final String expectedDeviceId = "1234";
         final String expectedModuleId = "5678";
-        Deencapsulation.setField(client, "config", mockedClientConfiguration);
+        TestReflection.setField(client, "config", mockedClientConfiguration);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedClientConfiguration.getDeviceId();
-                result = expectedDeviceId;
-
-                mockedClientConfiguration.getModuleId();
-                result = expectedModuleId;
-            }
-        };
+        when(mockedClientConfiguration.getDeviceId()).thenReturn(expectedDeviceId);
+        when(mockedClientConfiguration.getModuleId()).thenReturn(expectedModuleId);
 
         //act
         client.sendEventAsync(mockedMessage, mockedMessageSentCallback, new Object());
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedMessage.setConnectionDeviceId(expectedDeviceId);
-                mockedMessage.setConnectionModuleId(expectedModuleId);
-
-                mockedDeviceIO.sendEventAsync(mockedMessage, mockedMessageSentCallback, any, expectedDeviceId);
-                times = 1;
-            }
-        };
+        verify(mockedMessage).setConnectionDeviceId(expectedDeviceId);
+        verify(mockedMessage).setConnectionModuleId(expectedModuleId);
+        verify(mockedDeviceIO).sendEventAsync(eq(mockedMessage), eq(mockedMessageSentCallback), any(), eq(expectedDeviceId));
     }
 
     //Tests_SRS_MODULECLIENT_34_010: [If the provided callback is null and the provided context is not null, this function shall throw an IllegalArgumentException.]
@@ -362,21 +350,16 @@ public class ModuleClientTest
         client.setMessageCallback(expectedInputName, mockedMessageCallback, new Object());
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedClientConfiguration.setMessageCallback(expectedInputName, mockedMessageCallback, any);
-                times = 1;
-            }
-        };
+        verify(mockedClientConfiguration).setMessageCallback(eq(expectedInputName), eq(mockedMessageCallback), any());
     }
 
     //Tests_SRS_MODULECLIENT_34_014: [This function shall check for environment variables for edgedUri, deviceId, moduleId,
             // hostname, authScheme, gatewayHostname, and generationId. If any of these other than gatewayHostname is missing,
             // this function shall throw a ModuleClientException.]
     @Test (expected = IllegalStateException.class)
-    public void createFromEnvironmentChecksForHostname(final @Mocked System mockedSystem) throws IotHubClientException, IOException
+    public void createFromEnvironmentChecksForHostname() throws IotHubClientException, IOException
     {
+
         //arrange
         IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         String expectedIotEdgedUri = "someUri";
@@ -386,24 +369,18 @@ public class ModuleClientTest
         String expectedDeviceId = "1234";
         String expectedModuleId = "5678";
         String expectedGenerationId = "gen1";
-        String expectedAuthScheme = Deencapsulation.getField(ModuleClient.class, "SasTokenAuthScheme");
+        String expectedAuthScheme = TestReflection.getField(ModuleClient.class, "SasTokenAuthScheme");
 
         final Map<String, String> mockedSystemVariables = new HashMap<>();
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
-        new NonStrictExpectations()
-        {
-            {
-                System.getenv();
-                result = mockedSystemVariables;
-            }
-        };
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
+        setEnvironment(mockedSystemVariables);
 
         //act
         ModuleClient.createFromEnvironment(mockedUnixDomainSocketChannel, protocol);
@@ -413,8 +390,9 @@ public class ModuleClientTest
             // hostname, authScheme, gatewayHostname, and generationId. If any of these other than gatewayHostname is missing,
             // this function shall throw a ModuleClientException.]
     @Test (expected = IllegalStateException.class)
-    public void createFromEnvironmentChecksForDeviceId(final @Mocked System mockedSystem) throws IotHubClientException, IOException
+    public void createFromEnvironmentChecksForDeviceId() throws IotHubClientException, IOException
     {
+
         //arrange
         IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         String expectedIotEdgedUri = "someUri";
@@ -424,24 +402,18 @@ public class ModuleClientTest
         String expectedDeviceId = null;
         String expectedModuleId = "5678";
         String expectedGenerationId = "gen1";
-        String expectedAuthScheme = Deencapsulation.getField(ModuleClient.class, "SasTokenAuthScheme");
+        String expectedAuthScheme = TestReflection.getField(ModuleClient.class, "SasTokenAuthScheme");
 
         final Map<String, String> mockedSystemVariables = new HashMap<>();
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
-        new NonStrictExpectations()
-        {
-            {
-                System.getenv();
-                result = mockedSystemVariables;
-            }
-        };
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
+        setEnvironment(mockedSystemVariables);
 
         //act
         ModuleClient.createFromEnvironment(mockedUnixDomainSocketChannel, protocol);
@@ -451,8 +423,9 @@ public class ModuleClientTest
             // hostname, authScheme, gatewayHostname, and generationId. If any of these other than gatewayHostname is missing,
             // this function shall throw a ModuleClientException.]
     @Test (expected = IllegalStateException.class)
-    public void createFromEnvironmentChecksForModuleId(final @Mocked System mockedSystem) throws IotHubClientException, IOException
+    public void createFromEnvironmentChecksForModuleId() throws IotHubClientException, IOException
     {
+
         //arrange
         IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         String expectedIotEdgedUri = "someUri";
@@ -462,24 +435,18 @@ public class ModuleClientTest
         String expectedDeviceId = "1234";
         String expectedModuleId = null;
         String expectedGenerationId = "gen1";
-        String expectedAuthScheme = Deencapsulation.getField(ModuleClient.class, "SasTokenAuthScheme");
+        String expectedAuthScheme = TestReflection.getField(ModuleClient.class, "SasTokenAuthScheme");
 
         final Map<String, String> mockedSystemVariables = new HashMap<>();
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
-        new NonStrictExpectations()
-        {
-            {
-                System.getenv();
-                result = mockedSystemVariables;
-            }
-        };
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
+        setEnvironment(mockedSystemVariables);
 
         //act
         ModuleClient.createFromEnvironment(mockedUnixDomainSocketChannel, protocol);
@@ -489,8 +456,9 @@ public class ModuleClientTest
             // hostname, authScheme, gatewayHostname, and generationId. If any of these other than gatewayHostname is missing,
             // this function shall throw a ModuleClientException.]
     @Test (expected = IllegalStateException.class)
-    public void createFromEnvironmentChecksForAuthScheme(final @Mocked System mockedSystem) throws IotHubClientException, IOException
+    public void createFromEnvironmentChecksForAuthScheme() throws IotHubClientException, IOException
     {
+
         //arrange
         IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         String expectedIotEdgedUri = "someUri";
@@ -503,21 +471,15 @@ public class ModuleClientTest
         String expectedAuthScheme = null;
 
         final Map<String, String> mockedSystemVariables = new HashMap<>();
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
-        new NonStrictExpectations()
-        {
-            {
-                System.getenv();
-                result = mockedSystemVariables;
-            }
-        };
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
+        setEnvironment(mockedSystemVariables);
 
         //act
         ModuleClient.createFromEnvironment(mockedUnixDomainSocketChannel, protocol);
@@ -525,8 +487,9 @@ public class ModuleClientTest
 
     //Tests_SRS_MODULECLIENT_34_030: [If the auth scheme environment variable is not "SasToken", this function shall throw a moduleClientException.]
     @Test (expected = IllegalStateException.class)
-    public void createFromEnvironmentChecksForAuthSchemeToBeSasToken(final @Mocked System mockedSystem) throws IotHubClientException, IOException
+    public void createFromEnvironmentChecksForAuthSchemeToBeSasToken() throws IotHubClientException, IOException
     {
+
         //arrange
         IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         String expectedIotEdgedUri = "someUri";
@@ -538,20 +501,14 @@ public class ModuleClientTest
         String expectedAuthScheme = "not sas token auth";
 
         final Map<String, String> mockedSystemVariables = new HashMap<>();
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
-        new NonStrictExpectations()
-        {
-            {
-                System.getenv();
-                result = mockedSystemVariables;
-            }
-        };
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
+        setEnvironment(mockedSystemVariables);
 
         //act
         ModuleClient.createFromEnvironment(mockedUnixDomainSocketChannel, protocol);
@@ -563,64 +520,62 @@ public class ModuleClientTest
     //Tests_SRS_MODULECLIENT_34_018: [This function shall return a new ModuleClient instance built from the created authentication provider and the provided protocol.]
     //Tests_SRS_MODULECLIENT_34_032: [This function shall retrieve the trust bundle from the hsm and set them in the module client.]
     @Test
-    public void signatureProvider(final @Mocked System mockedSystem, @Mocked final InternalClient internalClient, @Mocked final HttpsHsmTrustBundleProvider mockedHttpsHsmTrustBundleProvider) throws IotHubClientException, IOException, NoSuchAlgorithmException, IOException, TransportException, URISyntaxException
+    public void signatureProvider() throws IotHubClientException, IOException, NoSuchAlgorithmException, IOException, TransportException, URISyntaxException
     {
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         final String expectedIotEdgedUri = "someUri";
-        final String expectedApiVersion = Deencapsulation.getField(ModuleClient.class, "DEFAULT_API_VERSION");
+        final String expectedApiVersion = TestReflection.getField(ModuleClient.class, "DEFAULT_API_VERSION");
         final String expectedGenerationId = "gen1";
         final String expectedHostname = "someHostname";
         final String expectedGatewayHostname = "someGatewayHostname";
         final String expectedDeviceId = "1234";
         final String expectedModuleId = "5678";
-        String expectedAuthScheme = Deencapsulation.getField(ModuleClient.class, "SasTokenAuthScheme");
+        String expectedAuthScheme = TestReflection.getField(ModuleClient.class, "SasTokenAuthScheme");
         final String expectedTrustedCerts = "some string of trusted certs";
 
         final Map<String, String> mockedSystemVariables = new HashMap<>();
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
 
-        new Expectations()
-        {
-            {
-                System.getenv();
-                result = mockedSystemVariables;
-
-                new HttpHsmSignatureProvider(expectedIotEdgedUri, expectedApiVersion, mockedUnixDomainSocketChannel);
-                result = mockedHttpHsmSignatureProvider;
-
-                IotHubSasTokenHsmAuthenticationProvider.create(mockedHttpHsmSignatureProvider, expectedDeviceId, expectedModuleId, expectedHostname, expectedGatewayHostname, expectedGenerationId, anyInt, anyInt, (SSLContext) any);
-                result = mockedModuleAuthenticationWithHsm;
-
-                new HttpsHsmTrustBundleProvider();
-                result = mockedHttpsHsmTrustBundleProvider;
-
-                mockedHttpsHsmTrustBundleProvider.getTrustBundleCerts(expectedIotEdgedUri, expectedApiVersion, mockedUnixDomainSocketChannel);
-                result = expectedTrustedCerts;
-
-                Deencapsulation.newInstance(ModuleClient.class,
-                        new Class[] {IotHubAuthenticationProvider.class, IotHubClientProtocol.class, ClientOptions.class},
-                        mockedModuleAuthenticationWithHsm, (IotHubClientProtocol) any, (ClientOptions) any);
-            }
-        };
+        setEnvironment(mockedSystemVariables);
+        staticIotHubSasTokenHsmAuthenticationProvider.when(() -> IotHubSasTokenHsmAuthenticationProvider.create(any(HttpHsmSignatureProvider.class), eq(expectedDeviceId), eq(expectedModuleId), eq(expectedHostname), eq(expectedGatewayHostname), eq(expectedGenerationId), anyInt(), anyInt(), (SSLContext) any())).thenReturn(mockedModuleAuthenticationWithHsm);
+        when(mockedHttpsHsmTrustBundleProvider.getTrustBundleCerts(expectedIotEdgedUri, expectedApiVersion, mockedUnixDomainSocketChannel)).thenReturn(expectedTrustedCerts);
 
         //act
         ModuleClient.createFromEnvironment(mockedUnixDomainSocketChannel, protocol);
+
+        assertEquals(1, argumentsHttpsHsmTrustBundleProvider.size());
+        assertEquals(1, argumentsHttpHsmSignatureProvider.size());
+        assertEquals(expectedIotEdgedUri, argumentsHttpHsmSignatureProvider.get(0).get(0));
+        assertEquals(expectedApiVersion, argumentsHttpHsmSignatureProvider.get(0).get(1));
+        assertEquals(mockedUnixDomainSocketChannel, argumentsHttpHsmSignatureProvider.get(0).get(2));
+        staticIotHubSasTokenHsmAuthenticationProvider.verify(() ->
+            IotHubSasTokenHsmAuthenticationProvider.create(
+                eq(constructedHttpHsmSignatureProvider.constructed().get(0)),
+                eq(expectedDeviceId), eq(expectedModuleId), eq(expectedHostname),
+                eq(expectedGatewayHostname), eq(expectedGenerationId), anyInt(), anyInt(), nullable(SSLContext.class)));
+        assertEquals(mockedModuleAuthenticationWithHsm, argumentsClientConfiguration.get(0).get(0));
+        assertEquals(protocol, argumentsClientConfiguration.get(0).get(1));
+        assertEquals(1, argumentsClientConfiguration.size());
+        assertEquals(1, argumentsDeviceIO.size());
+
+        verify(mockedHttpsHsmTrustBundleProvider, atLeastOnce()).getTrustBundleCerts(expectedIotEdgedUri, expectedApiVersion, mockedUnixDomainSocketChannel);
     }
 
     //Tests_SRS_MODULECLIENT_34_014: [This function shall check for environment variables for edgedUri, deviceId, moduleId,
             // hostname, authScheme, gatewayHostname, and generationId. If any of these other than gatewayHostname is missing,
             // this function shall throw a ModuleClientException.]
     @Test (expected = IllegalStateException.class)
-    public void createFromEnvironmentChecksForEdgedUri(final @Mocked System mockedSystem) throws IotHubClientException, IOException
+    public void createFromEnvironmentChecksForEdgedUri() throws IotHubClientException, IOException
     {
+
         //arrange
         IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         String expectedIotEdgedUri = null;
@@ -630,24 +585,18 @@ public class ModuleClientTest
         String expectedDeviceId = "1234";
         String expectedModuleId = "5678";
         String expectedGenerationId = "gen1";
-        String expectedAuthScheme = Deencapsulation.getField(ModuleClient.class, "SasTokenAuthScheme");
+        String expectedAuthScheme = TestReflection.getField(ModuleClient.class, "SasTokenAuthScheme");
 
         final Map<String, String> mockedSystemVariables = new HashMap<>();
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
-        new NonStrictExpectations()
-        {
-            {
-                System.getenv();
-                result = mockedSystemVariables;
-            }
-        };
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), expectedGenerationId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
+        setEnvironment(mockedSystemVariables);
 
         //act
         ModuleClient.createFromEnvironment(mockedUnixDomainSocketChannel, protocol);
@@ -657,8 +606,9 @@ public class ModuleClientTest
     // hostname, authScheme, gatewayHostname, and generationId. If any of these other than gatewayHostname is missing,
     // this function shall throw a ModuleClientException.]
     @Test (expected = IllegalStateException.class)
-    public void createFromEnvironmentChecksForGenerationId(final @Mocked System mockedSystem) throws IotHubClientException, IOException
+    public void createFromEnvironmentChecksForGenerationId() throws IotHubClientException, IOException
     {
+
         //arrange
         IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         String expectedIotEdgedUri = null;
@@ -667,37 +617,31 @@ public class ModuleClientTest
         String expectedGatewayHostname = "someGatewayHostname";
         String expectedDeviceId = "1234";
         String expectedModuleId = "5678";
-        String expectedAuthScheme = Deencapsulation.getField(ModuleClient.class, "SasTokenAuthScheme");
+        String expectedAuthScheme = TestReflection.getField(ModuleClient.class, "SasTokenAuthScheme");
 
         final Map<String, String> mockedSystemVariables = new HashMap<>();
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), null);
-        new NonStrictExpectations()
-        {
-            {
-                System.getenv();
-                result = mockedSystemVariables;
-            }
-        };
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotHubHostnameVariableName").toString(), expectedHostname);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "DeviceIdVariableName").toString(), expectedDeviceId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleIdVariableName").toString(), expectedModuleId);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "AuthSchemeVariableName").toString(), expectedAuthScheme);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IotEdgedUriVariableName").toString(), expectedIotEdgedUri);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "GatewayHostnameVariableName").toString(), expectedGatewayHostname);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "ModuleGenerationIdVariableName").toString(), null);
+        setEnvironment(mockedSystemVariables);
 
         //act
         ModuleClient.createFromEnvironment(mockedUnixDomainSocketChannel, protocol);
     }
-
 
     //Tests_SRS_MODULECLIENT_34_013: [This function shall check for a saved edgehub connection string.]
     //Tests_SRS_MODULECLIENT_34_020: [If an edgehub or iothub connection string is present, this function shall create a module client instance using that connection string and the provided protocol.]
     //Tests_SRS_MODULECLIENT_34_031: [If an alternative default trusted cert is saved in the environment
     // variables, this function shall set that trusted cert in the created module client.]
     @Test
-    public void createFromEnvironmentChecksForEnvVarOfEdgeHub(final @Mocked System mockedSystem) throws IotHubClientException, IOException, URISyntaxException, CertificateException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException
+    public void createFromEnvironmentChecksForEnvVarOfEdgeHub() throws IotHubClientException, IOException, URISyntaxException, CertificateException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException
     {
+
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         final String expectedEdgeHubConnectionString = "edgehubConnString";
@@ -705,68 +649,52 @@ public class ModuleClientTest
         final String expectedTrustedCert = "some trusted cert";
 
         final Map<String, String> mockedSystemVariables = new HashMap<>();
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "EdgehubConnectionstringVariableName").toString(), expectedEdgeHubConnectionString);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IothubConnectionstringVariableName").toString(), expectedIotHubConnectionString);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "EdgeCaCertificateFileVariableName").toString(), expectedTrustedCert);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "EdgehubConnectionstringVariableName").toString(), expectedEdgeHubConnectionString);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IothubConnectionstringVariableName").toString(), expectedIotHubConnectionString);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "EdgeCaCertificateFileVariableName").toString(), expectedTrustedCert);
 
         //assert
-        new Expectations()
-        {
-            {
-                System.getenv();
-                result = mockedSystemVariables;
-
-                new IotHubConnectionString(expectedEdgeHubConnectionString);
-                result = mockedIotHubConnectionString;
-
-                mockedClientConfiguration.getModuleId();
-                result = "someModuleId";
-            }
-        };
+        setEnvironment(mockedSystemVariables);
+        when(mockedClientConfiguration.getModuleId()).thenReturn("someModuleId");
 
         //act
         ModuleClient.createFromEnvironment(mockedUnixDomainSocketChannel, protocol);
 
         //assert
-        new Verifications()
-        {
-            {
-                IotHubSSLContext.getSSLContextFromFile(expectedTrustedCert);
-                times = 1;
-            }
-        };
+        staticIotHubSSLContext.verify(() -> IotHubSSLContext.getSSLContextFromFile(expectedTrustedCert), times(1));
+
+        assertEquals(1, argumentsIotHubConnectionString.size());
+        assertEquals(expectedEdgeHubConnectionString, argumentsIotHubConnectionString.get(0).get(0));
+
+        verify(mockedClientConfiguration, atLeastOnce()).getModuleId();
     }
 
     //Tests_SRS_MODULECLIENT_34_019: [If no edgehub connection string is present, this function shall check for a saved iothub connection string.]
     //Tests_SRS_MODULECLIENT_34_020: [If an edgehub or iothub connection string is present, this function shall create a module client instance using that connection string and the provided protocol.]
     @Test
-    public void createFromEnvironmentChecksForEnvVarOfIotHub(final @Mocked System mockedSystem) throws IotHubClientException, IOException, URISyntaxException
+    public void createFromEnvironmentChecksForEnvVarOfIotHub() throws IotHubClientException, IOException, URISyntaxException
     {
+
         //arrange
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
         final String expectedEdgeHubConnectionString = null;
         final String expectedIotHubConnectionString = "HostName=hub.azure-devices.net;DeviceId=device;ModuleId=module;SharedAccessKey=ecI+YlN6YFCACtVXaPM73/z/Pradyfh4IbtHusg4zEbE=";
 
         final Map<String, String> mockedSystemVariables = new HashMap<>();
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "EdgehubConnectionstringVariableName").toString(), expectedEdgeHubConnectionString);
-        mockedSystemVariables.put(Deencapsulation.getField(ModuleClient.class, "IothubConnectionstringVariableName").toString(), expectedIotHubConnectionString);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "EdgehubConnectionstringVariableName").toString(), expectedEdgeHubConnectionString);
+        mockedSystemVariables.put(TestReflection.getField(ModuleClient.class, "IothubConnectionstringVariableName").toString(), expectedIotHubConnectionString);
 
         //assert
-        new Expectations()
-        {
-            {
-                System.getenv();
-                result = mockedSystemVariables;
-
-                new IotHubConnectionString(expectedIotHubConnectionString);
-                result = mockedIotHubConnectionString;
-                mockedClientConfiguration.getModuleId();
-                result = "someModuleId";
-            }
-        };
+        setEnvironment(mockedSystemVariables);
+        when(mockedClientConfiguration.getModuleId()).thenReturn("someModuleId");
 
         //act
         ModuleClient.createFromEnvironment(mockedUnixDomainSocketChannel, protocol);
+
+        assertEquals(1, argumentsIotHubConnectionString.size());
+        assertEquals(expectedIotHubConnectionString, argumentsIotHubConnectionString.get(0).get(0));
+
+        verify(mockedClientConfiguration, atLeastOnce()).getModuleId();
     }
 
     //Tests_SRS_MODULECLIENT_34_033: [This function shall create an HttpsTransportManager and use it to invoke the method on the device.]
@@ -778,33 +706,20 @@ public class ModuleClientTest
         ModuleClient client = new ModuleClient("connection string", IotHubClientProtocol.AMQPS);
         final String expectedDeviceId = "someDevice";
 
-        new NonStrictExpectations()
-        {
-            {
-                new HttpsTransportManager((ClientConfiguration) any);
-                result = mockedHttpsTransportManager;
-
-                mockedHttpsTransportManager.invokeMethod(mockedDirectMethodRequest, expectedDeviceId, "");
-                result = mockedDirectMethodResponse;
-            }
-        };
+        when(mockedHttpsTransportManager.invokeMethod(mockedDirectMethodRequest, expectedDeviceId, "")).thenReturn(mockedDirectMethodResponse);
 
         //act
         DirectMethodResponse actualResult = client.invokeMethod(expectedDeviceId, mockedDirectMethodRequest);
 
         //assert
         assertEquals(mockedDirectMethodResponse, actualResult);
-        new Verifications()
-        {
-            {
-                mockedHttpsTransportManager.invokeMethod(mockedDirectMethodRequest, expectedDeviceId, "");
-                times = 1;
-            }
-        };
+        verify(mockedHttpsTransportManager).invokeMethod(mockedDirectMethodRequest, expectedDeviceId, "");
+
+        assertEquals(1, argumentsHttpsTransportManager.size());
     }
 
     //Tests_SRS_MODULECLIENT_34_034: [If this function encounters an exception, it shall throw a moduleClientException with that exception nested.]
-    @Test (expected = IotHubClientException.class)
+    @Test
     public void invokeMethodOnDeviceWrapsExceptions() throws URISyntaxException, IOException, TransportException, IotHubClientException
     {
         //arrange
@@ -812,19 +727,16 @@ public class ModuleClientTest
         ModuleClient client = new ModuleClient("connection string", IotHubClientProtocol.AMQPS);
         final String expectedDeviceId = "someDevice";
 
-        new NonStrictExpectations()
-        {
-            {
-                new HttpsTransportManager((ClientConfiguration) any);
-                result = mockedHttpsTransportManager;
-
-                mockedHttpsTransportManager.invokeMethod(mockedDirectMethodRequest, expectedDeviceId, "");
-                result = new IOException();
-            }
-        };
+        IOException cause = new IOException();
+        doThrow(cause).when(mockedHttpsTransportManager).invokeMethod(mockedDirectMethodRequest, expectedDeviceId, "");
 
         //act
-        client.invokeMethod(expectedDeviceId, mockedDirectMethodRequest);
+        IotHubClientException exception = assertThrows(IotHubClientException.class,
+            () -> client.invokeMethod(expectedDeviceId, mockedDirectMethodRequest));
+
+        assertSame(cause, exception.getCause());
+        verify(mockedHttpsTransportManager).invokeMethod(mockedDirectMethodRequest, expectedDeviceId, "");
+        assertEquals(1, argumentsHttpsTransportManager.size());
     }
 
     //Tests_SRS_MODULECLIENT_34_035: [This function shall create an HttpsTransportManager and use it to invoke the method on the module.]
@@ -837,33 +749,20 @@ public class ModuleClientTest
         final String expectedDeviceId = "someDevice";
         final String expectedModuleId = "someModule";
 
-        new NonStrictExpectations()
-        {
-            {
-                new HttpsTransportManager((ClientConfiguration) any);
-                result = mockedHttpsTransportManager;
-
-                mockedHttpsTransportManager.invokeMethod(mockedDirectMethodRequest, expectedDeviceId, expectedModuleId);
-                result = mockedDirectMethodResponse;
-            }
-        };
+        when(mockedHttpsTransportManager.invokeMethod(mockedDirectMethodRequest, expectedDeviceId, expectedModuleId)).thenReturn(mockedDirectMethodResponse);
 
         //act
         DirectMethodResponse actualResult = client.invokeMethod(expectedDeviceId, expectedModuleId, mockedDirectMethodRequest);
 
         //assert
         assertEquals(mockedDirectMethodResponse, actualResult);
-        new Verifications()
-        {
-            {
-                mockedHttpsTransportManager.invokeMethod(mockedDirectMethodRequest, expectedDeviceId, expectedModuleId);
-                times = 1;
-            }
-        };
+        verify(mockedHttpsTransportManager).invokeMethod(mockedDirectMethodRequest, expectedDeviceId, expectedModuleId);
+
+        assertEquals(1, argumentsHttpsTransportManager.size());
     }
 
     //Tests_SRS_MODULECLIENT_34_036: [If this function encounters an exception, it shall throw a moduleClientException with that exception nested.]
-    @Test (expected = IotHubClientException.class)
+    @Test
     public void invokeMethodOnModuleWrapsExceptions() throws URISyntaxException, IOException, TransportException, IotHubClientException
     {
         //arrange
@@ -872,19 +771,16 @@ public class ModuleClientTest
         final String expectedDeviceId = "someDevice";
         final String expectedModuleId = "someModule";
 
-        new NonStrictExpectations()
-        {
-            {
-                new HttpsTransportManager((ClientConfiguration) any);
-                result = mockedHttpsTransportManager;
-
-                mockedHttpsTransportManager.invokeMethod(mockedDirectMethodRequest, expectedDeviceId, expectedModuleId);
-                result = new IOException();
-            }
-        };
+        IOException cause = new IOException();
+        doThrow(cause).when(mockedHttpsTransportManager).invokeMethod(mockedDirectMethodRequest, expectedDeviceId, expectedModuleId);
 
         //act
-        client.invokeMethod(expectedDeviceId, expectedModuleId, mockedDirectMethodRequest);
+        IotHubClientException exception = assertThrows(IotHubClientException.class,
+            () -> client.invokeMethod(expectedDeviceId, expectedModuleId, mockedDirectMethodRequest));
+
+        assertSame(cause, exception.getCause());
+        verify(mockedHttpsTransportManager).invokeMethod(mockedDirectMethodRequest, expectedDeviceId, expectedModuleId);
+        assertEquals(1, argumentsHttpsTransportManager.size());
     }
 
     //Tests_SRS_MODULECLIENT_34_037: [If the provided deviceId is null or empty, this function shall throw an IllegalArgumentException.]

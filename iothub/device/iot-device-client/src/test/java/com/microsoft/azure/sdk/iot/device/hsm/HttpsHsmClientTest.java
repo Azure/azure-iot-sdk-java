@@ -1,484 +1,207 @@
 /*
- *  Copyright (c) Microsoft. All rights reserved.
- *  Licensed under the MIT license. See LICENSE file in the project root for full license information.
+ * Copyright (c) Microsoft. All rights reserved.
+ * Licensed under the MIT license. See LICENSE file in the project root for full license information.
  */
 
 package com.microsoft.azure.sdk.iot.device.hsm;
 
-import com.microsoft.azure.sdk.iot.device.transport.TransportException;
 import com.microsoft.azure.sdk.iot.device.hsm.parser.ErrorResponse;
 import com.microsoft.azure.sdk.iot.device.hsm.parser.SignRequest;
 import com.microsoft.azure.sdk.iot.device.hsm.parser.SignResponse;
 import com.microsoft.azure.sdk.iot.device.hsm.parser.TrustBundleResponse;
-import com.microsoft.azure.sdk.iot.device.transport.https.HttpsConnection;
+import com.microsoft.azure.sdk.iot.device.transport.TransportException;
 import com.microsoft.azure.sdk.iot.device.transport.https.HttpsMethod;
 import com.microsoft.azure.sdk.iot.device.transport.https.HttpsRequest;
 import com.microsoft.azure.sdk.iot.device.transport.https.HttpsResponse;
-import mockit.*;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
+import org.mockito.MockedConstruction;
+import org.mockito.MockedStatic;
 
-import java.io.*;
-import java.net.*;
-import java.nio.channels.Channels;
+import java.io.BufferedReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
-import static junit.framework.TestCase.assertEquals;
-import static junit.framework.TestCase.assertTrue;
-import static junit.framework.TestCase.fail;
+import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 public class HttpsHsmClientTest
 {
-    @Mocked
-    SignResponse mockedSignResponse;
+    private final SignRequest mockedSignRequest = mock(SignRequest.class);
+    private final HttpsResponse mockedHttpsResponse = mock(HttpsResponse.class);
+    private final UnixDomainSocketChannel mockedUnixDomainSocketChannel = mock(UnixDomainSocketChannel.class);
+    private final List<List<?>> requestArguments = new ArrayList<>();
 
-    @Mocked
-    SignRequest mockedSignRequest;
-
-    @Mocked
-    HttpsConnection mockedHttpsConnection;
-
-    @Mocked
-    HttpsRequest mockedHttpsRequest;
-
-    @Mocked
-    HttpsResponse mockedHttpsResponse;
-
-    @Mocked
-    ErrorResponse mockedErrorResponse;
-
-    @Mocked
-    URL mockedURL;
-
-    @Mocked
-    HttpsRequestResponseSerializer mockedHttpsRequestResponseSerializer;
-
-    @Mocked
-    UnixDomainSocketChannel mockedUnixDomainSocketChannel;
-
-    @Mocked
-    Channels mockedChannels;
-
-    @Mocked
-    OutputStream mockedOutputStream;
-
-    @Mocked
-    TrustBundleResponse mockedTrustBundleResponse;
-
-    @Mocked
-    URLStreamHandlerFactory mockedURLStreamHandlerFactory;
-
-    private static final String expectedBaseUrl = "some.base.url";
+    private static final String expectedBaseUrl = "https://some.base.url";
     private static final String expectedApiVersion = "1.2.3";
     private static final String expectedName = "someModuleName";
     private static final String expectedGenId = "gen1";
-    private static final String expectedSchemeHttps = "Https";
-    private static final String expectedSchemeHttp = "Http";
-    private static final String expectedSchemeUnix = "Unix";
+    private static final String requestJson = "{\"data\":\"payload\"}";
+    private static final String responseJson = "{\"digest\":\"signed\"}";
 
-
-
-    // Tests_SRS_HSMHTTPCLIENT_34_001: [This constructor shall save the provided baseUrl.]
     @Test
-    public void constructorSavesBaseUrl(@Mocked final URI mockedURI) throws TransportException, UnsupportedEncodingException, MalformedURLException, URISyntaxException
+    public void constructorSavesBaseUrl() throws Exception
     {
-        //act
-        new NonStrictExpectations()
-        {
-            {
-                new URI(expectedBaseUrl);
-                result = mockedURI;
-
-                mockedURI.getScheme();
-                result = expectedSchemeHttps;
-            }
-        };
         HttpsHsmClient client = new HttpsHsmClient(expectedBaseUrl, mockedUnixDomainSocketChannel);
-
-        //assert
-        assertEquals(expectedBaseUrl, Deencapsulation.getField(client, "baseUrl"));
-    }
-
-    // Tests_SRS_HSMHTTPCLIENT_34_002: [This function shall build an http request with the url in the format
-    // <base url>/modules/<url encoded name>/genid/<url encoded gen id>/sign?api-version=<url encoded api version>.]
-    // Tests_SRS_HSMHTTPCLIENT_34_003: [This function shall build an http request with headers ContentType and Accept with value application/json.]
-    // Tests_SRS_HSMHTTPCLIENT_34_004: [If the response from the http call is 200, this function shall return the SignResponse built from the response body json.]
-    @Test
-    public void signSuccessHttps(final @Mocked URI mockedURI) throws IOException, TransportException, URISyntaxException
-    {
-        //arrange
-        final String expectedUrl = expectedBaseUrl + "/modules/" + URLEncoder.encode(expectedName, "UTF-8") + "/genid/" + URLEncoder.encode(expectedGenId, "UTF-8") + "/sign?api-version=" + URLEncoder.encode(expectedApiVersion, "UTF-8");
-        final String expectedJson = "some json";
-        final String expectedResponseBody = "some json response";
-        new NonStrictExpectations()
-        {
-            {
-                new URI(expectedBaseUrl);
-                result = mockedURI;
-
-                mockedURI.getScheme();
-                result = expectedSchemeHttps;
-
-                mockedSignRequest.toJson();
-                result = expectedJson;
-
-                new HttpsRequest((URL) any, HttpsMethod.POST, expectedJson.getBytes(StandardCharsets.UTF_8), anyString);
-                result = mockedHttpsRequest;
-
-                mockedHttpsRequest.send();
-                result = mockedHttpsResponse;
-
-                mockedHttpsResponse.getStatus();
-                result = 200;
-
-                mockedHttpsResponse.getBody();
-                result = expectedResponseBody.getBytes(StandardCharsets.UTF_8);
-            }
-        };
-
-        HttpsHsmClient client = new HttpsHsmClient(expectedBaseUrl, mockedUnixDomainSocketChannel);
-
-        //act
-        client.sign(expectedApiVersion, expectedName, mockedSignRequest, expectedGenId);
-
-        //assert
-        new Verifications()
-        {
-            {
-                mockedHttpsRequest.setHeaderField("Content-Type", "application/json");
-                times = 1;
-
-                mockedHttpsRequest.setHeaderField("Accept", "application/json");
-                times = 1;
-
-                new URL(expectedUrl);
-                times = 1;
-
-                SignResponse.fromJson(expectedResponseBody);
-                times = 1;
-            }
-        };
+        assertEquals(expectedBaseUrl, TestReflection.getField(client, "baseUrl"));
     }
 
     @Test
-    public void signSuccessHttp(final @Mocked URI mockedURI) throws IOException, TransportException, URISyntaxException
+    public void signSuccessHttps() throws Exception
     {
-        //arrange
-        final String expectedUrl = expectedBaseUrl + "/modules/" + URLEncoder.encode(expectedName, "UTF-8") + "/genid/" + URLEncoder.encode(expectedGenId, "UTF-8") + "/sign?api-version=" + URLEncoder.encode(expectedApiVersion, "UTF-8");
-        final String expectedJson = "some json";
-        final String expectedResponseBody = "some json response";
-        new Expectations()
-        {
-            {
-                new URI(expectedBaseUrl);
-                result = mockedURI;
-
-                mockedURI.getScheme();
-                result = expectedSchemeHttp;
-
-                mockedSignRequest.toJson();
-                result = expectedJson;
-
-                new HttpsRequest((URL) any, HttpsMethod.POST, expectedJson.getBytes(StandardCharsets.UTF_8), anyString);
-                result = mockedHttpsRequest;
-
-                mockedHttpsRequest.sendAsHttpRequest();
-                result = mockedHttpsResponse;
-
-                mockedHttpsResponse.getStatus();
-                result = 200;
-
-                mockedHttpsResponse.getBody();
-                result = expectedResponseBody.getBytes(StandardCharsets.UTF_8);
-            }
-        };
-
-        HttpsHsmClient client = new HttpsHsmClient(expectedBaseUrl, mockedUnixDomainSocketChannel);
-
-        //act
-        client.sign(expectedApiVersion, expectedName, mockedSignRequest, expectedGenId);
-
-        //assert
-        new Verifications()
-        {
-            {
-                mockedHttpsRequest.setHeaderField("Content-Type", "application/json");
-                times = 1;
-
-                mockedHttpsRequest.setHeaderField("Accept", "application/json");
-                times = 1;
-
-                new URL(expectedUrl);
-                times = 1;
-
-                SignResponse.fromJson(expectedResponseBody);
-                times = 1;
-            }
-        };
+        assertSignSuccess(expectedBaseUrl, false);
     }
 
-    // Tests_SRS_HSMHTTPCLIENT_34_006: [If the scheme of the provided url is Unix, this function shall send the http request using unix domain sockets.]
     @Test
-    public void signSuccessWithUnix(@Mocked final URI mockedURI) throws IOException, TransportException, URISyntaxException
+    public void signSuccessHttp() throws Exception
     {
-        //arrange
-        final String expectedJson = "some json";
-        final byte[] expectedMetaData = "some headers and such".getBytes(StandardCharsets.UTF_8);
-        final byte[] expectedBody = "http request's body".getBytes(StandardCharsets.UTF_8);
-        new NonStrictExpectations()
-        {
-            {
-                new URI(expectedBaseUrl);
-                result = mockedURI;
-
-                mockedURI.getScheme();
-                result = expectedSchemeUnix;
-
-                mockedSignRequest.toJson();
-                result = expectedJson;
-
-                new HttpsRequest((URL) any, HttpsMethod.POST, expectedJson.getBytes(StandardCharsets.UTF_8), anyString);
-                result = mockedHttpsRequest;
-
-                HttpsRequestResponseSerializer.serializeRequest(mockedHttpsRequest, anyString, anyString, anyString);
-                result = expectedMetaData;
-
-                mockedHttpsRequest.setHeaderField(anyString, anyString);
-                times = 2;
-
-                mockedHttpsRequest.getBody();
-                result = expectedBody;
-
-                mockedUnixDomainSocketChannel.open(anyString);
-
-                mockedUnixDomainSocketChannel.read((byte[]) any);
-                result = 100;
-
-                mockedUnixDomainSocketChannel.read((byte[]) any);
-                result = -1;
-
-                HttpsRequestResponseSerializer.deserializeResponse((BufferedReader) any);
-                result = mockedHttpsResponse;
-
-                mockedHttpsResponse.getStatus();
-                result = 200;
-            }
-        };
-
-        HttpsHsmClient client = new HttpsHsmClient(expectedBaseUrl, mockedUnixDomainSocketChannel);
-        Deencapsulation.setField(client, "scheme", expectedSchemeUnix);
-
-        //act
-        client.sign(expectedApiVersion, expectedName, mockedSignRequest, expectedGenId);
-
-        //assert
-        new Verifications()
-        {
-            {
-                HttpsRequestResponseSerializer.serializeRequest(mockedHttpsRequest, anyString, anyString, anyString);
-                times = 1;
-
-                HttpsRequestResponseSerializer.deserializeResponse((BufferedReader) any);
-                times = 1;
-
-                mockedUnixDomainSocketChannel.write((byte[]) any);
-                times = 1;
-
-                mockedHttpsRequest.send();
-                times = 0;
-            }
-        };
+        assertSignSuccess("http://some.base.url", true);
     }
 
-    // Tests_SRS_HSMHTTPCLIENT_34_005: [If the response from the http call is not 200, this function shall throw an HsmException.]
-    @Test
-    public void signThrowsIfResponseIsNot200(@Mocked final URI mockedURI) throws UnsupportedEncodingException, MalformedURLException, TransportException, URISyntaxException
+    private void assertSignSuccess(String baseUrl, boolean http) throws Exception
     {
-        //arrange
-        final String expectedUrl = expectedBaseUrl + "/modules/" + URLEncoder.encode(expectedName, "UTF-8") + "/sign?api-version=" + URLEncoder.encode(expectedApiVersion, "UTF-8");
-        final String expectedJson = "some json";
-        final String expectedResponseBody = "some json response";
-        new NonStrictExpectations()
+        SignResponse expectedResponse = mock(SignResponse.class);
+        when(mockedSignRequest.toJson()).thenReturn(requestJson);
+        when(mockedHttpsResponse.getStatus()).thenReturn(200);
+        when(mockedHttpsResponse.getBody()).thenReturn(responseJson.getBytes(StandardCharsets.UTF_8));
+
+        try (MockedConstruction<HttpsRequest> requests = mockRequests();
+             MockedStatic<SignResponse> responses = mockStatic(SignResponse.class))
         {
+            responses.when(() -> SignResponse.fromJson(responseJson)).thenReturn(expectedResponse);
+            HttpsHsmClient client = new HttpsHsmClient(baseUrl, mockedUnixDomainSocketChannel);
+            assertSame(expectedResponse, client.sign(expectedApiVersion, expectedName, mockedSignRequest, expectedGenId));
+
+            assertEquals(1, requests.constructed().size());
+            HttpsRequest request = requests.constructed().get(0);
+            verify(request).setHeaderField("Content-Type", "application/json");
+            verify(request).setHeaderField("Accept", "application/json");
+            if (http)
             {
-                new URI(expectedUrl);
-                result = mockedURI;
-
-                mockedURI.getScheme();
-                result = expectedSchemeHttps;
-
-                mockedSignRequest.toJson();
-                result = expectedJson;
-
-                new HttpsRequest((URL) any, HttpsMethod.POST, expectedJson.getBytes(StandardCharsets.UTF_8), anyString);
-                result = mockedHttpsRequest;
-
-                mockedHttpsRequest.send();
-                result = mockedHttpsResponse;
-
-                mockedHttpsResponse.getStatus();
-                result = 401;
-
-                mockedHttpsResponse.getBody();
-                result = expectedResponseBody.getBytes(StandardCharsets.UTF_8);
+                verify(request).sendAsHttpRequest();
+                verify(request, never()).send();
             }
-        };
-
-        HttpsHsmClient client = new HttpsHsmClient(expectedUrl, mockedUnixDomainSocketChannel);
-
-        boolean transportExceptionThrown = false;
-
-        //act
-        try
-        {
-            client.sign(expectedApiVersion, expectedName, mockedSignRequest, expectedGenId);
+            else
+            {
+                verify(request).send();
+                verify(request, never()).sendAsHttpRequest();
+            }
+            assertEquals(baseUrl + "/modules/" + expectedName + "/genid/" + expectedGenId
+                + "/sign?api-version=" + expectedApiVersion, requestArguments.get(0).get(0).toString());
+            assertEquals(HttpsMethod.POST, requestArguments.get(0).get(1));
+            assertArrayEquals(requestJson.getBytes(StandardCharsets.UTF_8), (byte[]) requestArguments.get(0).get(2));
+            responses.verify(() -> SignResponse.fromJson(responseJson));
         }
-        catch (TransportException e)
-        {
-            transportExceptionThrown = true;
-        }
-        catch (IOException e)
-        {
-            fail("Unexpected exception encountered: " + e.getMessage());
-        }
-
-        //assert
-        assertTrue(transportExceptionThrown);
-        new Verifications()
-        {
-            {
-                ErrorResponse.fromJson(expectedResponseBody);
-                times = 1;
-            }
-        };
     }
 
-    // Tests_SRS_HSMHTTPCLIENT_34_007: [If the provided api version is null or empty, this function shall throw an IllegalArgumentException.]
-    @Test (expected = IllegalArgumentException.class)
-    public void getTrustBundleThrowsForNullApiVersion(final @Mocked URI mockedURI) throws URISyntaxException, TransportException, IOException
-    {
-        //arrange
-        new NonStrictExpectations()
-        {
-            {
-                new URI(expectedBaseUrl);
-                result = mockedURI;
-
-                mockedURI.getScheme();
-                result = expectedSchemeHttps;
-            }
-        };
-        HttpsHsmClient client = new HttpsHsmClient(expectedBaseUrl, mockedUnixDomainSocketChannel);
-
-        //act
-        client.getTrustBundle(null);
-    }
-
-    // Tests_SRS_HSMHTTPCLIENT_34_008: [This function shall build an http request with the url in the format
-    // <base url>/trust-bundle?api-version=<url encoded api version>.]
-    // Tests_SRS_HSMHTTPCLIENT_34_009: [This function shall send a GET http request to the built url.]
-    // Tests_SRS_HSMHTTPCLIENT_34_010: [If the response from the http request is 200, this function shall return the trust bundle response.]
     @Test
-    public void getTrustBundleSuccess(final @Mocked URI mockedURI) throws URISyntaxException, TransportException, IOException
+    public void signSuccessWithUnix() throws Exception
     {
-        //arrange
-        final String expectedUrl = expectedBaseUrl + "/trust-bundle?api-version=" + expectedApiVersion;
+        byte[] headers = "headers".getBytes(StandardCharsets.UTF_8);
+        byte[] body = requestJson.getBytes(StandardCharsets.UTF_8);
+        when(mockedSignRequest.toJson()).thenReturn(requestJson);
+        when(mockedHttpsResponse.getStatus()).thenReturn(200);
+        when(mockedHttpsResponse.getBody()).thenReturn(responseJson.getBytes(StandardCharsets.UTF_8));
+        when(mockedUnixDomainSocketChannel.read(any(byte[].class))).thenReturn(100, -1);
 
-        //assert
-        new Expectations()
+        try (MockedConstruction<HttpsRequest> requests = mockRequests();
+             MockedStatic<HttpsRequestResponseSerializer> serializer = mockStatic(HttpsRequestResponseSerializer.class))
         {
-            {
-                new URI(expectedBaseUrl);
-                result = mockedURI;
+            serializer.when(() -> HttpsRequestResponseSerializer.serializeRequest(any(HttpsRequest.class),
+                anyString(), anyString(), anyString())).thenReturn(headers);
+            serializer.when(() -> HttpsRequestResponseSerializer.deserializeResponse(any(BufferedReader.class)))
+                .thenReturn(mockedHttpsResponse);
+            HttpsHsmClient client = new HttpsHsmClient("unix:///var/run/hsm.sock", mockedUnixDomainSocketChannel);
+            assertNotNull(client.sign(expectedApiVersion, expectedName, mockedSignRequest, expectedGenId));
 
-                mockedURI.getScheme();
-                result = expectedSchemeHttps;
-
-                new URL(expectedUrl);
-                result = mockedURL;
-
-                new HttpsRequest(mockedURL, HttpsMethod.GET, null, anyString);
-                result = mockedHttpsRequest;
-
-                mockedHttpsRequest.send();
-                result = mockedHttpsResponse;
-                times = 1;
-
-                mockedHttpsResponse.getStatus();
-                result = 200;
-
-                mockedHttpsResponse.getBody();
-                result = "some trust bundle".getBytes(StandardCharsets.UTF_8);
-
-                TrustBundleResponse.fromJson("some trust bundle");
-                result = mockedTrustBundleResponse;
-            }
-        };
-
-        HttpsHsmClient client = new HttpsHsmClient(expectedBaseUrl, mockedUnixDomainSocketChannel);
-
-        //act
-        client.getTrustBundle(expectedApiVersion);
+            HttpsRequest request = requests.constructed().get(0);
+            serializer.verify(() -> HttpsRequestResponseSerializer.serializeRequest(request,
+                "/modules/" + expectedName + "/genid/" + expectedGenId + "/sign",
+                "api-version=" + expectedApiVersion, "/var/run/hsm.sock"));
+            serializer.verify(() -> HttpsRequestResponseSerializer.deserializeResponse(any(BufferedReader.class)));
+            byte[] expectedOutput = new byte[headers.length + body.length];
+            System.arraycopy(headers, 0, expectedOutput, 0, headers.length);
+            System.arraycopy(body, 0, expectedOutput, headers.length, body.length);
+            verify(mockedUnixDomainSocketChannel).write(expectedOutput);
+            verify(mockedUnixDomainSocketChannel).open("/var/run/hsm.sock");
+            verify(mockedUnixDomainSocketChannel).close();
+            verify(request, never()).send();
+        }
     }
 
-    // Tests_SRS_HSMHTTPCLIENT_34_011: [If the response from the http request is not 200, this function shall throw an HSMException.]
     @Test
-    public void getTrustBundleThrowsIfResponseNot200(final @Mocked URI mockedURI) throws URISyntaxException, TransportException, MalformedURLException, UnsupportedEncodingException
+    public void signThrowsIfResponseIsNot200() throws Exception
     {
-        //assert
-        final String expectedUrl = expectedBaseUrl + "/trust-bundle?api-version=" + expectedApiVersion;
-        final int expectedStatusCode = 102;
-        final String expectedErrorMessage = "The protons are out of control!";
-        new Expectations()
+        when(mockedSignRequest.toJson()).thenReturn(requestJson);
+        when(mockedHttpsResponse.getStatus()).thenReturn(401);
+        when(mockedHttpsResponse.getBody()).thenReturn(responseJson.getBytes(StandardCharsets.UTF_8));
+        try (MockedConstruction<HttpsRequest> requests = mockRequests();
+             MockedStatic<ErrorResponse> errors = mockStatic(ErrorResponse.class))
         {
-            {
-                new URI(expectedBaseUrl);
-                result = mockedURI;
-
-                mockedURI.getScheme();
-                result = expectedSchemeHttps;
-
-                new URL(expectedUrl);
-                result = mockedURL;
-
-                new HttpsRequest(mockedURL, HttpsMethod.GET, null, anyString);
-                result = mockedHttpsRequest;
-
-                mockedHttpsRequest.send();
-                result = mockedHttpsResponse;
-                times = 1;
-
-                mockedHttpsResponse.getStatus();
-                result = expectedStatusCode;
-
-                mockedHttpsResponse.getBody();
-                result = "some trust bundle".getBytes(StandardCharsets.UTF_8);
-
-                ErrorResponse.fromJson("some trust bundle");
-                result = mockedErrorResponse;
-
-                mockedErrorResponse.getMessage();
-                result = expectedErrorMessage;
-            }
-        };
-
-        HttpsHsmClient client = new HttpsHsmClient(expectedBaseUrl, mockedUnixDomainSocketChannel);
-
-        boolean correctExceptionEncountered = false;
-
-        //act
-        try
-        {
-            client.getTrustBundle(expectedApiVersion);
+            HttpsHsmClient client = new HttpsHsmClient(expectedBaseUrl, mockedUnixDomainSocketChannel);
+            assertThrows(TransportException.class,
+                () -> client.sign(expectedApiVersion, expectedName, mockedSignRequest, expectedGenId));
+            errors.verify(() -> ErrorResponse.fromJson(responseJson));
         }
-        catch (TransportException e)
-        {
-            correctExceptionEncountered = true;
-        }
-        catch (Exception e)
-        {
-            fail("Unexpected exception encountered");
-        }
+    }
 
-        assertTrue("expected hsm exception, but no exception encountered", correctExceptionEncountered);
+    @Test(expected = IllegalArgumentException.class)
+    public void getTrustBundleThrowsForNullApiVersion() throws Exception
+    {
+        new HttpsHsmClient(expectedBaseUrl, mockedUnixDomainSocketChannel).getTrustBundle(null);
+    }
+
+    @Test
+    public void getTrustBundleSuccess() throws Exception
+    {
+        TrustBundleResponse expectedResponse = mock(TrustBundleResponse.class);
+        when(mockedHttpsResponse.getStatus()).thenReturn(200);
+        when(mockedHttpsResponse.getBody()).thenReturn("some trust bundle".getBytes(StandardCharsets.UTF_8));
+        try (MockedConstruction<HttpsRequest> requests = mockRequests();
+             MockedStatic<TrustBundleResponse> responses = mockStatic(TrustBundleResponse.class))
+        {
+            responses.when(() -> TrustBundleResponse.fromJson("some trust bundle")).thenReturn(expectedResponse);
+            HttpsHsmClient client = new HttpsHsmClient(expectedBaseUrl, mockedUnixDomainSocketChannel);
+            assertSame(expectedResponse, client.getTrustBundle(expectedApiVersion));
+            assertEquals(1, requests.constructed().size());
+            verify(requests.constructed().get(0)).send();
+            assertEquals(expectedBaseUrl + "/trust-bundle?api-version=" + expectedApiVersion,
+                requestArguments.get(0).get(0).toString());
+            assertEquals(HttpsMethod.GET, requestArguments.get(0).get(1));
+            responses.verify(() -> TrustBundleResponse.fromJson("some trust bundle"));
+        }
+    }
+
+    @Test
+    public void getTrustBundleThrowsIfResponseNot200() throws Exception
+    {
+        ErrorResponse expectedError = mock(ErrorResponse.class);
+        String message = "The protons are out of control!";
+        when(expectedError.getMessage()).thenReturn(message);
+        when(mockedHttpsResponse.getStatus()).thenReturn(102);
+        when(mockedHttpsResponse.getBody()).thenReturn("some trust bundle".getBytes(StandardCharsets.UTF_8));
+        try (MockedConstruction<HttpsRequest> requests = mockRequests();
+             MockedStatic<ErrorResponse> errors = mockStatic(ErrorResponse.class))
+        {
+            errors.when(() -> ErrorResponse.fromJson("some trust bundle")).thenReturn(expectedError);
+            HttpsHsmClient client = new HttpsHsmClient(expectedBaseUrl, mockedUnixDomainSocketChannel);
+            assertThrows(TransportException.class, () -> client.getTrustBundle(expectedApiVersion));
+            verify(expectedError).getMessage();
+            verify(requests.constructed().get(0)).send();
+            errors.verify(() -> ErrorResponse.fromJson("some trust bundle"));
+        }
+    }
+
+    private MockedConstruction<HttpsRequest> mockRequests()
+    {
+        return mockConstruction(HttpsRequest.class, (request, context) ->
+        {
+            requestArguments.add(new ArrayList<>(context.arguments()));
+            when(request.send()).thenReturn(mockedHttpsResponse);
+            when(request.sendAsHttpRequest()).thenReturn(mockedHttpsResponse);
+            when(request.getBody()).thenReturn(requestJson.getBytes(StandardCharsets.UTF_8));
+        });
     }
 }

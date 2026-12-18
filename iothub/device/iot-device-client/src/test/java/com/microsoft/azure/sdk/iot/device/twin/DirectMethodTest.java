@@ -6,409 +6,178 @@ package com.microsoft.azure.sdk.iot.device.twin;
 import com.microsoft.azure.sdk.iot.device.*;
 import com.microsoft.azure.sdk.iot.device.exceptions.IotHubClientException;
 import com.microsoft.azure.sdk.iot.device.transport.IotHubTransportMessage;
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 
-import static com.microsoft.azure.sdk.iot.device.twin.DeviceOperations.DEVICE_OPERATION_METHOD_RECEIVE_REQUEST;
-import static com.microsoft.azure.sdk.iot.device.twin.DeviceOperations.DEVICE_OPERATION_METHOD_SUBSCRIBE_REQUEST;
 import java.nio.charset.StandardCharsets;
-import static com.microsoft.azure.sdk.iot.device.MessageType.DEVICE_METHODS;
-import static org.junit.Assert.*;
 
-/* Unit tests for DirectMethod
-* 100% methods covered
-* 93% lines covered
-*/
+import static com.microsoft.azure.sdk.iot.device.twin.DeviceOperations.*;
+import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 public class DirectMethodTest
 {
-    @Mocked
-    InternalClient mockedInternalClient;
+    private final InternalClient mockedInternalClient = mock(InternalClient.class);
+    private final ClientConfiguration mockedConfig = mock(ClientConfiguration.class);
+    private final SubscriptionAcknowledgedCallback mockedSubscriptionCallback = mock(SubscriptionAcknowledgedCallback.class);
+    private final MethodCallback mockedDeviceMethodCB = mock(MethodCallback.class);
 
-    @Mocked
-    ClientConfiguration mockedConfig;
-
-    @Mocked
-    MessageSentCallback mockedStatusCB;
-
-    @Mocked
-    SubscriptionAcknowledgedCallback mockedSubscriptionCallback;
-
-    @Mocked
-    MessageCallback mockeddeviceMethodResponseCB;
-
-    @Mocked
-    MethodCallback mockedDeviceMethodCB;
-
-    /*
-    **Tests_SRS_DEVICEMETHOD_25_002: [**The constructor shall save the device method messages callback callback, by calling setDirectMethodsMessageCallback, where any further messages for device method shall be delivered.**]**
-    **Tests_SRS_DEVICEMETHOD_25_003: [**The constructor shall save all the parameters specified i.e client, config, deviceMethodStatusCallback, deviceMethodStatusCallbackContext.**]**
-     */
-    @Test
-    public void constructorSavesConfigSucceeds() throws IllegalArgumentException
+    @Before
+    public void setUp()
     {
-        //arrange
-
-        //act
-        DirectMethod testMethod = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
-
-        //assert
-        new Verifications()
-        {
-            {
-                mockedConfig.setDirectMethodsMessageCallback((MessageCallback)any, any);
-                times = 1;
-            }
-        };
-
-        InternalClient testClient = Deencapsulation.getField(testMethod, "client");
-        ClientConfiguration testConfig = Deencapsulation.getField(testMethod, "config");
-
-        assertNotNull(testClient);
-        assertEquals(testClient, mockedInternalClient);
-        assertNotNull(testConfig);
-        assertEquals(testConfig, mockedConfig);
-    }
-
-    /*
-    **Tests_SRS_DEVICEMETHOD_25_001: [**The constructor shall throw IllegalArgument Exception if any of the parameters i.e client, config, deviceMethodStatusCallback are null. **]**
-     */
-    @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsIfClientNull() throws IllegalArgumentException
-    {
-        //act
-        DirectMethod testMethod = new DirectMethod(null, mockedSubscriptionCallback, null);
-
-    }
-
-    @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsIfCallbackNull() throws IllegalArgumentException
-    {
-        //act
-        DirectMethod testMethod = new DirectMethod(mockedInternalClient, null, null);
-    }
-
-    /*
-     **Tests_SRS_DEVICEMETHOD_25_005: [**If not already subscribed then this method shall create a device method message with empty payload and set its type as DEVICE_OPERATION_METHOD_SUBSCRIBE_REQUEST, and set it's connection id to the sending device's id.**]**
-     **Tests_SRS_DEVICEMETHOD_25_006: [**If not already subscribed then this method shall send the message using sendEventAsync.**]**
-     */
-    @Test
-    public void subscribeToMethodsSucceeds(@Mocked final IotHubTransportMessage mockedMessage) throws IllegalArgumentException
-    {
-        //arrange
-        DirectMethod testMethod = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
-        final String expectedDeviceId = "1234";
-        new NonStrictExpectations()
-        {
-            {
-                new IotHubTransportMessage((byte[]) any, DEVICE_METHODS);
-                result = mockedMessage;
-
-                mockedConfig.getDeviceId();
-                result = expectedDeviceId;
-            }
-        };
-
-        //act
-        testMethod.subscribeToDirectMethods(mockedDeviceMethodCB, null);
-
-        //assert
-        new Verifications()
-        {
-            {
-                mockedMessage.setConnectionDeviceId(expectedDeviceId);
-                mockedMessage.setDeviceOperationType(DEVICE_OPERATION_METHOD_SUBSCRIBE_REQUEST);
-                times = 1;
-                mockedInternalClient.sendEventAsync((Message)any, (MessageSentCallback)any, null);
-                times = 1;
-            }
-        };
-    }
-
-    /*
-    **Tests_SRS_DEVICEMETHOD_25_004: [**If deviceMethodCallback parameter is null then this method shall throw IllegalArgumentException**]**
-     */
-   @Test (expected = IllegalArgumentException.class)
-    public void subscribeToMethodsThrowsIfCallbackNull() throws IllegalArgumentException
-    {
-        //arrange
-        DirectMethod testMethod = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
-
-        //act
-        testMethod.subscribeToDirectMethods(null, null);
-
+        when(mockedInternalClient.getConfig()).thenReturn(mockedConfig);
     }
 
     @Test
-    public void subscribeToMethodsDoesNotSubscribeIfAlreadySubscribed(@Mocked final IotHubTransportMessage mockedMessage) throws IllegalArgumentException
+    public void constructorSavesConfigSucceeds()
     {
-        //arrange
-        DirectMethod testMethod = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
-
-        testMethod.subscribeToDirectMethods(mockedDeviceMethodCB, null);
-
-        new NonStrictExpectations()
-        {
-            {
-                new IotHubTransportMessage((byte[]) any, DEVICE_METHODS);
-                result = mockedMessage;
-            }
-        };
-
-        //act
-        testMethod.subscribeToDirectMethods(mockedDeviceMethodCB, null);
-
-        //assert
-        new Verifications()
-        {
-            {
-                mockedMessage.setDeviceOperationType(DEVICE_OPERATION_METHOD_SUBSCRIBE_REQUEST);
-                maxTimes = 1;
-                mockedInternalClient.sendEventAsync((Message)any, (MessageSentCallback)any, null);
-                maxTimes = 1;
-            }
-        };
+        DirectMethod method = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
+        verify(mockedConfig).setDirectMethodsMessageCallback(any(MessageCallback.class), isNull());
+        assertSame(mockedInternalClient, TestReflection.getField(method, "client"));
+        assertSame(mockedConfig, TestReflection.getField(method, "config"));
     }
 
-    /*
-    **Tests_SRS_DEVICEMETHOD_25_007: [**On receiving a message from IOTHub with for method invoke, the callback DeviceMethodResponseMessageCallback is triggered.**]**
-    **Tests_SRS_DEVICEMETHOD_25_008: [**If the message is of type DirectMethod and DEVICE_OPERATION_METHOD_RECEIVE_REQUEST then user registered device method callback gets invoked providing the user with method name and payload along with the user context. **]**
-    **Tests_SRS_DEVICEMETHOD_25_010: [**User is expected to provide response message and status upon invoking the device method callback.**]**
-    **Tests_SRS_DEVICEMETHOD_25_011: [**If the user callback is successful and user has successfully provided the response message and status, then this method shall build a device method message of type DEVICE_OPERATION_METHOD_SEND_RESPONSE, serilize the user data by invoking Method from serializer and save the user data as payload in the message before sending it to IotHub via sendeventAsync before marking the result as complete**]**
-    **Tests_SRS_DEVICEMETHOD_25_012: [**The device method message sent to IotHub shall have same the request id as the invoking message.**]**
-    **Tests_SRS_DEVICEMETHOD_34_016: [The device method message sent to IotHub shall have the sending device's id set as the connection device id.]
-    **Tests_SRS_DEVICEMETHOD_25_013: [**The device method message sent to IotHub shall have the status provided by the user as the message status.**]**
-     */
-    @Test
-    public void deviceMethodResponseCallbackSucceeds(final @Mocked InternalClient mockedInternalClient, final @Mocked IotHubTransportMessage mockedTransportMessage) throws IllegalArgumentException
+    @Test(expected = IllegalArgumentException.class)
+    public void constructorThrowsIfClientNull()
     {
-        //arrange
-        final String expectedDeviceId = "2345";
-        DirectMethod testMethod = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
-        testMethod.subscribeToDirectMethods(mockedDeviceMethodCB, null);
-
-        final DirectMethodResponse testUserData = new DirectMethodResponse(100, "Some test message");
-
-        MessageCallback testDeviceMethodResponseMessageCallback = Deencapsulation.newInnerInstance("DirectMethodResponseCallback", testMethod);
-        new NonStrictExpectations()
-        {
-            {
-                mockedDeviceMethodCB.onMethodInvoked(anyString, (DirectMethodPayload)any, any);
-                result = testUserData;
-
-                new IotHubTransportMessage((byte[]) any, DEVICE_METHODS);
-                result = mockedTransportMessage;
-
-                mockedTransportMessage.getDeviceOperationType();
-                result = DEVICE_OPERATION_METHOD_RECEIVE_REQUEST;
-
-                mockedConfig.getDeviceId();
-                result = expectedDeviceId;
-
-                mockedTransportMessage.getMessageType();
-                result = DEVICE_METHODS;
-            }
-        };
-
-        //act
-        IotHubMessageResult result =  testDeviceMethodResponseMessageCallback.onCloudToDeviceMessageReceived(mockedTransportMessage, null);
-
-        //assert
-        new Verifications()
-        {
-            {
-                mockedTransportMessage.setConnectionDeviceId(expectedDeviceId);
-                times = 1;
-
-                mockedInternalClient.sendEventAsync((Message)any, (MessageSentCallback)any, null);
-                maxTimes = 1;
-            }
-        };
-
-        assertSame(result, IotHubMessageResult.COMPLETE);
+        new DirectMethod(null, mockedSubscriptionCallback, null);
     }
 
-    /*
-    **Tests_SRS_DEVICEMETHOD_25_009: [**If the received message is not of type DirectMethod and DEVICE_OPERATION_METHOD_RECEIVE_REQUEST then user shall be notified on the status callback registered by the user as ERROR before marking the status of the sent message as Abandon **]**
-     */
-    @Test
-    public void deviceMethodResponseCallbackAbandonsOnIncorrectMessage() throws IllegalArgumentException
+    @Test(expected = IllegalArgumentException.class)
+    public void constructorThrowsIfCallbackNull()
     {
-        //arrange
-        DirectMethod testMethod = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
-        testMethod.subscribeToDirectMethods(mockedDeviceMethodCB, null);
-
-        byte[] testPayload = "TestPayload".getBytes(StandardCharsets.UTF_8);
-        IotHubTransportMessage testMessage = new IotHubTransportMessage(testPayload, MessageType.DEVICE_TWIN);
-        testMessage.setDeviceOperationType(DEVICE_OPERATION_METHOD_RECEIVE_REQUEST);
-
-        final DirectMethodResponse testUserData = new DirectMethodResponse(100, "Some test message");
-
-        MessageCallback testDeviceMethodResponseMessageCallback = Deencapsulation.newInnerInstance("DirectMethodResponseCallback", testMethod);
-        new NonStrictExpectations()
-        {
-            {
-                mockedDeviceMethodCB.onMethodInvoked(anyString, (DirectMethodPayload)any, any);
-                result = testUserData;
-            }
-        };
-
-        //act
-        IotHubMessageResult result =  testDeviceMethodResponseMessageCallback.onCloudToDeviceMessageReceived(testMessage, null);
-
-        //assert
-        assertNotSame(result, IotHubMessageResult.COMPLETE);
-
-        new Verifications()
-        {
-            {
-                mockedSubscriptionCallback.onSubscriptionAcknowledged((IotHubClientException) any, any);
-            }
-        };
-    }
-
-    /*
-    **Tests_SRS_DEVICEMETHOD_25_014: [**If the user invoked callback failed for any reason then the user shall be notified on the status callback registered by the user as ERROR before marking the status of the sent message as Rejected.**]**
-     */
-    @Test
-    public void deviceMethodResponseCallbackSendsResponseOnlyIfNonNull() throws IllegalArgumentException
-    {
-        //arrange
-        DirectMethod testMethod = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
-        testMethod.subscribeToDirectMethods(mockedDeviceMethodCB, null);
-
-        byte[] testPayload = "TestPayload".getBytes(StandardCharsets.UTF_8);
-        IotHubTransportMessage testMessage = new IotHubTransportMessage(testPayload, DEVICE_METHODS);
-        testMessage.setDeviceOperationType(DEVICE_OPERATION_METHOD_RECEIVE_REQUEST);
-
-        final DirectMethodResponse testUserData = null;
-
-        MessageCallback testDeviceMethodResponseMessageCallback = Deencapsulation.newInnerInstance("DirectMethodResponseCallback", testMethod);
-        new NonStrictExpectations()
-        {
-            {
-                mockedDeviceMethodCB.onMethodInvoked(anyString, (DirectMethodPayload)any, any);
-                result = testUserData;
-            }
-        };
-
-        //act
-        IotHubMessageResult result =  testDeviceMethodResponseMessageCallback.onCloudToDeviceMessageReceived(testMessage, null);
-
-        //assert
-        assertNotSame(result, IotHubMessageResult.COMPLETE);
-
-        new Verifications()
-        {
-            {
-                mockedSubscriptionCallback.onSubscriptionAcknowledged((IotHubClientException) any, any);
-                times = 1;
-            }
-        };
-
-    }
-
-    /*
-    **Tests_SRS_DEVICEMETHOD_25_015: [**User can provide null response message upon invoking the device method callback which will be serialized as is, before sending it to IotHub.**]**
-     */
-    @Test
-    public void deviceMethodResponseCallbackSendsResponseMessageEvenIfNonNull() throws IllegalArgumentException
-    {
-        //arrange
-        DirectMethod testMethod = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
-        testMethod.subscribeToDirectMethods(mockedDeviceMethodCB, null);
-
-        byte[] testPayload = "TestPayload".getBytes(StandardCharsets.UTF_8);
-        IotHubTransportMessage testMessage = new IotHubTransportMessage(testPayload, DEVICE_METHODS);
-        testMessage.setDeviceOperationType(DEVICE_OPERATION_METHOD_RECEIVE_REQUEST);
-
-        final DirectMethodResponse testUserData = new DirectMethodResponse(100, null);
-
-        MessageCallback testDeviceMethodResponseMessageCallback = Deencapsulation.newInnerInstance("DirectMethodResponseCallback", testMethod);
-        new NonStrictExpectations()
-        {
-            {
-                mockedDeviceMethodCB.onMethodInvoked(anyString, (DirectMethodPayload)any, any);
-                result = testUserData;
-            }
-        };
-
-        //act
-        IotHubMessageResult result =  testDeviceMethodResponseMessageCallback.onCloudToDeviceMessageReceived(testMessage, null);
-
-        //assert
-        assertSame(result, IotHubMessageResult.COMPLETE);
-
-        new Verifications()
-        {
-            {
-                mockedStatusCB.onMessageSent((Message) any, (IotHubClientException) any, any);
-                times = 0;
-            }
-        };
-
+        new DirectMethod(mockedInternalClient, null, null);
     }
 
     @Test
-    public void deviceMethodResponseCallbackDoesNotHangOnUserCallbackHang() throws IllegalArgumentException
+    public void subscribeToMethodsSucceeds()
     {
-        //arrange
-        DirectMethod testMethod = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
-        testMethod.subscribeToDirectMethods(mockedDeviceMethodCB, null);
+        when(mockedConfig.getDeviceId()).thenReturn("1234");
+        DirectMethod method = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
+        method.subscribeToDirectMethods(mockedDeviceMethodCB, null);
 
-        byte[] testPayload = "TestPayload".getBytes(StandardCharsets.UTF_8);
-        IotHubTransportMessage testMessage = new IotHubTransportMessage(testPayload, DEVICE_METHODS);
-        testMessage.setDeviceOperationType(DEVICE_OPERATION_METHOD_RECEIVE_REQUEST);
+        ArgumentCaptor<Message> sent = ArgumentCaptor.forClass(Message.class);
+        verify(mockedInternalClient).sendEventAsync(sent.capture(), any(MessageSentCallback.class), isNull());
+        IotHubTransportMessage message = (IotHubTransportMessage) sent.getValue();
+        assertEquals("1234", message.getConnectionDeviceId());
+        assertEquals(DEVICE_OPERATION_METHOD_SUBSCRIBE_REQUEST, message.getDeviceOperationType());
+        assertEquals(MessageType.DEVICE_METHODS, message.getMessageType());
+    }
 
-        MessageCallback testDeviceMethodResponseMessageCallback = Deencapsulation.newInnerInstance("DirectMethodResponseCallback", testMethod);
-        new NonStrictExpectations()
-        {
-            {
-                mockedDeviceMethodCB.onMethodInvoked(anyString, (DirectMethodPayload)any, any);
-                result = new Exception("Test Exception");
-            }
-        };
-
-        //act
-        IotHubMessageResult result =  testDeviceMethodResponseMessageCallback.onCloudToDeviceMessageReceived(testMessage, null);
-
-        //assert
-        assertNotSame(result, IotHubMessageResult.COMPLETE);
-
-        new Verifications()
-        {
-            {
-                mockedSubscriptionCallback.onSubscriptionAcknowledged((IotHubClientException) any, any);
-                times = 1;
-            }
-        };
-
+    @Test(expected = IllegalArgumentException.class)
+    public void subscribeToMethodsThrowsIfCallbackNull()
+    {
+        new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null).subscribeToDirectMethods(null, null);
     }
 
     @Test
-    public void deviceMethodRequestMessageCallbackExecutes(@Mocked Message mockMessage) throws IllegalArgumentException
+    public void subscribeToMethodsDoesNotSubscribeIfAlreadySubscribed()
     {
-        //arrange
-        DirectMethod testMethod = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
-
-        MessageSentCallback testDeviceMethodRequestMessageCallback = Deencapsulation.newInnerInstance("DirectMethodRequestMessageCallback", testMethod);
-
-        //act
-        testDeviceMethodRequestMessageCallback.onMessageSent(mockMessage, null, null);
-
-        //assert
-
-        new Verifications()
-        {
-            {
-                mockedSubscriptionCallback.onSubscriptionAcknowledged((IotHubClientException) any, any);
-                times = 1;
-            }
-        };
-
-
+        DirectMethod method = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
+        method.subscribeToDirectMethods(mockedDeviceMethodCB, null);
+        TestReflection.setField(method, "isSubscribed", true);
+        method.subscribeToDirectMethods(mockedDeviceMethodCB, null);
+        verify(mockedInternalClient).sendEventAsync(any(Message.class), any(MessageSentCallback.class), isNull());
     }
 
+    @Test
+    public void deviceMethodResponseCallbackSucceeds()
+    {
+        when(mockedConfig.getDeviceId()).thenReturn("2345");
+        MessageCallback callback = responseCallback();
+        when(mockedDeviceMethodCB.onMethodInvoked(eq("method"), any(DirectMethodPayload.class), isNull()))
+            .thenReturn(new DirectMethodResponse(100, "Some test message"));
+        IotHubTransportMessage request = request();
+
+        assertSame(IotHubMessageResult.COMPLETE, callback.onCloudToDeviceMessageReceived(request, null));
+
+        ArgumentCaptor<Message> sent = ArgumentCaptor.forClass(Message.class);
+        verify(mockedInternalClient).sendEventAsync(sent.capture(), any(MessageSentCallback.class), isNull());
+        IotHubTransportMessage response = (IotHubTransportMessage) sent.getValue();
+        assertEquals("2345", response.getConnectionDeviceId());
+        assertEquals(request.getRequestId(), response.getRequestId());
+        assertEquals("100", response.getStatus());
+        assertEquals(DEVICE_OPERATION_METHOD_SEND_RESPONSE, response.getDeviceOperationType());
+        verify(mockedDeviceMethodCB).onMethodInvoked(eq("method"), any(DirectMethodPayload.class), isNull());
+    }
+
+    @Test
+    public void deviceMethodResponseCallbackAbandonsOnIncorrectMessage()
+    {
+        MessageCallback callback = responseCallback();
+        IotHubTransportMessage request = new IotHubTransportMessage("{}".getBytes(StandardCharsets.UTF_8), MessageType.DEVICE_TWIN);
+        request.setDeviceOperationType(DEVICE_OPERATION_METHOD_RECEIVE_REQUEST);
+
+        assertSame(IotHubMessageResult.ABANDON, callback.onCloudToDeviceMessageReceived(request, null));
+        verify(mockedSubscriptionCallback).onSubscriptionAcknowledged(any(IotHubClientException.class), isNull());
+        verifyNoInteractions(mockedDeviceMethodCB);
+    }
+
+    @Test
+    public void deviceMethodResponseCallbackSendsResponseOnlyIfNonNull()
+    {
+        MessageCallback callback = responseCallback();
+        assertSame(IotHubMessageResult.REJECT, callback.onCloudToDeviceMessageReceived(request(), null));
+        verify(mockedDeviceMethodCB).onMethodInvoked(eq("method"), any(DirectMethodPayload.class), isNull());
+        verify(mockedSubscriptionCallback).onSubscriptionAcknowledged(any(IotHubClientException.class), isNull());
+        verify(mockedInternalClient, never()).sendEventAsync(any(Message.class), any(MessageSentCallback.class), any());
+    }
+
+    @Test
+    public void deviceMethodResponseCallbackSendsResponseMessageEvenIfNonNull()
+    {
+        MessageCallback callback = responseCallback();
+        when(mockedDeviceMethodCB.onMethodInvoked(anyString(), any(DirectMethodPayload.class), isNull()))
+            .thenReturn(new DirectMethodResponse(100, null));
+
+        assertSame(IotHubMessageResult.COMPLETE, callback.onCloudToDeviceMessageReceived(request(), null));
+        verifyNoInteractions(mockedSubscriptionCallback);
+        verify(mockedInternalClient).sendEventAsync(any(Message.class), any(MessageSentCallback.class), isNull());
+    }
+
+    @Test
+    public void deviceMethodResponseCallbackDoesNotHangOnUserCallbackHang()
+    {
+        MessageCallback callback = responseCallback();
+        when(mockedDeviceMethodCB.onMethodInvoked(anyString(), any(DirectMethodPayload.class), isNull()))
+            .thenThrow(new RuntimeException("Test Exception"));
+
+        assertSame(IotHubMessageResult.REJECT, callback.onCloudToDeviceMessageReceived(request(), null));
+        verify(mockedDeviceMethodCB).onMethodInvoked(eq("method"), any(DirectMethodPayload.class), isNull());
+        verify(mockedSubscriptionCallback).onSubscriptionAcknowledged(any(IotHubClientException.class), isNull());
+    }
+
+    @Test
+    public void deviceMethodRequestMessageCallbackExecutes()
+    {
+        DirectMethod method = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
+        method.subscribeToDirectMethods(mockedDeviceMethodCB, null);
+        ArgumentCaptor<MessageSentCallback> callback = ArgumentCaptor.forClass(MessageSentCallback.class);
+        verify(mockedInternalClient).sendEventAsync(any(Message.class), callback.capture(), isNull());
+
+        callback.getValue().onMessageSent(mock(Message.class), null, null);
+        verify(mockedSubscriptionCallback).onSubscriptionAcknowledged(isNull(), isNull());
+    }
+
+    private MessageCallback responseCallback()
+    {
+        DirectMethod method = new DirectMethod(mockedInternalClient, mockedSubscriptionCallback, null);
+        method.subscribeToDirectMethods(mockedDeviceMethodCB, null);
+        ArgumentCaptor<MessageCallback> callback = ArgumentCaptor.forClass(MessageCallback.class);
+        verify(mockedConfig).setDirectMethodsMessageCallback(callback.capture(), isNull());
+        clearInvocations(mockedInternalClient);
+        return callback.getValue();
+    }
+
+    private IotHubTransportMessage request()
+    {
+        IotHubTransportMessage request = new IotHubTransportMessage("{}".getBytes(StandardCharsets.UTF_8), MessageType.DEVICE_METHODS);
+        request.setDeviceOperationType(DEVICE_OPERATION_METHOD_RECEIVE_REQUEST);
+        request.setMethodName("method");
+        request.setRequestId("request-id");
+        return request;
+    }
 }

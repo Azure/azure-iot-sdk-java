@@ -9,15 +9,14 @@ import com.microsoft.azure.sdk.iot.device.transport.TransportException;
 import com.microsoft.azure.sdk.iot.provisioning.security.SecurityProvider;
 import com.microsoft.azure.sdk.iot.provisioning.security.SecurityProviderX509;
 import com.microsoft.azure.sdk.iot.provisioning.security.exceptions.SecurityProviderException;
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for IotHubX509HardwareAuthenticationProvider.java
@@ -26,10 +25,9 @@ import static org.junit.Assert.assertEquals;
  */
 public class IotHubX509HardwareIotHubAuthenticationProviderTest
 {
-    @Mocked SecurityProviderX509 mockSecurityProviderX509;
-    @Mocked SecurityProvider mockSecurityProvider;
-    @Mocked IotHubSSLContext mockIotHubSSLContext;
-    @Mocked SSLContext mockSSLContext;
+    SecurityProviderX509 mockSecurityProviderX509 = mock(SecurityProviderX509.class);
+    SecurityProvider mockSecurityProvider = mock(SecurityProvider.class);
+    SSLContext mockSSLContext = mock(SSLContext.class);
 
     private static final String hostname = "hostname";
     private static final String gatewayHostname = "gateway";
@@ -44,7 +42,7 @@ public class IotHubX509HardwareIotHubAuthenticationProviderTest
         IotHubAuthenticationProvider authentication = new IotHubX509HardwareAuthenticationProvider(hostname, gatewayHostname, deviceId, moduleId, mockSecurityProviderX509);
 
         //assert
-        SecurityProvider actualSecurityProvider = Deencapsulation.getField(authentication, "securityProviderX509");
+        SecurityProvider actualSecurityProvider = TestReflection.getField(authentication, "securityProviderX509");
         assertEquals(mockSecurityProviderX509, actualSecurityProvider);
     }
 
@@ -63,13 +61,7 @@ public class IotHubX509HardwareIotHubAuthenticationProviderTest
         //arrange
         IotHubAuthenticationProvider authentication = new IotHubX509HardwareAuthenticationProvider(hostname, gatewayHostname, deviceId, moduleId, mockSecurityProviderX509);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockSecurityProviderX509.getSSLContext();
-                result = new SecurityProviderException("");
-            }
-        };
+        when(mockSecurityProviderX509.getSSLContext()).thenThrow(new SecurityProviderException(""));
 
         //act
         authentication.getSSLContext();
@@ -83,24 +75,9 @@ public class IotHubX509HardwareIotHubAuthenticationProviderTest
         //arrange
         IotHubAuthenticationProvider authentication = new IotHubX509HardwareAuthenticationProvider(hostname, gatewayHostname, deviceId, moduleId, mockSecurityProviderX509);
 
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.invoke(mockIotHubSSLContext, "getSSLContext");
-                result = mockSSLContext;
+        when(mockSecurityProviderX509.getSSLContext()).thenReturn(mockSSLContext);
 
-                mockSecurityProviderX509.getSSLContext();
-                result = mockSSLContext;
-
-                Deencapsulation.newInstance(IotHubSSLContext.class, new Class[] { SSLContext.class }, mockSSLContext);
-                result = mockIotHubSSLContext;
-
-                Deencapsulation.invoke(mockIotHubSSLContext, "getSSLContext");
-                result = mockSSLContext;
-            }
-        };
-
-        Deencapsulation.setField(authentication, "iotHubSSLContext", null);
+        TestReflection.setField(authentication, "iotHubSSLContext", null);
 
         //act
         SSLContext actualSSLContext = authentication.getSSLContext();

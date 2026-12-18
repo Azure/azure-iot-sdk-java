@@ -4,8 +4,13 @@
 package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 
 import com.google.gson.JsonElement;
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import com.microsoft.azure.sdk.iot.provisioning.service.Helpers;
 
 import static org.junit.Assert.*;
@@ -23,7 +28,7 @@ public class QuerySpecificationTest
 
     /* SRS_QUERY_SPECIFICATION_21_001: [The constructor shall throw IllegalArgumentException if the provided query is null, empty, or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnNullQuery()
+    public void constructorThrowsOnNullQuery() throws Exception
     {
         // arrange
 
@@ -35,7 +40,7 @@ public class QuerySpecificationTest
 
     /* SRS_QUERY_SPECIFICATION_21_001: [The constructor shall throw IllegalArgumentException if the provided query is null, empty, or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnEmptyQuery()
+    public void constructorThrowsOnEmptyQuery() throws Exception
     {
         // arrange
 
@@ -47,7 +52,7 @@ public class QuerySpecificationTest
 
     /* SRS_QUERY_SPECIFICATION_21_001: [The constructor shall throw IllegalArgumentException if the provided query is null, empty, or invalid.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnInvalidQuery()
+    public void constructorThrowsOnInvalidQuery() throws Exception
     {
         // arrange
 
@@ -59,7 +64,7 @@ public class QuerySpecificationTest
 
     /* SRS_QUERY_SPECIFICATION_21_002: [The constructor shall store the provided `query`.] */
     @Test
-    public void constructorStoreParameters()
+    public void constructorStoreParameters() throws Exception
     {
         // arrange
 
@@ -67,12 +72,12 @@ public class QuerySpecificationTest
         QuerySpecification querySpecification = new QuerySpecification(VALID_QUERY);
 
         // assert
-        assertEquals(VALID_QUERY, Deencapsulation.getField(querySpecification, "query"));
+        assertEquals(VALID_QUERY, TestReflection.getField(querySpecification, "query"));
     }
 
     /* SRS_QUERY_SPECIFICATION_21_003: [The toJsonElement shall return a JsonElement with the information in this class in a JSON format.] */
     @Test
-    public void toJsonElementSucceed()
+    public void toJsonElementSucceed() throws Exception
     {
         // arrange
         QuerySpecification querySpecification = new QuerySpecification(VALID_QUERY);
@@ -86,7 +91,7 @@ public class QuerySpecificationTest
 
     /* SRS_QUERY_SPECIFICATION_21_004: [The getQuery shall return a String with the stored query.] */
     @Test
-    public void gettersSucceed()
+    public void gettersSucceed() throws Exception
     {
         // arrange
 
@@ -99,12 +104,12 @@ public class QuerySpecificationTest
 
     /* SRS_QUERY_SPECIFICATION_21_005: [The QuerySpecification shall provide an empty constructor to make GSON happy.] */
     @Test
-    public void emptyConstructorSucceed()
+    public void emptyConstructorSucceed() throws Exception
     {
         // arrange
 
         // act
-        QuerySpecification querySpecification = Deencapsulation.newInstance(QuerySpecification.class);
+        QuerySpecification querySpecification = TestReflection.newInstance(QuerySpecification.class);
 
         // assert
         assertNotNull(querySpecification);

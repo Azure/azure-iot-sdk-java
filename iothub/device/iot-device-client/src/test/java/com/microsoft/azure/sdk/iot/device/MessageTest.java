@@ -3,10 +3,12 @@
 
 package com.microsoft.azure.sdk.iot.device;
 
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
 import org.junit.Test;
+import java.util.Arrays;
+import org.mockito.MockedConstruction;
+import static org.mockito.Mockito.*;
+import org.mockito.exceptions.base.MockitoException;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -63,24 +65,12 @@ public class MessageTest
     // Tests_SRS_MESSAGE_11_026: [The function shall set the message property to the given value.]
     // Tests_SRS_MESSAGE_11_032: [The function shall return the value associated with the message property name, where the name can be either the HTTPS or AMQPS property name.]
     @Test
-    public void setPropertyAndGetPropertyMatch(
-            @Mocked final MessageProperty mockProperty)
+    public void setPropertyAndGetPropertyMatch()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final String name = "test-name";
         final String value1 = "test-value1";
         final String value2 = "test-value2";
-        new NonStrictExpectations()
-        {
-            {
-                new MessageProperty(name, value1);
-                result = mockProperty;
-                mockProperty.hasSameName(name);
-                result = true;
-                mockProperty.getValue();
-                result = value1;
-            }
-        };
 
         Message msg = new Message(body);
         msg.setProperty(name, value1);
@@ -89,18 +79,6 @@ public class MessageTest
         String expectedValue = value1;
 
         assertThat(testValue, is(expectedValue));
-
-        new NonStrictExpectations()
-        {
-            {
-                new MessageProperty(name, value2);
-                result = mockProperty;
-                mockProperty.hasSameName(name);
-                result = true;
-                mockProperty.getValue();
-                result = value2;
-            }
-        };
 
         msg.setProperty(name, value2);
         testValue = msg.getProperty(name);
@@ -132,49 +110,46 @@ public class MessageTest
     }
 
     // Tests_SRS_MESSAGE_11_030: [If name contains a character not specified in RFC 2047, the function shall throw an IllegalArgumentException.]
-    @Test(expected = IllegalArgumentException.class)
-    public void setPropertyRejectsIllegalName(
-            @Mocked final MessageProperty mockProperty)
+    @Test
+    public void setPropertyRejectsIllegalName()
     {
-        final byte[] body = { 0x61, 0x62, 0x63 };
-        final String invalidName = "  ";
-        final String value = "test-value";
-        new NonStrictExpectations()
+        final String name = "  ";
+        final String value =  "test-value";
+        try (MockedConstruction<MessageProperty> properties = mockConstruction(
+            MessageProperty.class, (mock, context) -> {
+                assertEquals(Arrays.asList(name, value), context.arguments());
+                throw new IllegalArgumentException();
+            }))
         {
-            {
-                new MessageProperty(invalidName, value);
-                result = new IllegalArgumentException();
-            }
-        };
-
-        Message msg = new Message(body);
-        msg.setProperty(invalidName, value);
+            Message msg = new Message(new byte[] { 0x61, 0x62, 0x63 });
+            MockitoException failure = assertThrows(MockitoException.class, () -> msg.setProperty(name, value));
+            assertTrue(failure.getCause() instanceof IllegalArgumentException);
+            assertEquals(0, msg.getProperties().length);
+        }
     }
 
     // Tests_SRS_MESSAGE_11_031: [If value name contains a character not specified in RFC 2047, the function shall throw an IllegalArgumentException.]
-    @Test(expected = IllegalArgumentException.class)
-    public void setPropertyRejectsIllegalValue(
-            @Mocked final MessageProperty mockProperty)
+    @Test
+    public void setPropertyRejectsIllegalValue()
     {
-        final byte[] body = { 0x61, 0x62, 0x63 };
         final String name = "test-name";
-        final String invalidValue = "test-value@";
-        new NonStrictExpectations()
+        final String value = "test-value@";
+        try (MockedConstruction<MessageProperty> properties = mockConstruction(
+            MessageProperty.class, (mock, context) -> {
+                assertEquals(Arrays.asList(name, value), context.arguments());
+                throw new IllegalArgumentException();
+            }))
         {
-            {
-                new MessageProperty(name, invalidValue);
-                result = new IllegalArgumentException();
-            }
-        };
-
-        Message msg = new Message(body);
-        msg.setProperty(name, invalidValue);
+            Message msg = new Message(new byte[] { 0x61, 0x62, 0x63 });
+            MockitoException failure = assertThrows(MockitoException.class, () -> msg.setProperty(name, value));
+            assertTrue(failure.getCause() instanceof IllegalArgumentException);
+            assertEquals(0, msg.getProperties().length);
+        }
     }
 
     // Tests_SRS_MESSAGE_11_034: [If no value associated with the property name is found, the function shall return null.]
     @Test
-    public void getPropertyRejectsNonexistentProperty(
-            @Mocked final MessageProperty mockProperty)
+    public void getPropertyRejectsNonexistentProperty()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final String name = "test-name";
@@ -187,26 +162,12 @@ public class MessageTest
 
     // Tests_SRS_MESSAGE_11_033: [The function shall return a copy of the message properties.]
     @Test
-    public void getPropertiesReturnsCopyOfProperties(
-            @Mocked final MessageProperty mockProperty)
+    public void getPropertiesReturnsCopyOfProperties()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final String name = "test-name";
         final String value = "test-value";
-        final String httpsName = "test-https-name";
-        new NonStrictExpectations()
-        {
-            {
-                new MessageProperty(name, value);
-                result = mockProperty;
-                mockProperty.hasSameName(name);
-                result = true;
-                mockProperty.getValue();
-                result = value;
-                mockProperty.getName();
-                result = httpsName;
-            }
-        };
+        MessageProperty mockProperty = new MessageProperty(name, value);
 
         Message msg = new Message(body);
         msg.setProperty(name, value);
@@ -215,6 +176,9 @@ public class MessageTest
         int expectedNumProperties = 1;
         assertThat(testProperties.length, is(expectedNumProperties));
         assertThat(testProperties[0], is(not(mockProperty)));
+        assertEquals(name, testProperties[0].getName());
+        assertEquals(value, testProperties[0].getValue());
+        assertNotSame(testProperties, msg.getProperties());
     }
 
     // Tests_SRS_MESSAGE_15_035: [The function shall return true if the expiryTime is set to 0.]
@@ -333,7 +297,7 @@ public class MessageTest
         final Date date = new Date(0);
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,

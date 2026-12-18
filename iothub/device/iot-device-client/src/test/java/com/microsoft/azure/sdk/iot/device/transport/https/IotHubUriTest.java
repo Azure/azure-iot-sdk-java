@@ -3,8 +3,9 @@
 
 package com.microsoft.azure.sdk.iot.device.transport.https;
 
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -15,7 +16,7 @@ import static org.junit.Assert.assertThat;
 /** Unit tests for IotHubUri. */
 public class IotHubUriTest
 {
-    private static final String API_VERSION = Deencapsulation.getField(IotHubUri.class, "API_VERSION");
+    private static final String API_VERSION = TestReflection.getField(IotHubUri.class, "API_VERSION");
     
     // Tests_SRS_IOTHUBURI_11_007: [The constructor shall return a URI pointing to the address '[iotHubHostname] /devices/[deviceId]/[IoT Hub method path]?api-version=2016-02-03'.]
     // Tests_SRS_IOTHUBURI_11_001: [The string representation of the IoT Hub URI shall be constructed with the format '[iotHubHostname]/devices/[deviceId]/[IoT Hub method path]?api-version=2016-02-03(&[queryFragment]) '.]

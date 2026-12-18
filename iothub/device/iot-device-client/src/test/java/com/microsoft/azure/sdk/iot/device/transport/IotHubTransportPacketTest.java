@@ -6,9 +6,9 @@ package com.microsoft.azure.sdk.iot.device.transport;
 import com.microsoft.azure.sdk.iot.device.MessageSentCallback;
 import com.microsoft.azure.sdk.iot.device.IotHubStatusCode;
 import com.microsoft.azure.sdk.iot.device.Message;
-import mockit.Deencapsulation;
-import mockit.Mocked;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -27,10 +27,22 @@ import static org.junit.Assert.assertThat;
  */
 public class IotHubTransportPacketTest
 {
-    @Mocked
-    Message mockMsg;
-    @Mocked
-    MessageSentCallback mockCallback;
+    private org.mockito.MockedConstruction<Message> constructedMessage;
+    private final java.util.List<java.util.List<?>> constructedMessageArguments = new java.util.ArrayList<>();
+    @org.junit.Before
+    public void initializeMockitoScopes()
+    {
+        constructedMessage = mockConstruction(Message.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockMsg)), (mock, context) -> constructedMessageArguments.add(context.arguments()));
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (constructedMessage != null) constructedMessage.close();
+    }
+
+    Message mockMsg = mock(Message.class, RETURNS_DEEP_STUBS);
+    MessageSentCallback mockCallback = mock(MessageSentCallback.class);
 
     // Tests_SRS_IOTHUBTRANSPORTPACKET_11_001: [The constructor shall save the message, callback, status, startTimeMillis, and callback context.]
     // Tests_SRS_IOTHUBTRANSPORTPACKET_11_002: [The function shall return the message given in the constructor.]
@@ -147,7 +159,7 @@ public class IotHubTransportPacketTest
         //arrange
         final int expectedRetryAttempt = 123;
         IotHubTransportPacket packet = new IotHubTransportPacket(mockMsg, mockCallback, new Object(), IotHubStatusCode.OK, 10, null);
-        Deencapsulation.setField(packet, "currentRetryAttempt", expectedRetryAttempt);
+        TestReflection.setField(packet, "currentRetryAttempt", expectedRetryAttempt);
 
         //act
         long actualRetryAttempt = packet.getCurrentRetryAttempt();
@@ -163,13 +175,13 @@ public class IotHubTransportPacketTest
         //arrange
         final long expectedRetryAttempt = 1;
         IotHubTransportPacket packet = new IotHubTransportPacket(mockMsg, mockCallback, new Object(), IotHubStatusCode.OK, 10, null);
-        Deencapsulation.setField(packet, "currentRetryAttempt", 0);
+        TestReflection.setField(packet, "currentRetryAttempt", 0);
 
         //act
         packet.incrementRetryAttempt();
 
         //assert
-        int actualRetryAttempt = Deencapsulation.getField(packet, "currentRetryAttempt");
+        int actualRetryAttempt = TestReflection.getField(packet, "currentRetryAttempt");
         assertEquals(expectedRetryAttempt, actualRetryAttempt);
     }
 

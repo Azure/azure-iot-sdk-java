@@ -8,9 +8,13 @@ package com.microsoft.azure.sdk.iot.provisioning.service.auth;
 import com.microsoft.azure.sdk.iot.provisioning.service.auth.ProvisioningConnectionString;
 import com.microsoft.azure.sdk.iot.provisioning.service.auth.ProvisioningConnectionStringBuilder;
 import com.microsoft.azure.sdk.iot.provisioning.service.auth.ProvisioningSasToken;
-import mockit.Deencapsulation;
-import mockit.Expectations;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -29,7 +33,7 @@ public class ProvisioningServiceSasTokenTest
 {
     // Tests_SRS_PROVISIONING_SERVICE_SASTOKEN_12_001: [The constructor shall throw IllegalArgumentException if the input object is null]
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnNullConnectionString() throws IllegalArgumentException
+    public void constructorThrowsOnNullConnectionString() throws Exception
     {
         // Arrange
         ProvisioningConnectionString provisioningConnectionString = null;
@@ -45,39 +49,24 @@ public class ProvisioningServiceSasTokenTest
     @Test
     public void constructorSucceeded() throws Exception
     {
-        // Arrange
-        String cryptoProvider = "HmacSHA256";
-        String charset = "UTF-8";
-        String deviceProvisioningServiceName = "b.c.d";
-        String hostName = "HOSTNAME." + deviceProvisioningServiceName;
-        String sharedAccessKeyName = "ACCESSKEYNAME";
-        String policyName = "SharedAccessKey";
-        String sharedAccessKey = encodeBase64String("key".getBytes(StandardCharsets.UTF_8));
-        String connectionString = "HostName=" + hostName + ";SharedAccessKeyName=" + sharedAccessKeyName + ";" + policyName + "=" + sharedAccessKey;
-
-        ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
-
-        // Assert
-        new Expectations()
-        {
-            URLEncoder urlEncoder;
-            System system;
-            final SecretKeySpec secretKeySpec;
-            Mac mac;
-            {
-                URLEncoder.encode(hostName.toLowerCase(),String.valueOf(StandardCharsets.UTF_8));
-                System.currentTimeMillis();
-                decodeBase64(sharedAccessKey.getBytes(charset));
-
-                // Semmle flags this as sensitive call, but it is a false positive since it is for test purposes
-                byte[] body = { 1 }; // lgtm
-
-                secretKeySpec = new SecretKeySpec(body, cryptoProvider);
-                Mac.getInstance(cryptoProvider);
-            }
-        };
-        // Act
-        ProvisioningSasToken provisioningServiceSasToken = new ProvisioningSasToken(provisioningConnectionString);
+        String hostName = "HOSTNAME.b.c.d";
+        String keyName = "ACCESSKEYNAME";
+        String key = encodeBase64String("key".getBytes(StandardCharsets.UTF_8));
+        ProvisioningConnectionString connection = ProvisioningConnectionStringBuilder.createConnectionString(
+                "HostName=" + hostName + ";SharedAccessKeyName=" + keyName + ";SharedAccessKey=" + key);
+        long before = System.currentTimeMillis() / 1000;
+        ProvisioningSasToken token = new ProvisioningSasToken(connection);
+        long after = System.currentTimeMillis() / 1000;
+        long expiry = TestReflection.getField(token, "expiryTime");
+        long validity = TestReflection.getField(ProvisioningSasToken.class, "TOKEN_VALID_SECONDS");
+        assertTrue(expiry >= before + validity && expiry <= after + validity);
+        String target = URLEncoder.encode(hostName.toLowerCase(), "UTF-8");
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(decodeBase64(key), "HmacSHA256"));
+        String signature = URLEncoder.encode(encodeBase64String(
+                mac.doFinal((target + "\n" + expiry).getBytes(StandardCharsets.UTF_8))), "UTF-8");
+        assertEquals("SharedAccessSignature sr=" + target + "&sig=" + signature + "&se=" + expiry
+                + "&skn=" + keyName, token.toString());
     }
 
     // Tests_SRS_PROVISIONING_SERVICE_SASTOKEN_12_002: [The constructor shall create a target uri from the url encoded host name)]
@@ -122,7 +111,7 @@ public class ProvisioningServiceSasTokenTest
 
         // Act
         ProvisioningConnectionString provisioningConnectionString = ProvisioningConnectionStringBuilder.createConnectionString(connectionString);
-        Deencapsulation.setField(provisioningConnectionString, "hostName", null);
+        TestReflection.setField(provisioningConnectionString, "hostName", null);
         ProvisioningSasToken provisioningServiceSasToken = new ProvisioningSasToken(provisioningConnectionString);
     }
 }

@@ -7,19 +7,18 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.internal.task;
 
-import com.microsoft.azure.sdk.iot.provisioning.device.internal.task.RequestData;
-import mockit.Mocked;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
+import com.microsoft.azure.sdk.iot.provisioning.device.internal.task.RequestData;
+import org.junit.Test;
 import javax.net.ssl.SSLContext;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Random;
 
-import static mockit.Deencapsulation.invoke;
-import static mockit.Deencapsulation.newInstance;
+import static com.microsoft.azure.sdk.iot.test.TestReflection.invoke;
+import static com.microsoft.azure.sdk.iot.test.TestReflection.newInstance;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -28,9 +27,16 @@ import static org.junit.Assert.assertTrue;
     Unit test for RequestData
     Coverage : 100% method, 100% line
  */
-@RunWith(JMockit.class)
 public class RequestDataTest
 {
+
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockedSslContext = mock(SSLContext.class, RETURNS_DEEP_STUBS);
+    }
+
     private static final byte[] TEST_EK = "testEk".getBytes(StandardCharsets.UTF_8);
     private static final byte[] TEST_SRK = "testSRk".getBytes(StandardCharsets.UTF_8);
     private static final String TEST_REG = "testReg";
@@ -38,7 +44,6 @@ public class RequestDataTest
     private static final String TEST_SASTOKEN = "testSasToken";
     private static final String TEST_PAYLOAD = "testPayload";
 
-    @Mocked
     SSLContext mockedSslContext;
 
     //SRS_RequestData_25_001: [ Constructor shall save all the parameters and ignore the null parameters. ]

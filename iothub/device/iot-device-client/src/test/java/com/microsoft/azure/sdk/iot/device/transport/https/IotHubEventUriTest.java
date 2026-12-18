@@ -3,10 +3,9 @@
 
 package com.microsoft.azure.sdk.iot.device.transport.https;
 
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.net.URISyntaxException;
 
@@ -16,9 +15,23 @@ import static org.junit.Assert.assertThat;
 /** Unit tests for IotHubEventUri. */
 public class IotHubEventUriTest
 {
+    private org.mockito.MockedConstruction<IotHubUri> constructedIotHubUri;
+    private final java.util.List<java.util.List<?>> constructedIotHubUriArguments = new java.util.ArrayList<>();
+    @org.junit.Before
+    public void initializeMockitoScopes()
+    {
+        constructedIotHubUri = mockConstruction(IotHubUri.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockIotHubUri)), (mock, context) -> constructedIotHubUriArguments.add(context.arguments()));
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (constructedIotHubUri != null) constructedIotHubUri.close();
+    }
+
     protected static String EVENT_PATH = "/messages/events";
 
-    @Mocked IotHubUri mockIotHubUri;
+    IotHubUri mockIotHubUri = mock(IotHubUri.class);
 
     // Tests_SRS_IOTHUBEVENTURI_11_001: [The constructor returns a URI with the format "[iotHubHostname]/devices/[deviceId]/messages/events?api-version=2016-02-03".]
     @Test
@@ -30,12 +43,11 @@ public class IotHubEventUriTest
 
         new IotHubEventUri(iotHubHostname, deviceId, "");
 
-        new Verifications()
-        {
-            {
-                new IotHubUri(iotHubHostname, deviceId, EVENT_PATH, "");
-            }
-        };
+        org.junit.Assert.assertFalse(constructedIotHubUri.constructed().isEmpty());
+        org.junit.Assert.assertEquals(iotHubHostname, constructedIotHubUriArguments.get(0).get(0));
+        org.junit.Assert.assertEquals(deviceId, constructedIotHubUriArguments.get(0).get(1));
+        org.junit.Assert.assertEquals(EVENT_PATH, constructedIotHubUriArguments.get(0).get(2));
+        org.junit.Assert.assertEquals("", constructedIotHubUriArguments.get(0).get(3));
     }
 
     // Tests_SRS_IOTHUBEVENTURI_11_002: [The string representation of the IoT Hub event URI shall be constructed with the format '[iotHubHostname]/devices/[deviceId]/messages/events?api-version=2016-02-03 '.]
@@ -45,13 +57,7 @@ public class IotHubEventUriTest
         final String iotHubHostname = "test.iothub";
         final String deviceId = "test-deviceid";
         final String uriStr = "test-uri-str";
-        new NonStrictExpectations()
-        {
-            {
-                mockIotHubUri.toString();
-                result = uriStr;
-            }
-        };
+        when(mockIotHubUri.toString()).thenReturn(uriStr);
         IotHubEventUri eventUri =
                 new IotHubEventUri(iotHubHostname, deviceId, "");
 
@@ -67,13 +73,7 @@ public class IotHubEventUriTest
         final String iotHubHostname = "test.iothub";
         final String deviceId = "test-deviceid";
         final String hostname = "test-hostname";
-        new NonStrictExpectations()
-        {
-            {
-                mockIotHubUri.getHostname();
-                result = hostname;
-            }
-        };
+        when(mockIotHubUri.getHostname()).thenReturn(hostname);
         IotHubEventUri eventUri =
                 new IotHubEventUri(iotHubHostname, deviceId, "");
 
@@ -89,13 +89,7 @@ public class IotHubEventUriTest
         final String iotHubHostname = "test.iothub";
         final String deviceId = "test-deviceid";
         final String path = "test-path";
-        new NonStrictExpectations()
-        {
-            {
-                mockIotHubUri.getPath();
-                result = path;
-            }
-        };
+        when(mockIotHubUri.getPath()).thenReturn(path);
         IotHubEventUri eventUri =
                 new IotHubEventUri(iotHubHostname, deviceId, "");
 

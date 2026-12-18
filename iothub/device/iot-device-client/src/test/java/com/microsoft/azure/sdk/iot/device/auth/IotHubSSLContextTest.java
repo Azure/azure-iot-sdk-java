@@ -3,8 +3,8 @@
 
 package com.microsoft.azure.sdk.iot.device.auth;
 
-import mockit.Expectations;
-import mockit.Mocked;
+import org.mockito.MockedStatic;
+import org.mockito.InOrder;
 import org.junit.Test;
 
 import javax.net.ssl.SSLContext;
@@ -25,23 +25,21 @@ import java.util.Collection;
 
 import static junit.framework.TestCase.assertEquals;
 import static junit.framework.TestCase.assertNotNull;
+import static org.junit.Assert.assertArrayEquals;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
 
 public class IotHubSSLContextTest
 {
-    @Mocked
-    SSLContext mockSSLContext;
+    SSLContext mockSSLContext = mock(SSLContext.class);
 
-    @Mocked
-    CertificateFactory mockCertificateFactory;
+    CertificateFactory mockCertificateFactory = mock(CertificateFactory.class);
 
-    @Mocked
-    KeyStore mockKeyStore;
+    KeyStore mockKeyStore = mock(KeyStore.class);
 
-    @Mocked
-    X509Certificate mockCertificate;
+    X509Certificate mockCertificate = mock(X509Certificate.class);
 
-    @Mocked
-    TrustManagerFactory mockTrustManagerFactory;
+    TrustManagerFactory mockTrustManagerFactory = mock(TrustManagerFactory.class);
 
     private String DIGICERT_GLOBAL_ROOT_G2_PUBLIC_CERTIFICATE =
         "-----BEGIN CERTIFICATE-----\n" +
@@ -70,107 +68,82 @@ public class IotHubSSLContextTest
     @Test
     public void defaultConstructor() throws NoSuchAlgorithmException, KeyManagementException
     {
-        new Expectations()
+        try (MockedStatic<SSLContext> contexts = mockStatic(SSLContext.class))
         {
-            {
-                SSLContext.getInstance("TLSv1.2");
-                result = mockSSLContext;
-
-                mockSSLContext.init(null, null, (SecureRandom) any);
-            }
-        };
-
-        new IotHubSSLContext();
+            contexts.when(() -> SSLContext.getInstance("TLSv1.2")).thenReturn(mockSSLContext);
+            new IotHubSSLContext();
+            contexts.verify(() -> SSLContext.getInstance("TLSv1.2"));
+            verify(mockSSLContext).init(isNull(), isNull(), any(SecureRandom.class));
+        }
     }
 
     @Test
     public void constructorWithSSLContext() throws NoSuchAlgorithmException
     {
-        new Expectations()
+        try (MockedStatic<SSLContext> contexts = mockStatic(SSLContext.class))
         {
-            {
-                SSLContext.getInstance("TLSv1.2");
-                times = 0;
-            }
-        };
+            IotHubSSLContext testIotHubSSLContext = new IotHubSSLContext(mockSSLContext);
 
-        IotHubSSLContext testIotHubSSLContext = new IotHubSSLContext(mockSSLContext);
-
-        assertEquals(mockSSLContext, testIotHubSSLContext.getSSLContext());
+            assertEquals(mockSSLContext, testIotHubSSLContext.getSSLContext());
+            contexts.verify(() -> SSLContext.getInstance("TLSv1.2"), never());
+        }
     }
 
     @Test
-    public void getCertificateFromString(@Mocked final ByteArrayInputStream mockByteArrayInputStream) throws CertificateException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException
+    public void getCertificateFromString() throws CertificateException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException
     {
         final Collection<Certificate> mockCertificates = new ArrayList<>();
         mockCertificates.add(mockCertificate);
 
-        new Expectations()
-        {
-            {
-                new ByteArrayInputStream(DIGICERT_GLOBAL_ROOT_G2_PUBLIC_CERTIFICATE.getBytes());
-                result = mockByteArrayInputStream;
-
-                mockCertificateFactory = CertificateFactory.getInstance("X.509");
-                result = mockCertificateFactory;
-
-                mockCertificateFactory.generateCertificates(mockByteArrayInputStream);
-                result = mockCertificates;
-
-                KeyStore.getInstance(KeyStore.getDefaultType());
-                result = mockKeyStore;
-
-                mockKeyStore.load(null);
-
-                mockKeyStore.setCertificateEntry(anyString, mockCertificate);
-                times = 1;
-
-                TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-                result = mockTrustManagerFactory;
-
-                mockTrustManagerFactory.init(mockKeyStore);
-            }
-        };
-
-        IotHubSSLContext.getSSLContextFromString(DIGICERT_GLOBAL_ROOT_G2_PUBLIC_CERTIFICATE);
+        verifyCertificateParsing(mockCertificates);
     }
 
     @Test
-    public void getCertificateFromStringMultipleCertificates(@Mocked final ByteArrayInputStream mockByteArrayInputStream) throws CertificateException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException
+    public void getCertificateFromStringMultipleCertificates() throws CertificateException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException
     {
         final Collection<Certificate> mockCertificates = new ArrayList<>();
         mockCertificates.add(mockCertificate);
         mockCertificates.add(mockCertificate);
         mockCertificates.add(mockCertificate);
 
-        new Expectations()
+        verifyCertificateParsing(mockCertificates);
+    }
+
+    private void verifyCertificateParsing(Collection<Certificate> certificates) throws CertificateException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException
+    {
+        String keyStoreType = KeyStore.getDefaultType();
+        String algorithm = TrustManagerFactory.getDefaultAlgorithm();
+        try (MockedStatic<CertificateFactory> factories = mockStatic(CertificateFactory.class);
+             MockedStatic<KeyStore> keyStores = mockStatic(KeyStore.class);
+             MockedStatic<TrustManagerFactory> trustManagers = mockStatic(TrustManagerFactory.class);
+             MockedStatic<SSLContext> contexts = mockStatic(SSLContext.class))
         {
-            {
-                new ByteArrayInputStream(DIGICERT_GLOBAL_ROOT_G2_PUBLIC_CERTIFICATE.getBytes());
-                result = mockByteArrayInputStream;
+            contexts.when(() -> SSLContext.getInstance("TLSv1.2")).thenReturn(mockSSLContext);
+            factories.when(() -> CertificateFactory.getInstance("X.509")).thenReturn(mockCertificateFactory);
+            when(mockCertificateFactory.generateCertificates(any(ByteArrayInputStream.class))).thenAnswer(invocation -> {
+                ByteArrayInputStream stream = invocation.getArgument(0);
+                byte[] bytes = new byte[stream.available()];
+                assertEquals(bytes.length, stream.read(bytes));
+                assertArrayEquals(DIGICERT_GLOBAL_ROOT_G2_PUBLIC_CERTIFICATE.getBytes(java.nio.charset.StandardCharsets.UTF_8), bytes);
+                return certificates;
+            });
+            keyStores.when(KeyStore::getDefaultType).thenReturn(keyStoreType);
+            keyStores.when(() -> KeyStore.getInstance(keyStoreType)).thenReturn(mockKeyStore);
+            trustManagers.when(TrustManagerFactory::getDefaultAlgorithm).thenReturn(algorithm);
+            trustManagers.when(() -> TrustManagerFactory.getInstance(algorithm)).thenReturn(mockTrustManagerFactory);
 
-                mockCertificateFactory = CertificateFactory.getInstance("X.509");
-                result = mockCertificateFactory;
+            IotHubSSLContext.getSSLContextFromString(DIGICERT_GLOBAL_ROOT_G2_PUBLIC_CERTIFICATE);
 
-                mockCertificateFactory.generateCertificates(mockByteArrayInputStream);
-                result = mockCertificates;
-
-                KeyStore.getInstance(KeyStore.getDefaultType());
-                result = mockKeyStore;
-
-                mockKeyStore.load(null);
-
-                mockKeyStore.setCertificateEntry(anyString, mockCertificate);
-                times = 3; // set 3 certificate entries since the mockCertificates collection has 3 certificates
-
-                TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-                result = mockTrustManagerFactory;
-
-                mockTrustManagerFactory.init(mockKeyStore);
-            }
-        };
-
-        IotHubSSLContext.getSSLContextFromString(DIGICERT_GLOBAL_ROOT_G2_PUBLIC_CERTIFICATE);
+            factories.verify(() -> CertificateFactory.getInstance("X.509"));
+            verify(mockCertificateFactory).generateCertificates(any(ByteArrayInputStream.class));
+            keyStores.verify(() -> KeyStore.getInstance(keyStoreType));
+            InOrder order = inOrder(mockKeyStore, mockTrustManagerFactory);
+            order.verify(mockKeyStore).load(null);
+            order.verify(mockKeyStore, times(certificates.size())).setCertificateEntry(anyString(), same(mockCertificate));
+            order.verify(mockTrustManagerFactory).init(mockKeyStore);
+            trustManagers.verify(() -> TrustManagerFactory.getInstance(algorithm));
+            verify(mockSSLContext).init(isNull(), isNull(), any(SecureRandom.class));
+        }
     }
 
     @Test

@@ -9,10 +9,9 @@ import com.microsoft.azure.sdk.iot.device.ModuleClient;
 import com.microsoft.azure.sdk.iot.device.hsm.parser.SignRequest;
 import com.microsoft.azure.sdk.iot.device.hsm.parser.SignResponse;
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedConstruction;
 import org.junit.Test;
 
 import javax.crypto.Mac;
@@ -23,64 +22,53 @@ import java.nio.charset.StandardCharsets;
 import java.security.NoSuchAlgorithmException;
 
 import static junit.framework.TestCase.assertEquals;
+import static org.junit.Assert.assertArrayEquals;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
 
 public class HttpHsmSignatureProviderTest
 {
-    @Mocked
-    Mac mockedMac;
-
-    @Mocked
-    HttpsHsmClient mockedHttpsHsmClient;
-
-    @Mocked
-    SignRequest mockedSignRequest;
-
-    @Mocked
-    SignResponse mockedSignResponse;
-
-    @Mocked
-    UnixDomainSocketChannel mockedUnixDomainSocketChannel;
+    private final SignResponse mockedSignResponse = mock(SignResponse.class);
+    private final UnixDomainSocketChannel mockedUnixDomainSocketChannel = mock(UnixDomainSocketChannel.class);
 
     private static final String expectedProviderUri = "someProviderUri";
     private static final String expectedApiVersion = "1.1.1";
     private static final String expectedGenId = "gen1";
-    private static final String defaultApiVersion = Deencapsulation.getField(ModuleClient.class, "DEFAULT_API_VERSION");
+    private static final String defaultApiVersion = TestReflection.getField(ModuleClient.class, "DEFAULT_API_VERSION");
 
     // Codes_SRS_HTTPHSMSIGNATUREPROVIDER_34_001: [This constructor shall call the overloaded constructor with the default api version.]
     // Codes_SRS_HTTPHSMSIGNATUREPROVIDER_34_002: [This constructor shall create a new HttpsHsmClient with the provided providerUri.]
     @Test
     public void constructorSuccess() throws NoSuchAlgorithmException, URISyntaxException
     {
-        //act
-        HttpHsmSignatureProvider httpHsmSignatureProvider = new HttpHsmSignatureProvider(expectedProviderUri, defaultApiVersion, mockedUnixDomainSocketChannel);
-
-        //assert
-        assertEquals(defaultApiVersion, Deencapsulation.getField(httpHsmSignatureProvider, "apiVersion"));
-        new Verifications()
-        {
+        try (MockedConstruction<HttpsHsmClient> clients = mockConstruction(HttpsHsmClient.class,
+            (client, context) ->
             {
-                new HttpsHsmClient(expectedProviderUri, mockedUnixDomainSocketChannel);
-                times = 1;
-            }
-        };
+                assertEquals(expectedProviderUri, context.arguments().get(0));
+                assertEquals(mockedUnixDomainSocketChannel, context.arguments().get(1));
+            }))
+        {
+            HttpHsmSignatureProvider provider = new HttpHsmSignatureProvider(expectedProviderUri, defaultApiVersion, mockedUnixDomainSocketChannel);
+            assertEquals(defaultApiVersion, TestReflection.getField(provider, "apiVersion"));
+            assertEquals(1, clients.constructed().size());
+        }
     }
 
     // Codes_SRS_HTTPHSMSIGNATUREPROVIDER_34_003: [This constructor shall save the provided api version.]
     @Test
     public void constructorSuccessWithApiVersion() throws NoSuchAlgorithmException, URISyntaxException
     {
-        //act
-        HttpHsmSignatureProvider httpHsmSignatureProvider = new HttpHsmSignatureProvider(expectedProviderUri, expectedApiVersion, mockedUnixDomainSocketChannel);
-
-        //assert
-        assertEquals(expectedApiVersion, Deencapsulation.getField(httpHsmSignatureProvider, "apiVersion"));
-        new Verifications()
-        {
+        try (MockedConstruction<HttpsHsmClient> clients = mockConstruction(HttpsHsmClient.class,
+            (client, context) ->
             {
-                new HttpsHsmClient(expectedProviderUri, mockedUnixDomainSocketChannel);
-                times = 1;
-            }
-        };
+                assertEquals(expectedProviderUri, context.arguments().get(0));
+                assertEquals(mockedUnixDomainSocketChannel, context.arguments().get(1));
+            }))
+        {
+            HttpHsmSignatureProvider provider = new HttpHsmSignatureProvider(expectedProviderUri, expectedApiVersion, mockedUnixDomainSocketChannel);
+            assertEquals(expectedApiVersion, TestReflection.getField(provider, "apiVersion"));
+            assertEquals(1, clients.constructed().size());
+        }
     }
 
     // Codes_SRS_HTTPHSMSIGNATUREPROVIDER_34_004: [If the providerUri is null or empty, this function shall throw an IllegalArgumentException.]
@@ -101,50 +89,27 @@ public class HttpHsmSignatureProviderTest
 
     // Codes_SRS_HTTPHSMSIGNATUREPROVIDER_34_006: [This function shall create a signRequest for the hsm http client to sign, and shall return the utf-8 encoded result of that signing.]
     @Test
-    public void signSuccess(@Mocked URLEncoder mockedURLEncoder) throws NoSuchAlgorithmException, TransportException, IOException, URISyntaxException
+    public void signSuccess() throws NoSuchAlgorithmException, TransportException, IOException, URISyntaxException
     {
         //arrange
         final String keyName = "keyName";
         final String data = "some data";
         final String expectedDigest = "some digest";
-        final String expectedDigestEncoded = "some encoded digest";
-        new NonStrictExpectations()
+        final String expectedDigestEncoded = URLEncoder.encode(expectedDigest, "UTF-8");
+        when(mockedSignResponse.getDigest()).thenReturn(expectedDigest);
+        try (MockedConstruction<HttpsHsmClient> clients = mockConstruction(HttpsHsmClient.class,
+            (client, context) -> when(client.sign(eq(expectedApiVersion), eq(keyName), any(SignRequest.class), eq(expectedGenId)))
+                .thenReturn(mockedSignResponse)))
         {
-            {
-                new HttpsHsmClient(expectedProviderUri, mockedUnixDomainSocketChannel);
-                result = mockedHttpsHsmClient;
-
-                new SignRequest();
-                result = mockedSignRequest;
-
-                mockedHttpsHsmClient.sign(expectedApiVersion, keyName, mockedSignRequest, expectedGenId);
-                result = mockedSignResponse;
-
-                mockedSignResponse.getDigest();
-                result = expectedDigest;
-
-                URLEncoder.encode(expectedDigest, "UTF-8");
-                result = expectedDigestEncoded;
-            }
-        };
-
-        final HttpHsmSignatureProvider signatureProvider = new HttpHsmSignatureProvider(expectedProviderUri, expectedApiVersion, mockedUnixDomainSocketChannel);
-
-        //act
-        String actualDigest = signatureProvider.sign(keyName, data, expectedGenId);
-
-        //assert
-        assertEquals(expectedDigestEncoded, actualDigest);
-        new Verifications()
-        {
-            {
-                mockedSignRequest.setData(data.getBytes(StandardCharsets.UTF_8));
-                mockedSignRequest.setKeyId("primary");
-                mockedSignRequest.setAlgo((Mac) Deencapsulation.getField(signatureProvider, "defaultSignRequestAlgo"));
-                mockedHttpsHsmClient.sign(expectedApiVersion, keyName, mockedSignRequest, expectedGenId);
-                mockedSignResponse.getDigest();
-            }
-        };
+            HttpHsmSignatureProvider provider = new HttpHsmSignatureProvider(expectedProviderUri, expectedApiVersion, mockedUnixDomainSocketChannel);
+            assertEquals(expectedDigestEncoded, provider.sign(keyName, data, expectedGenId));
+            ArgumentCaptor<SignRequest> request = ArgumentCaptor.forClass(SignRequest.class);
+            verify(clients.constructed().get(0)).sign(eq(expectedApiVersion), eq(keyName), request.capture(), eq(expectedGenId));
+            assertArrayEquals(org.apache.commons.codec.binary.Base64.encodeBase64(data.getBytes(StandardCharsets.UTF_8)), request.getValue().getData());
+            assertEquals("primary", TestReflection.getField(request.getValue(), "keyId"));
+            assertEquals((Mac) TestReflection.getField(provider, "defaultSignRequestAlgo"), TestReflection.getField(request.getValue(), "algo"));
+            verify(mockedSignResponse).getDigest();
+        }
     }
 
 
@@ -154,10 +119,11 @@ public class HttpHsmSignatureProviderTest
     {
         //arrange
         final String keyName = "keyName";
-        final HttpHsmSignatureProvider signatureProvider = new HttpHsmSignatureProvider(expectedProviderUri, expectedApiVersion, mockedUnixDomainSocketChannel);
-
-        //act
-        signatureProvider.sign(keyName, null, expectedGenId);
+        try (MockedConstruction<HttpsHsmClient> clients = mockConstruction(HttpsHsmClient.class))
+        {
+            HttpHsmSignatureProvider signatureProvider = new HttpHsmSignatureProvider(expectedProviderUri, expectedApiVersion, mockedUnixDomainSocketChannel);
+            signatureProvider.sign(keyName, null, expectedGenId);
+        }
     }
 
 }

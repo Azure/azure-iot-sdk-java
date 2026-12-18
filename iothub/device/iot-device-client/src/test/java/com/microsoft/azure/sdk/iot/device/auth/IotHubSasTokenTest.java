@@ -4,9 +4,8 @@
 package com.microsoft.azure.sdk.iot.device.auth;
 
 import com.microsoft.azure.sdk.iot.device.IotHubConnectionString;
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedConstruction;
 import org.junit.Test;
 
 import java.net.URISyntaxException;
@@ -16,6 +15,7 @@ import static org.hamcrest.CoreMatchers.not;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThat;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for IotHubSasToken.
@@ -25,8 +25,6 @@ import static org.junit.Assert.assertTrue;
  */
 public class IotHubSasTokenTest
 {
-    @Mocked Signature mockSig;
-
     // Tests_SRS_IOTHUBSASTOKEN_11_001: [The SAS token shall have the format "SharedAccessSignature sig=<signature>&se=<expiryTime>&sr=<resourceURI>". The params can be in any order.]
     @Test
     public void sasTokenHasCorrectFormat() throws URISyntaxException
@@ -34,34 +32,30 @@ public class IotHubSasTokenTest
         final long expiryTime = 100;
         final String signature = "sample-sig";
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         "sample-device-key",
                         null);
-        new NonStrictExpectations()
+        try (MockedConstruction<Signature> signatures = mockConstruction(Signature.class,
+            (mock, context) -> when(mock.toString()).thenReturn(signature)))
         {
-            {
-                mockSig.toString();
-                result = signature;
-            }
-        };
+            IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
+                    iotHubConnectionString.getHostName(),
+                    iotHubConnectionString.getDeviceId(),
+                    iotHubConnectionString.getSharedAccessKey(),
+                    iotHubConnectionString.getSharedAccessToken(),
+                    iotHubConnectionString.getModuleId(),
+                    expiryTime);
+            String tokenStr = token.toString();
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
-                iotHubConnectionString.getHostName(),
-                iotHubConnectionString.getDeviceId(),
-                iotHubConnectionString.getSharedAccessKey(),
-                iotHubConnectionString.getSharedAccessToken(),
-                iotHubConnectionString.getModuleId(),
-                expiryTime);
-        String tokenStr = token.toString();
-
-        // assert that sig, se and sr exist in the token in any order.
-        assertThat(tokenStr.indexOf("SharedAccessSignature "), is(not(-1)));
-        assertThat(tokenStr.indexOf("sig="), is(not(-1)));
-        assertThat(tokenStr.indexOf("se="), is(not(-1)));
-        assertThat(tokenStr.indexOf("sr="), is(not(-1)));
+            // assert that sig, se and sr exist in the token in any order.
+            assertThat(tokenStr.indexOf("SharedAccessSignature "), is(not(-1)));
+            assertThat(tokenStr.indexOf("sig="), is(not(-1)));
+            assertThat(tokenStr.indexOf("se="), is(not(-1)));
+            assertThat(tokenStr.indexOf("sr="), is(not(-1)));
+        }
     }
 
     // Tests_SRS_IOTHUBSASTOKEN_11_002: [The expiry time shall be the given expiry time, where it is a UNIX timestamp and indicates the time after which the token becomes invalid.]
@@ -71,43 +65,39 @@ public class IotHubSasTokenTest
         final long expiryTime = 100;
         final String signature = "sample-sig";
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         "sample-device-key",
                         null);
-        new NonStrictExpectations()
+        try (MockedConstruction<Signature> signatures = mockConstruction(Signature.class,
+            (mock, context) -> when(mock.toString()).thenReturn(signature)))
         {
+            IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
+                    iotHubConnectionString.getHostName(),
+                    iotHubConnectionString.getDeviceId(),
+                    iotHubConnectionString.getSharedAccessKey(),
+                    iotHubConnectionString.getSharedAccessToken(),
+                    iotHubConnectionString.getModuleId(),
+                    expiryTime);
+            String tokenStr = token.toString();
+            // extract the value assigned to se.
+            int expiryTimeKeyIdx = tokenStr.indexOf("se=");
+            int expiryTimeStartIdx = expiryTimeKeyIdx + 3;
+            int expiryTimeEndIdx =
+                    tokenStr.indexOf("&", expiryTimeStartIdx);
+            if (expiryTimeEndIdx == -1)
             {
-                mockSig.toString();
-                result = signature;
+                expiryTimeEndIdx = tokenStr.length();
             }
-        };
+            String testExpiryTimeStr =
+                    tokenStr.substring(expiryTimeStartIdx,
+                            expiryTimeEndIdx);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
-                iotHubConnectionString.getHostName(),
-                iotHubConnectionString.getDeviceId(),
-                iotHubConnectionString.getSharedAccessKey(),
-                iotHubConnectionString.getSharedAccessToken(),
-                iotHubConnectionString.getModuleId(),
-                expiryTime);
-        String tokenStr = token.toString();
-        // extract the value assigned to se.
-        int expiryTimeKeyIdx = tokenStr.indexOf("se=");
-        int expiryTimeStartIdx = expiryTimeKeyIdx + 3;
-        int expiryTimeEndIdx =
-                tokenStr.indexOf("&", expiryTimeStartIdx);
-        if (expiryTimeEndIdx == -1)
-        {
-            expiryTimeEndIdx = tokenStr.length();
+            String expectedExpiryTimeStr = Long.toString(expiryTime);
+            assertThat(testExpiryTimeStr, is(expectedExpiryTimeStr));
         }
-        String testExpiryTimeStr =
-                tokenStr.substring(expiryTimeStartIdx,
-                        expiryTimeEndIdx);
-
-        String expectedExpiryTimeStr = Long.toString(expiryTime);
-        assertThat(testExpiryTimeStr, is(expectedExpiryTimeStr));
     }
 
     // Tests_SRS_IOTHUBSASTOKEN_11_005: [The signature shall be correctly computed and set.]
@@ -118,42 +108,38 @@ public class IotHubSasTokenTest
         final long expiryTime = 100;
         final String signature = "sample-sig";
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         "sample-device-key",
                         null);
-        new NonStrictExpectations()
+        try (MockedConstruction<Signature> signatures = mockConstruction(Signature.class,
+            (mock, context) -> when(mock.toString()).thenReturn(signature)))
         {
+            IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
+                    iotHubConnectionString.getHostName(),
+                    iotHubConnectionString.getDeviceId(),
+                    iotHubConnectionString.getSharedAccessKey(),
+                    iotHubConnectionString.getSharedAccessToken(),
+                    iotHubConnectionString.getModuleId(),
+                    expiryTime);
+
+            String tokenStr = token.toString();
+            // extract the value assigned to sig.
+            int signatureKeyIdx = tokenStr.indexOf("sig=");
+            int signatureStartIdx = signatureKeyIdx + 4;
+            int signatureEndIdx =
+                    tokenStr.indexOf("&", signatureStartIdx);
+            if (signatureEndIdx == -1)
             {
-                mockSig.toString();
-                result = signature;
+                signatureEndIdx = tokenStr.length();
             }
-        };
+            String testSignature = tokenStr.substring(signatureStartIdx,
+                    signatureEndIdx);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
-                iotHubConnectionString.getHostName(),
-                iotHubConnectionString.getDeviceId(),
-                iotHubConnectionString.getSharedAccessKey(),
-                iotHubConnectionString.getSharedAccessToken(),
-                iotHubConnectionString.getModuleId(),
-                expiryTime);
-
-        String tokenStr = token.toString();
-        // extract the value assigned to sig.
-        int signatureKeyIdx = tokenStr.indexOf("sig=");
-        int signatureStartIdx = signatureKeyIdx + 4;
-        int signatureEndIdx =
-                tokenStr.indexOf("&", signatureStartIdx);
-        if (signatureEndIdx == -1)
-        {
-            signatureEndIdx = tokenStr.length();
+            assertThat(testSignature, is(signature));
         }
-        String testSignature = tokenStr.substring(signatureStartIdx,
-                signatureEndIdx);
-
-        assertThat(testSignature, is(signature));
     }
 
     // Tests_SRS_IOTHUBSASTOKEN_11_013: [**The token generated from ClientConfiguration shall use correct expiry time (seconds rather than milliseconds)]
@@ -161,7 +147,7 @@ public class IotHubSasTokenTest
     public void constructorSetsExpiryTimeCorrectly() throws URISyntaxException
     {
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
@@ -173,7 +159,7 @@ public class IotHubSasTokenTest
 
         long expiryTimeBaseInSecs = System.currentTimeMillis() / 1000L + token_valid_secs + 1L;
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
@@ -202,14 +188,14 @@ public class IotHubSasTokenTest
     {
         String sastoken = "SharedAccessSignature sr=blah&sig=blah&se=" + Long.MAX_VALUE;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
@@ -225,20 +211,21 @@ public class IotHubSasTokenTest
     @Test(expected = IllegalArgumentException.class)
     public void doesNotSetInvalidSASToken() throws URISyntaxException
     {
-        String sastoken = "SharedAccessSignature sr=blah&sig=blah&se=" + Long.MAX_VALUE;
+        String sastoken = "InvalidSignature sr=blah&sig=blah&se=" + Long.MAX_VALUE;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
                 iotHubConnectionString.getSharedAccessToken(),
+                iotHubConnectionString.getModuleId(),
                 0);
     }
 
@@ -249,18 +236,19 @@ public class IotHubSasTokenTest
     {
         String sastoken = "SharedAccessSignature sr=blah&sig=blah";
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
                 iotHubConnectionString.getSharedAccessToken(),
+                iotHubConnectionString.getModuleId(),
                 0);
     }
 
@@ -271,18 +259,19 @@ public class IotHubSasTokenTest
     {
         String sastoken = "SharedAccessSignature sig=blah&se=" + Long.MAX_VALUE;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
                 iotHubConnectionString.getSharedAccessToken(),
+                iotHubConnectionString.getModuleId(),
                 0);
     }
 
@@ -293,18 +282,19 @@ public class IotHubSasTokenTest
     {
         String sastoken = "SharedAccessSignature sr=srValue&se=" + Long.MAX_VALUE;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
                 iotHubConnectionString.getSharedAccessToken(),
+                iotHubConnectionString.getModuleId(),
                 0);
     }
 
@@ -316,14 +306,14 @@ public class IotHubSasTokenTest
         //This test tries se=<>&sr=<>&sig=<>
         String sastoken = "SharedAccessSignature se=" + Long.MAX_VALUE + "&sr=srValue&sig=sigValue";
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
@@ -342,14 +332,14 @@ public class IotHubSasTokenTest
         //This test tries se=<>&sig=<>&sr=<>
         String sastoken = "SharedAccessSignature se=" + Long.MAX_VALUE + "&sig=sigValue&sr=srValue";
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
@@ -366,18 +356,19 @@ public class IotHubSasTokenTest
         String expiryTime = "";
         String sastoken = "SharedAccessSignature sr=srValue&sig=sigValue&se=" + expiryTime;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
                 iotHubConnectionString.getSharedAccessToken(),
+                iotHubConnectionString.getModuleId(),
                 0);
     }
 
@@ -387,18 +378,19 @@ public class IotHubSasTokenTest
         Long expiryTime = Long.MAX_VALUE;
         String sastoken = "SharedAccessSignature sr=srValue&sig=&se=" + expiryTime;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
                 iotHubConnectionString.getSharedAccessToken(),
+                iotHubConnectionString.getModuleId(),
                 0);
     }
 
@@ -408,14 +400,14 @@ public class IotHubSasTokenTest
         Long expiryTime = Long.MAX_VALUE;
         String sastoken = "SharedAccessSignature sr=&sig=sigValue&se=" + expiryTime;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
@@ -430,14 +422,14 @@ public class IotHubSasTokenTest
         //arrange
         String sastoken = "SharedAccessSignature sr=srValue&sig=sigValue&se=" + Long.MAX_VALUE;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 iotHubConnectionString.getSharedAccessKey(),
@@ -460,14 +452,14 @@ public class IotHubSasTokenTest
         //arrange
         String sastoken = "SharedAccessSignature sr=srValue&sig=sigValue&se=" + Long.MAX_VALUE;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         "iothub.sample-iothub-hostname.net",
                         "sample-device-ID",
                         null,
                         sastoken);
 
-        IotHubSasToken token = Deencapsulation.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
+        IotHubSasToken token = TestReflection.newInstance(IotHubSasToken.class, new Class[] {String.class, String.class, String.class, String.class, String.class, long.class},
                 iotHubConnectionString.getHostName(),
                 iotHubConnectionString.getDeviceId(),
                 null,

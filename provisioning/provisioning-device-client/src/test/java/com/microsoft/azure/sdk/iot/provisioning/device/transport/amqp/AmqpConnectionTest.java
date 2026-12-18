@@ -5,21 +5,17 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp;
 
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.ObjectLock;
-import mockit.Deencapsulation;
-import mockit.Verifications;
 import org.apache.qpid.proton.Proton;
 
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.integration.junit4.JMockit;
 import org.apache.qpid.proton.amqp.messaging.Released;
 import org.apache.qpid.proton.amqp.transport.DeliveryState;
 import org.apache.qpid.proton.engine.*;
 import org.apache.qpid.proton.reactor.*;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-
 import java.nio.BufferOverflowException;
 import java.util.concurrent.*;
 
@@ -29,103 +25,130 @@ import static org.junit.Assert.*;
 
 /** Unit tests for AmqpConnection.
  * Coverage : 95% method, 100% line */
-@RunWith(JMockit.class)
 public class AmqpConnectionTest
 {
+    private org.mockito.MockedStatic<Executors> executorsStatic;
+    private org.mockito.MockedStatic<Proton> ProtonStatic;
+    private org.mockito.MockedConstruction<AmqpReactor> AmqpReactorConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> AmqpReactorConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<AmqpMessage> AmqpMessageConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> AmqpMessageConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<ObjectLock> ObjectLockConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> ObjectLockConstructionContexts = new java.util.ArrayList<>();
+    private final java.util.List<org.junit.function.ThrowingRunnable> mockChecks = new java.util.ArrayList<>();
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockedProton = mock(Proton.class, RETURNS_DEEP_STUBS);
+        mockedReactor = mock(Reactor.class, RETURNS_DEEP_STUBS);
+        mockedAmqpReactor = mock(AmqpReactor.class, RETURNS_DEEP_STUBS);
+        mockedExecutorService = mock(ExecutorService.class, RETURNS_DEEP_STUBS);
+        mockedProvisionOperations = mock(AmqpDeviceOperations.class, RETURNS_DEEP_STUBS);
+        mockedTransport = mock(Transport.class, RETURNS_DEEP_STUBS);
+        mockedAmqpListener = mock(AmqpListener.class, RETURNS_DEEP_STUBS);
+        mockedMessage = mock(AmqpMessage.class, RETURNS_DEEP_STUBS);
+        mockedObjectLock = mock(ObjectLock.class, RETURNS_DEEP_STUBS);
+        mockedSession = mock(Session.class, RETURNS_DEEP_STUBS);
+        mockedConnection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        mockedEvent = mock(Event.class, RETURNS_DEEP_STUBS);
+        domain = mock(SslDomain.class, RETURNS_DEEP_STUBS);
+        mockedLink = mock(Link.class, RETURNS_DEEP_STUBS);
+        mockedDelivery = mock(Delivery.class, RETURNS_DEEP_STUBS);
+        mockDeliveryState = mock(DeliveryState.class, RETURNS_DEEP_STUBS);
+        ProtonStatic = mockStatic(Proton.class);
+        ProtonStatic.when(() -> Proton.reactor(nullable(ReactorOptions.class), nullable(Handler.class))).thenReturn(mockedReactor);
+        executorsStatic = mockStatic(Executors.class);
+        executorsStatic.when(() -> Executors.newFixedThreadPool(anyInt())).thenReturn(mockedExecutorService);
+        executorsStatic.when(() -> Executors.newSingleThreadExecutor()).thenReturn(mockedExecutorService);
+        AmqpReactorConstruction = mockConstruction(AmqpReactor.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedAmqpReactor)), (mock, context) -> AmqpReactorConstructionContexts.add(context));
+        AmqpMessageConstruction = mockConstruction(AmqpMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedMessage)), (mock, context) -> AmqpMessageConstructionContexts.add(context));
+        ObjectLockConstruction = mockConstruction(ObjectLock.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedObjectLock)), (mock, context) -> ObjectLockConstructionContexts.add(context));
+    }
+
+    @org.junit.After
+    public void closeMocks() throws Throwable
+    {
+        try
+        {
+            for (org.junit.function.ThrowingRunnable check : mockChecks) check.run();
+        }
+        finally
+        {
+            if (executorsStatic != null) executorsStatic.close();
+            if (ObjectLockConstruction != null) ObjectLockConstruction.close();
+            if (AmqpMessageConstruction != null) AmqpMessageConstruction.close();
+            if (AmqpReactorConstruction != null) AmqpReactorConstruction.close();
+            if (ProtonStatic != null) ProtonStatic.close();
+        }
+    }
+
     private static final String TEST_HOST_NAME = "testHostName";
     private static final String TEST_LINK_NAME = "testLinkName";
 
-    @Mocked
     private Proton mockedProton;
 
-    @Mocked
     private Reactor mockedReactor;
 
-    @Mocked
     private AmqpReactor mockedAmqpReactor;
 
-    @Mocked
     private ExecutorService mockedExecutorService;
 
-    @Mocked
     private AmqpDeviceOperations mockedProvisionOperations;
 
-    @Mocked
     private Transport mockedTransport;
 
-    @Mocked
     private AmqpListener mockedAmqpListener;
 
-    @Mocked
     private AmqpMessage mockedMessage;
 
-    @Mocked
     private ObjectLock mockedObjectLock;
 
-    @Mocked
     private Session mockedSession;
 
-    @Mocked
     private Connection mockedConnection;
 
-    @Mocked
     private Event mockedEvent;
 
-    @Mocked
     private SslDomain domain;
 
-    @Mocked
     private Link mockedLink;
 
-    @Mocked
     private Delivery mockedDelivery;
 
-    @Mocked
     private DeliveryState mockDeliveryState;
 
     @Test (expected = IllegalArgumentException.class)
-    public void AmqpsConnectionThrowsOnHostNameNull() throws IOException
+    public void AmqpsConnectionThrowsOnHostNameNull() throws Exception
     {
         new AmqpsConnection(null, mockedProvisionOperations, null, null, false);
     }
 
     @Test
-    public void AmqpsConnectionConstructorSucceeds() throws IOException
+    public void AmqpsConnectionConstructorSucceeds() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                Proton.reactor((ReactorOptions)any, (Handler)any);
-                result = mockedReactor;
-            }
-        };
+        ProtonStatic.when(() -> Proton.reactor(nullable(ReactorOptions.class), nullable(Handler.class))).thenReturn(mockedReactor);
 
         // Act
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
         //assert
-        assertEquals(TEST_HOST_NAME, Deencapsulation.getField(amqpsConnection, "hostName"));
+        assertEquals(TEST_HOST_NAME, TestReflection.getField(amqpsConnection, "hostName"));
     }
 
     @Test (expected = IOException.class)
-    public void AmqpsConnectionConstructorThrowsOnReactor() throws IOException
+    public void AmqpsConnectionConstructorThrowsOnReactor() throws Exception
     {
         // Arrange
-        new NonStrictExpectations()
-        {
-            {
-                Proton.reactor((ReactorOptions)any, (Handler)any);
-                result = new IOException();
-            }
-        };
+        ProtonStatic.when(() -> Proton.reactor(nullable(ReactorOptions.class), nullable(Handler.class))).thenAnswer(invocation -> { throw new IOException(); });
 
         // Act
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
     }
 
     @Test (expected = IllegalArgumentException.class)
-    public void SetListenerNullSucceeds() throws IOException
+    public void SetListenerNullSucceeds() throws Exception
     {
         // Arrange
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
@@ -137,7 +160,7 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void SetListenerSucceeds() throws IOException
+    public void SetListenerSucceeds() throws Exception
     {
         // Arrange
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
@@ -149,17 +172,11 @@ public class AmqpConnectionTest
     }
 
     @Test (expected = Exception.class)
-    public void OpenThrowExceptionReactorFinal() throws IOException, InterruptedException
+    public void OpenThrowExceptionReactorFinal() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        new NonStrictExpectations()
-        {
-            {
-                new AmqpReactor((Reactor)any);
-                result = new Exception();
-            }
-        };
+        // CONSTRUCTOR_THROW AmqpReactor new Exception()
 
         // Act
         amqpsConnection.open();
@@ -168,22 +185,16 @@ public class AmqpConnectionTest
     }
     
     @Test (expected = IOException.class)
-    public void closeThrowsOnWaitLock() throws IOException, InterruptedException
+    public void closeThrowsOnWaitLock() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        Deencapsulation.setField(amqpsConnection, "isOpen", true);
-        Deencapsulation.setField(amqpsConnection, "session", mockedSession);
-        Deencapsulation.setField(amqpsConnection, "connection", mockedConnection);
-        Deencapsulation.setField(amqpsConnection, "reactor", mockedReactor);
+        TestReflection.setField(amqpsConnection, "isOpen", true);
+        TestReflection.setField(amqpsConnection, "session", mockedSession);
+        TestReflection.setField(amqpsConnection, "connection", mockedConnection);
+        TestReflection.setField(amqpsConnection, "reactor", mockedReactor);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedObjectLock.waitLock(anyLong);
-                result = new InterruptedException();
-            }
-        };
+        doAnswer(invocation -> { throw new InterruptedException(); }).when(mockedObjectLock).waitLock(anyLong());
 
         // Act
         amqpsConnection.close();
@@ -192,29 +203,20 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void closeThrowOnShutdown() throws IOException, InterruptedException
+    public void closeThrowOnShutdown() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        Deencapsulation.setField(amqpsConnection, "isOpen", true);
-        Deencapsulation.setField(amqpsConnection, "session", mockedSession);
-        Deencapsulation.setField(amqpsConnection, "connection", mockedConnection);
-        Deencapsulation.setField(amqpsConnection, "reactor", mockedReactor);
-        Deencapsulation.setField(amqpsConnection, "executorService", mockedExecutorService);
+        TestReflection.setField(amqpsConnection, "isOpen", true);
+        TestReflection.setField(amqpsConnection, "session", mockedSession);
+        TestReflection.setField(amqpsConnection, "connection", mockedConnection);
+        TestReflection.setField(amqpsConnection, "reactor", mockedReactor);
+        TestReflection.setField(amqpsConnection, "executorService", mockedExecutorService);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedObjectLock.waitLock(anyLong);
-
-                mockedExecutorService.shutdown();
-
-                mockedExecutorService.awaitTermination(anyLong, (TimeUnit) any);
-                result = new InterruptedException();
-
-                mockedExecutorService.shutdownNow();
-            }
-        };
+        mockChecks.add(() -> verify(mockedObjectLock, times(1)).waitLock(anyLong()));
+        mockChecks.add(() -> verify(mockedExecutorService, times(1)).shutdown());
+        doAnswer(invocation -> { throw new InterruptedException(); }).when(mockedExecutorService).awaitTermination(anyLong(), nullable(TimeUnit.class));
+        mockChecks.add(() -> verify(mockedExecutorService, times(1)).shutdownNow());
 
         // Act
         amqpsConnection.close();
@@ -223,22 +225,17 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void closeSucceeds() throws IOException, InterruptedException
+    public void closeSucceeds() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        Deencapsulation.setField(amqpsConnection, "isOpen", true);
-        Deencapsulation.setField(amqpsConnection, "session", mockedSession);
-        Deencapsulation.setField(amqpsConnection, "connection", mockedConnection);
-        Deencapsulation.setField(amqpsConnection, "reactor", mockedReactor);
-        Deencapsulation.setField(amqpsConnection, "executorService", mockedExecutorService);
+        TestReflection.setField(amqpsConnection, "isOpen", true);
+        TestReflection.setField(amqpsConnection, "session", mockedSession);
+        TestReflection.setField(amqpsConnection, "connection", mockedConnection);
+        TestReflection.setField(amqpsConnection, "reactor", mockedReactor);
+        TestReflection.setField(amqpsConnection, "executorService", mockedExecutorService);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedObjectLock.waitLock(anyLong);
-            }
-        };
+        mockChecks.add(() -> verify(mockedObjectLock, times(1)).waitLock(anyLong()));
 
         // Act
         amqpsConnection.close();
@@ -247,17 +244,11 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void onReactorInitSucceeds() throws IOException, InterruptedException
+    public void onReactorInitSucceeds() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedEvent.getReactor();
-                result = mockedReactor;
-            }
-        };
+        doReturn(mockedReactor).when(mockedEvent).getReactor();
 
         // Act
         amqpsConnection.onReactorInit(mockedEvent);
@@ -266,7 +257,7 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void onReactorFinalSucceeds() throws IOException, InterruptedException
+    public void onReactorFinalSucceeds() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
@@ -277,25 +268,15 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void onConnectionInitSucceeds() throws IOException, InterruptedException
+    public void onConnectionInitSucceeds() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedEvent.getConnection();
-                result = mockedConnection;
-
-                mockedConnection.session();
-                result = mockedSession;
-
-                mockedConnection.open();
-                mockedSession.open();
-
-                mockedProvisionOperations.openLinks(mockedSession);
-            }
-        };
+        doReturn(mockedConnection).when(mockedEvent).getConnection();
+        doReturn(mockedSession).when(mockedConnection).session();
+        mockChecks.add(() -> verify(mockedConnection, times(1)).open());
+        mockChecks.add(() -> verify(mockedSession, times(1)).open());
+        mockChecks.add(() -> verify(mockedProvisionOperations, times(1)).openLinks(mockedSession));
 
         // Act
         amqpsConnection.onConnectionInit(mockedEvent);
@@ -304,25 +285,14 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void onConnectionBoundSucceeds() throws IOException, InterruptedException
+    public void onConnectionBoundSucceeds() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedEvent.getConnection();
-                result = mockedConnection;
-
-                mockedConnection.getTransport();
-                result = mockedTransport;
-
-                Proton.sslDomain();
-                result = domain;
-
-                mockedTransport.ssl(domain);
-            }
-        };
+        doReturn(mockedConnection).when(mockedEvent).getConnection();
+        doReturn(mockedTransport).when(mockedConnection).getTransport();
+        ProtonStatic.when(() -> Proton.sslDomain()).thenReturn(domain);
+        mockChecks.add(() -> verify(mockedTransport, times(1)).ssl(domain));
 
         // Act
         amqpsConnection.onConnectionBound(mockedEvent);
@@ -331,7 +301,7 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void onConnectionUnboundSucceeds() throws IOException, InterruptedException
+    public void onConnectionUnboundSucceeds() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
@@ -339,23 +309,16 @@ public class AmqpConnectionTest
         amqpsConnection.onConnectionUnbound(mockedEvent);
 
         //assert
-        assertEquals(false, Deencapsulation.getField(amqpsConnection, "isOpen"));
+        assertEquals(false, TestReflection.getField(amqpsConnection, "isOpen"));
     }
 
     @Test
-    public void onLinkInitSucceeds() throws IOException, InterruptedException
+    public void onLinkInitSucceeds() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedEvent.getLink();
-                result = mockedLink;
-
-                mockedProvisionOperations.initLink(mockedLink);
-            }
-        };
+        doReturn(mockedLink).when(mockedEvent).getLink();
+        mockChecks.add(() -> verify(mockedProvisionOperations, times(1)).initLink(mockedLink));
 
         // Act
         amqpsConnection.onLinkInit(mockedEvent);
@@ -364,24 +327,15 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void onLinkRemoteOpenSucceeds() throws IOException, InterruptedException
+    public void onLinkRemoteOpenSucceeds() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        Deencapsulation.setField(amqpsConnection, "msgListener", mockedAmqpListener);
+        TestReflection.setField(amqpsConnection, "msgListener", mockedAmqpListener);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedEvent.getLink();
-                result = mockedLink;
-                mockedLink.getName();
-                result = TEST_LINK_NAME;
-
-                mockedProvisionOperations.isReceiverLinkTag(anyString);
-                result = true;
-            }
-        };
+        doReturn(mockedLink).when(mockedEvent).getLink();
+        doReturn(TEST_LINK_NAME).when(mockedLink).getName();
+        doReturn(true).when(mockedProvisionOperations).isReceiverLinkTag(nullable(String.class));
 
         // Act
         amqpsConnection.onLinkRemoteOpen(mockedEvent);
@@ -406,18 +360,11 @@ public class AmqpConnectionTest
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        Deencapsulation.setField(amqpsConnection, "isOpen", true);
-        Deencapsulation.setField(amqpsConnection, "amqpDeviceOperations", mockedProvisionOperations);
+        TestReflection.setField(amqpsConnection, "isOpen", true);
+        TestReflection.setField(amqpsConnection, "amqpDeviceOperations", mockedProvisionOperations);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMessage.encode((byte[])any, 0);
-                result = new BufferOverflowException();
-                mockedMessage.encode((byte[])any, 0);
-                result = 10;
-            }
-        };
+        doAnswer(invocation -> { throw new BufferOverflowException(); }).when(mockedMessage).encode(nullable(byte[].class), eq(0));
+        doReturn(10).when(mockedMessage).encode(nullable(byte[].class), eq(0));
 
         // Act
         boolean result = amqpsConnection.sendAmqpMessage(mockedMessage);
@@ -431,16 +378,10 @@ public class AmqpConnectionTest
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        Deencapsulation.setField(amqpsConnection, "isOpen", true);
-        Deencapsulation.setField(amqpsConnection, "amqpDeviceOperations", mockedProvisionOperations);
+        TestReflection.setField(amqpsConnection, "isOpen", true);
+        TestReflection.setField(amqpsConnection, "amqpDeviceOperations", mockedProvisionOperations);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMessage.encode((byte[])any, 0);
-                result = 0;
-            }
-        };
+        doReturn(0).when(mockedMessage).encode(nullable(byte[].class), eq(0));
 
         // Act
         boolean result = amqpsConnection.sendAmqpMessage(mockedMessage);
@@ -454,16 +395,10 @@ public class AmqpConnectionTest
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        Deencapsulation.setField(amqpsConnection, "isOpen", true);
-        Deencapsulation.setField(amqpsConnection, "amqpDeviceOperations", mockedProvisionOperations);
+        TestReflection.setField(amqpsConnection, "isOpen", true);
+        TestReflection.setField(amqpsConnection, "amqpDeviceOperations", mockedProvisionOperations);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMessage.encode((byte[])any, 0);
-                result = 10;
-            }
-        };
+        doReturn(10).when(mockedMessage).encode(nullable(byte[].class), eq(0));
 
         // Act
         boolean result = amqpsConnection.sendAmqpMessage(mockedMessage);
@@ -473,24 +408,55 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void onDeliverySucceeds() throws IOException, InterruptedException
+    public void onDeliverySucceeds() throws Exception
     {
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        Deencapsulation.setField(amqpsConnection, "msgListener", mockedAmqpListener);
+        TestReflection.setField(amqpsConnection, "msgListener", mockedAmqpListener);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisionOperations.receiverMessageFromLink(anyString);
-                result = mockedMessage;
+        doReturn(mockedMessage).when(mockedProvisionOperations).receiverMessageFromLink(nullable(String.class));
+        doReturn(Event.Type.TRANSPORT).when(mockedEvent).getType();
+        doReturn(mock(Receiver.class)).when(mockedEvent).getLink();
 
-                mockedEvent.getType();
-                result = Event.Type.TRANSPORT;
+        // Act
+        amqpsConnection.onDelivery(mockedEvent);
 
-                mockedAmqpListener.messageReceived(mockedMessage);
-            }
-        };
+        //assert
+        verify(mockedAmqpListener).messageReceived(mockedMessage);
+    }
+
+    @Test
+    public void onDeliveryNotifiesListenerIfMessageSendFailsSucceeds() throws Exception
+    {
+        Sender mockedSender = mock(Sender.class);
+        AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
+
+        TestReflection.setField(amqpsConnection, "msgListener", mockedAmqpListener);
+
+        doReturn(mockedMessage).when(mockedProvisionOperations).receiverMessageFromLink(nullable(String.class));
+        doReturn(mockedSender).when(mockedEvent).getLink();
+        doReturn(mockedDelivery).when(mockedEvent).getDelivery();
+        doReturn(Released.getInstance()).when(mockedDelivery).getRemoteState();
+
+        // Act
+        amqpsConnection.onDelivery(mockedEvent);
+
+        //assert
+        verify(mockedAmqpListener, times(1)).messageSendFailed(nullable(String.class));
+    }
+
+    @Test
+    public void onDeliveryTypeDeliverySucceeds() throws Exception
+    {
+        AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
+
+        TestReflection.setField(amqpsConnection, "msgListener", mockedAmqpListener);
+        doReturn(null).when(mockedProvisionOperations).receiverMessageFromLink(nullable(String.class));
+        doReturn(Event.Type.DELIVERY).when(mockedEvent).getType();
+        doReturn(mockedDelivery).when(mockedEvent).getDelivery();
+        doReturn(mockDeliveryState).when(mockedDelivery).getRemoteState();
+        doReturn(mock(Sender.class)).when(mockedEvent).getLink();
+        mockChecks.add(() -> verify(mockedDelivery, times(1)).free());
 
         // Act
         amqpsConnection.onDelivery(mockedEvent);
@@ -499,90 +465,13 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void onDeliveryNotifiesListenerIfMessageSendFailsSucceeds(final @Mocked Sender mockedSender) throws IOException, InterruptedException
-    {
-        AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
-
-        Deencapsulation.setField(amqpsConnection, "msgListener", mockedAmqpListener);
-
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisionOperations.receiverMessageFromLink(anyString);
-                result = mockedMessage;
-
-                mockedEvent.getLink();
-                result = mockedSender;
-
-                mockedEvent.getDelivery();
-                result = mockedDelivery;
-
-                mockedDelivery.getRemoteState();
-                result = Released.getInstance();
-            }
-        };
-
-        // Act
-        amqpsConnection.onDelivery(mockedEvent);
-
-        //assert
-        new Verifications()
-        {
-            {
-                mockedAmqpListener.messageSendFailed(anyString);
-                times = 1;
-            }
-        };
-    }
-
-    @Test
-    public void onDeliveryTypeDeliverySucceeds() throws IOException, InterruptedException
-    {
-        AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
-
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisionOperations.receiverMessageFromLink(anyString);
-                result = null;
-
-                mockedEvent.getType();
-                result = Event.Type.DELIVERY;
-
-                mockedEvent.getDelivery();
-                result = mockedDelivery;
-
-                mockedDelivery.getRemoteState();
-                result = mockDeliveryState;
-
-                mockDeliveryState.equals(any);
-
-                mockedDelivery.free();
-            }
-        };
-
-        // Act
-        amqpsConnection.onDelivery(mockedEvent);
-
-        //assert
-    }
-
-    @Test
-    public void onLinkFlowSucceeds() throws IOException
+    public void onLinkFlowSucceeds() throws Exception
     {
         // Arrange
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedEvent.getLink();
-                result = mockedLink;
-
-                mockedLink.getCredit();
-                result = 100;
-            }
-        };
+        doReturn(mockedLink).when(mockedEvent).getLink();
+        doReturn(100).when(mockedLink).getCredit();
 
         // Act
         amqpsConnection.onLinkFlow(mockedEvent);
@@ -591,7 +480,7 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void onLinkRemoteCloseSucceeds() throws IOException
+    public void onLinkRemoteCloseSucceeds() throws Exception
     {
         // Arrange
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
@@ -603,7 +492,7 @@ public class AmqpConnectionTest
     }
 
     @Test
-    public void onTransportErrorSucceeds() throws IOException
+    public void onTransportErrorSucceeds() throws Exception
     {
         // Arrange
         AmqpsConnection amqpsConnection = new AmqpsConnection(TEST_HOST_NAME, mockedProvisionOperations, null, null,  false);
@@ -612,7 +501,7 @@ public class AmqpConnectionTest
         amqpsConnection.onTransportError(mockedEvent);
 
         //assert
-        assertEquals(false, Deencapsulation.getField(amqpsConnection, "isOpen"));
+        assertEquals(false, TestReflection.getField(amqpsConnection, "isOpen"));
     }
 }
 

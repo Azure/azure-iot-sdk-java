@@ -6,9 +6,10 @@ package com.microsoft.azure.sdk.iot.device.transport.https;
 import com.microsoft.azure.sdk.iot.device.ProxySettings;
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
 import com.microsoft.azure.sdk.iot.device.transport.TransportUtils;
-import mockit.*;
 import org.junit.Assert;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
@@ -24,25 +25,44 @@ import static org.junit.Assert.*;
 @SuppressWarnings("EmptyMethod")
 public class HttpsRequestTest
 {
+    private org.mockito.MockedConstruction<HttpsConnection> constructedHttpsConnection;
+    private final java.util.List<java.util.List<?>> constructedHttpsConnectionArguments = new java.util.ArrayList<>();
+    @org.junit.Before
+    public void initializeMockitoScopes() throws TransportException
+    {
+        constructedHttpsConnection = mockConstruction(HttpsConnection.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockConn)), (mock, context) -> constructedHttpsConnectionArguments.add(context.arguments()));
+        when(mockConn.readInput()).thenReturn(new byte[0]);
+        when(mockConn.readError()).thenReturn(new byte[0]);
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (constructedHttpsConnection != null) constructedHttpsConnection.close();
+    }
+
+    private HttpsConnection mockConn = mock(HttpsConnection.class);
+    private SSLContext mockedContext = mock(SSLContext.class);
+    private URL mockUrl = mock(URL.class);
+    private ProxySettings mockProxySettings = mock(ProxySettings.class);
+
     // Tests_SRS_HTTPSREQUEST_11_001: [The function shall open a connection with the given URL as the endpoint.]
     @Test
-    public void constructorOpensConnection(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void constructorOpensConnection() throws TransportException, MalformedURLException {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
         final byte[] body = new byte[0];
         final URL mockUrl = new URL("https://www.microsoft.com");
         HttpsRequest request = new HttpsRequest(mockUrl, httpsMethod, body, "");
 
         request.send();
-        new Verifications()
-        {
-            {
-                new HttpsConnection(mockUrl, (HttpsMethod) any, null, true);
-            }
-        };
+        org.junit.Assert.assertFalse(constructedHttpsConnection.constructed().isEmpty());
+        org.junit.Assert.assertEquals(mockUrl, constructedHttpsConnectionArguments.get(0).get(0));
+        org.junit.Assert.assertEquals(null, constructedHttpsConnectionArguments.get(0).get(2));
+        org.junit.Assert.assertEquals(true, constructedHttpsConnectionArguments.get(0).get(3));
     }
 
     @Test
-    public void sendRequestWithProxyUsesProxyFromConstructor(@Mocked final HttpsConnection mockConn, @Mocked final ProxySettings mockProxySettings) throws TransportException, MalformedURLException {
+    public void sendRequestWithProxyUsesProxyFromConstructor() throws TransportException, MalformedURLException {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
         final byte[] body = new byte[0];
         final URL mockUrl = new URL("https://www.microsoft.com");
@@ -50,17 +70,15 @@ public class HttpsRequestTest
         HttpsRequest request = new HttpsRequest(mockUrl, httpsMethod, body, "", mockProxySettings);
 
         request.send();
-        new Verifications()
-        {
-            {
-                new HttpsConnection(mockUrl, (HttpsMethod) any, mockProxySettings, true);
-            }
-        };
+        org.junit.Assert.assertFalse(constructedHttpsConnection.constructed().isEmpty());
+        org.junit.Assert.assertEquals(mockUrl, constructedHttpsConnectionArguments.get(0).get(0));
+        org.junit.Assert.assertEquals(mockProxySettings, constructedHttpsConnectionArguments.get(0).get(2));
+        org.junit.Assert.assertEquals(true, constructedHttpsConnectionArguments.get(0).get(3));
     }
 
     // Tests_SRS_HTTPSREQUEST_11_002: [The function shall write the body to the connection.]
     @Test
-    public void constructorWritesBodyToConnection(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void constructorWritesBodyToConnection() throws TransportException, MalformedURLException {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
         final byte[] body = { 1, 2, 3 };
         final URL mockUrl = new URL("https://www.microsoft.com");
@@ -69,18 +87,13 @@ public class HttpsRequestTest
 
         request.send();
 
-        new Verifications()
-        {
-            {
-                new HttpsConnection(mockUrl, (HttpsMethod) any, null, true)
-                        .writeOutput(body);
-            }
-        };
+        verify(constructedHttpsConnection.constructed().get(0)
+                        , atLeastOnce()).writeOutput(body);
     }
 
     // Tests_SRS_HTTPSREQUEST_11_004: [The function shall use the given HTTPS method (i.e. GET) as the request method.]
     @Test
-    public void constructorSetsHttpsMethodCorrectly(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void constructorSetsHttpsMethodCorrectly() throws TransportException, MalformedURLException {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
         final byte[] body = new byte[0];
         final URL mockUrl = new URL("https://www.microsoft.com");
@@ -88,12 +101,10 @@ public class HttpsRequestTest
         HttpsRequest request = new HttpsRequest(mockUrl, httpsMethod, body, "");
         request.send();
 
-        new Verifications()
-        {
-            {
-                new HttpsConnection((URL) any, httpsMethod, null, true);
-            }
-        };
+        org.junit.Assert.assertFalse(constructedHttpsConnection.constructed().isEmpty());
+        org.junit.Assert.assertEquals(httpsMethod, constructedHttpsConnectionArguments.get(0).get(1));
+        org.junit.Assert.assertEquals(null, constructedHttpsConnectionArguments.get(0).get(2));
+        org.junit.Assert.assertEquals(true, constructedHttpsConnectionArguments.get(0).get(3));
     }
 
     // Tests_SRS_HTTPSREQUEST_11_008: [The function shall send an HTTPS request as formatted in the constructor.]
@@ -108,6 +119,7 @@ public class HttpsRequestTest
         HttpsRequest request =
                 new HttpsRequest(mockUrl, expectedMethod, body, "");
         request.send();
+        assertEquals(expectedMethod, constructedHttpsConnectionArguments.get(0).get(1));
     }
 
     // Tests_SRS_HTTPSREQUEST_11_008: [The function shall send an HTTPS request as formatted in the constructor.]
@@ -122,69 +134,14 @@ public class HttpsRequestTest
         final String value1 = "test-value1";
         final String userAgent = "User-Agent";
         final String userAgentValue = TransportUtils.USER_AGENT_STRING;
-        new MockUp<HttpsConnection>()
+        doAnswer(invocation ->
         {
-            final Map<String, String> testHeaderFields = new HashMap<>();
-
-            @Mock
-            public void $init(URL url, HttpsMethod method, ProxySettings proxySettings)
-            {
-            }
-
-            @Mock
-            public void connect()
-            {
-                assertThat(testHeaderFields.size(), is(4));
-                assertThat(testHeaderFields.get(field0), is(value0));
-                assertThat(testHeaderFields.get(field1), is(value1));
-                assertThat(testHeaderFields.get(userAgent), is(userAgentValue));
-            }
-
-            @Mock
-            public void setRequestHeader(String field, String value)
-            {
-                testHeaderFields.put(field, value);
-            }
-
-            // every method that is used must be manually mocked.
-            @Mock
-            public void setRequestMethod(HttpsMethod method)
-            {
-
-            }
-
-            @Mock
-            public void writeOutput(byte[] body)
-            {
-
-            }
-
-            @Mock
-            public byte[] readInput()
-            {
-                return new byte[0];
-            }
-
-            @Mock
-            public byte[] readError()
-            {
-                return new byte[0];
-            }
-
-            @Mock
-            public int getResponseStatus()
-            {
-                return 0;
-            }
-
-            @Mock
-            public Map<String, List<String>> getResponseHeaders()
-                    throws IOException
-            {
-                return new HashMap<>();
-            }
-        };
-
+            verify(mockConn).setRequestHeader(field0, value0);
+            verify(mockConn).setRequestHeader(field1, value1);
+            verify(mockConn).setRequestHeader(userAgent, userAgentValue);
+            verify(mockConn, times(4)).setRequestHeader(anyString(), anyString());
+            return null;
+        }).when(mockConn).connect();
 
         URL mockUrl = new URL("Https://www.microsoft.com");
 
@@ -200,64 +157,11 @@ public class HttpsRequestTest
     {
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final byte[] expectedBody = { 1, 2, 3 };
-        new MockUp<HttpsConnection>()
+        doAnswer(invocation ->
         {
-            byte[] testBody;
-
-            @Mock
-            public void $init(URL url, HttpsMethod method, ProxySettings proxySettings)
-            {
-            }
-
-            @Mock
-            public void connect()
-            {
-                assertThat(testBody, is(expectedBody));
-            }
-
-            @Mock
-            public void writeOutput(byte[] body)
-            {
-                this.testBody = body;
-            }
-
-            // every method that is used must be manually mocked.
-            @Mock
-            public void setRequestHeader(String field, String value)
-            {
-
-            }
-
-            @Mock
-            public void setRequestMethod(HttpsMethod method)
-            {
-
-            }
-
-            @Mock
-            public byte[] readInput()
-            {
-                return new byte[0];
-            }
-
-            @Mock
-            public byte[] readError()
-            {
-                return new byte[0];
-            }
-
-            @Mock
-            public int getResponseStatus()
-            {
-                return 0;
-            }
-
-            @Mock
-            public Map<String, List<String>> getResponseHeaders()
-            {
-                return new HashMap<>();
-            }
-        };
+            verify(mockConn).writeOutput(expectedBody);
+            return null;
+        }).when(mockConn).connect();
         URL mockUrl = new URL("https://www.microsoft.com");
 
         HttpsRequest request =
@@ -267,18 +171,12 @@ public class HttpsRequestTest
 
     // Tests_SRS_HTTPSREQUEST_11_009: [The function shall return the HTTPS response received, including the status code, body, header fields, and error reason (if any).]
     @Test
-    public void sendReadsStatusCode(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void sendReadsStatusCode() throws TransportException, MalformedURLException {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
         final byte[] body = new byte[0];
         final int status = 204;
         final URL mockUrl = new URL("https://www.microsoft.com");
-        new NonStrictExpectations()
-        {
-            {
-                mockConn.getResponseStatus();
-                result = status;
-            }
-        };
+        when(mockConn.getResponseStatus()).thenReturn(status);
 
         HttpsRequest request =
                 new HttpsRequest(mockUrl, httpsMethod, body, "");
@@ -290,20 +188,13 @@ public class HttpsRequestTest
 
     // Tests_SRS_HTTPSREQUEST_11_009: [The function shall return the HTTPS response received, including the status code, body (if 200 status code), header fields, and error reason (if any).]
     @Test
-    public void sendReturnsBody(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void sendReturnsBody() throws TransportException, MalformedURLException {
         final HttpsMethod httpsMethod = HttpsMethod.GET;
         final byte[] requestBody = new byte[0];
         final byte[] responseBody = { 1, 2, 3, 0, 4 };
         final URL mockUrl = new URL("https://www.microsoft.com");
-        new NonStrictExpectations()
-        {
-            {
-                mockConn.readInput();
-                result = responseBody;
-                mockConn.getResponseStatus();
-                result = 200;
-            }
-        };
+        when(mockConn.readInput()).thenReturn(responseBody);
+        when(mockConn.getResponseStatus()).thenReturn(200);
 
         HttpsRequest request =
                 new HttpsRequest(mockUrl, httpsMethod, requestBody, "");
@@ -315,7 +206,7 @@ public class HttpsRequestTest
 
     // Tests_SRS_HTTPSREQUEST_11_009: [The function shall return the HTTPS response received, including the status code, body, header fields, and error reason (if any).]
     @Test
-    public void sendReturnsHeaderFields(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void sendReturnsHeaderFields() throws TransportException, MalformedURLException {
         final Map<String, List<String>> headerFields = new HashMap<>();
         final String field = "test-field";
         final List<String> values = new LinkedList<>();
@@ -327,13 +218,7 @@ public class HttpsRequestTest
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final byte[] body = new byte[0];
         final URL mockUrl = new URL("https://www.microsoft.com");
-        new NonStrictExpectations()
-        {
-            {
-                mockConn.getResponseHeaders();
-                result = headerFields;
-            }
-        };
+        when(mockConn.getResponseHeaders()).thenReturn(headerFields);
 
         HttpsRequest request =
                 new HttpsRequest(mockUrl, httpsMethod, body, "");
@@ -346,102 +231,61 @@ public class HttpsRequestTest
 
     // Tests_SRS_HTTPSREQUEST_11_013: [The function shall set the header field with the given name to the given value.]
     @Test
-    public void setHeaderFieldSetsHeaderField(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void setHeaderFieldSetsHeaderField() throws TransportException, MalformedURLException {
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final byte[] body = new byte[0];
         final String field = "test-field";
         final String value = "test-value";
         final URL mockUrl = new URL("https://www.microsoft.com");
-        new NonStrictExpectations()
-        {
-            {
-                new HttpsConnection((URL) any, httpsMethod, null, true);
-                result = mockConn;
-            }
-        };
+
 
         HttpsRequest request =
                 new HttpsRequest(mockUrl, httpsMethod, body, "");
         request.setHeaderField(field, value);
         request.send();
-        new Verifications()
-        {
-            {
-                mockConn.setRequestHeader(field, value);
-            }
-        };
+        verify(mockConn, atLeastOnce()).setRequestHeader(field, value);
     }
 
     // Tests_SRS_HTTPSREQUEST_11_014: [The function shall set the read timeout for the request to the given value.]
     @Test
-    public void setReadTimeoutSetsReadTimeout(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void setReadTimeoutSetsReadTimeout() throws TransportException, MalformedURLException {
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final byte[] body = new byte[0];
         final int readTimeout = 1;
         final URL mockUrl = new URL("https://www.microsoft.com");
-        new NonStrictExpectations()
-        {
-            {
-                new HttpsConnection(mockUrl, httpsMethod, null, true);
-                result = mockConn;
-            }
-        };
+
 
         HttpsRequest request =
                 new HttpsRequest(mockUrl, httpsMethod, body, "");
         request.setReadTimeout(readTimeout);
 
         request.send();
-        new Verifications()
-        {
-            {
-                mockConn.setReadTimeout(readTimeout);
-            }
-        };
+        verify(mockConn, atLeastOnce()).setReadTimeout(readTimeout);
     }
 
     @Test
-    public void setConnectTimeoutSetsConnectTimeout(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void setConnectTimeoutSetsConnectTimeout() throws TransportException, MalformedURLException {
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final byte[] body = new byte[0];
         final int readTimeout = 1;
         final URL mockUrl = new URL("https://www.microsoft.com");
-        new NonStrictExpectations()
-        {
-            {
-                new HttpsConnection(mockUrl, httpsMethod, null, true);
-                result = mockConn;
-            }
-        };
+
 
         HttpsRequest request =
                 new HttpsRequest(mockUrl, httpsMethod, body, "");
         request.setConnectTimeout(readTimeout);
 
         request.send();
-        new Verifications()
-        {
-            {
-                mockConn.setConnectTimeout(readTimeout);
-            }
-        };
+        verify(mockConn, atLeastOnce()).setConnectTimeout(readTimeout);
     }
 
     //Tests_SRS_HTTPSREQUEST_25_016: [The function shall set the SSL context for the IotHub.]
     @Test
-    public void setSSLContextSetsSSLContext(@Mocked final HttpsConnection mockConn,
-                                            @Mocked final SSLContext mockedContext,
-                                            final @Mocked URL mockUrl) throws TransportException
+    public void setSSLContextSetsSSLContext() throws TransportException
     {
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final byte[] body = new byte[0];
-        new NonStrictExpectations()
-        {
-            {
-                mockUrl.getProtocol();
-                result = "https";
-            }
-        };
+        when(mockUrl.getProtocol()).thenReturn("https");
 
         HttpsRequest request =
                 new HttpsRequest(mockUrl, httpsMethod, body, "");
@@ -449,17 +293,12 @@ public class HttpsRequestTest
 
         request.send();
 
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(mockConn, "setSSLContext", mockedContext);
-            }
-        };
+        TestReflection.invoke(verify(mockConn, atLeastOnce()), "setSSLContext", mockedContext);
     }
 
     //Tests_SRS_HTTPSREQUEST_25_015: [The function shall throw IllegalArgumentException if argument is null.]
     @Test (expected = IllegalArgumentException.class)
-    public void setSSLContextThrowsOnNull(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void setSSLContextThrowsOnNull() throws TransportException, MalformedURLException {
         final HttpsMethod httpsMethod = HttpsMethod.POST;
         final byte[] body = new byte[0];
         final URL mockUrl = new URL("https://www.microsoft.com");
@@ -472,7 +311,7 @@ public class HttpsRequestTest
     // Tests_SRS_HTTPSREQUEST_34_020: [The function shall return the request headers saved in this object's connection instance.]
     // Tests_SRS_HTTPSREQUEST_34_017: [The function shall return the body saved in this object's connection instance.]
     @Test
-    public void gettersWork(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void gettersWork() throws TransportException, MalformedURLException {
         //arrange
         final URL mockUrl = new URL("https://www.microsoft.com");
         HttpsRequest request = new HttpsRequest(mockUrl, HttpsMethod.POST, "some body".getBytes(StandardCharsets.UTF_8), "some user agent string");
@@ -480,16 +319,6 @@ public class HttpsRequestTest
         final String expectedRequestHeaders = "User-Agent: some user agent string\r\nHost: www.microsoft.com\r\n";
         final String expectedMethod = "POST";
         final byte[] expectedBody = "some body".getBytes(StandardCharsets.UTF_8);
-        new NonStrictExpectations()
-        {
-            {
-                new HttpsConnection(mockUrl, HttpsMethod.POST, null, true);
-                result = mockConn;
-
-                Deencapsulation.invoke(mockConn, "getBody");
-                result = expectedBody;
-            }
-        };
 
         //act
         String actualRequestHeaders = request.getRequestHeaders();
@@ -506,20 +335,14 @@ public class HttpsRequestTest
     }
 
     @Test
-    public void sendAsHttpRequestWorks(@Mocked final HttpsConnection mockConn) throws TransportException, MalformedURLException {
+    public void sendAsHttpRequestWorks() throws TransportException, MalformedURLException {
         //arrange
         final URL mockUrl = new URL("http://www.microsoft.com");
         HttpsRequest request = new HttpsRequest(mockUrl, HttpsMethod.GET, "some body".getBytes(StandardCharsets.UTF_8), "some user agent string");
 
         final String expectedRequestHeaders = "User-Agent: some user agent string\r\nHost: www.microsoft.com\r\n";
         final String expectedMethod = "GET";
-        new Expectations()
-        {
-            {
-                new HttpsConnection(mockUrl, HttpsMethod.GET, null, false);
-                result = mockConn;
-            }
-        };
+
 
         //act
         String actualRequestHeaders = request.getRequestHeaders();
@@ -547,9 +370,9 @@ public class HttpsRequestTest
         HttpsRequest request = new HttpsRequest(url, method, body, userAgentString);
 
         //assert
-        assertEquals(url, Deencapsulation.getField(request, "url"));
-        assertEquals(method, Deencapsulation.getField(request, "method"));
-        assertArrayEquals(body, (byte[]) Deencapsulation.getField(request, "body"));
-        assertEquals(userAgentString, ((Map<String, List<String>>)Deencapsulation.getField(request, "headers")).get("User-Agent").get(0));
+        assertEquals(url, TestReflection.getField(request, "url"));
+        assertEquals(method, TestReflection.getField(request, "method"));
+        assertArrayEquals(body, (byte[]) TestReflection.getField(request, "body"));
+        assertEquals(userAgentString, ((Map<String, List<String>>)TestReflection.getField(request, "headers")).get("User-Agent").get(0));
     }
 }

@@ -13,6 +13,17 @@ This document describes how to prepare your development environment to use the *
 ## Install Java JDK SE
 To use the SDK and run the samples you will need **Java SE 8**.
 
+Unit tests also run on **Java 11 and later**. They use Mockito's inline mock
+maker for static and constructor mocking; JMockit and its Java agent are no
+longer required. Maven selects Mockito 4 on Java 8 and Mockito 5 on Java 11+,
+while the SDK continues to target Java 8.
+
+From the repository root, run the unit tests without cloud integration tests:
+
+```
+mvn test -DskipIntegrationTests
+```
+
 ### Windows
 For downloads and installation instructions go [here](https://docs.microsoft.com/en-us/java/azure/jdk/?view=azure-java-stable).
 

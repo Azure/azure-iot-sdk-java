@@ -5,9 +5,7 @@
 
 package com.microsoft.azure.sdk.iot.device.hsm.parser;
 
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import javax.crypto.Mac;
@@ -17,11 +15,11 @@ import java.nio.charset.StandardCharsets;
 import static junit.framework.TestCase.assertEquals;
 import static org.apache.commons.codec.binary.Base64.encodeBase64String;
 import static org.junit.Assert.assertArrayEquals;
+import static org.mockito.Mockito.*;
 
 public class SignRequestTest
 {
-    @Mocked
-    Mac mockedMac;
+    private final Mac mockedMac = mock(Mac.class);
 
     // Tests_SRS_HTTPHSMSIGNREQUEST_34_001: [This function shall save the provided keyId.]
     // Tests_SRS_HTTPHSMSIGNREQUEST_34_002: [This function shall return the saved data.]
@@ -36,13 +34,7 @@ public class SignRequestTest
         final byte[] expectedData = "some data".getBytes(StandardCharsets.UTF_8);
         final String expectedEncodedData = encodeBase64String(expectedData);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedMac.getAlgorithm();
-                result = expectedAlgoString;
-            }
-        };
+        when(mockedMac.getAlgorithm()).thenReturn(expectedAlgoString);
         SignRequest request = new SignRequest();
 
         //act
@@ -51,8 +43,8 @@ public class SignRequestTest
         request.setData(expectedData);
 
         //assert
-        assertEquals(mockedMac, Deencapsulation.getField(request, "algo"));
-        assertEquals(expectedKeyId, Deencapsulation.getField(request, "keyId"));
+        assertEquals(mockedMac, TestReflection.getField(request, "algo"));
+        assertEquals(expectedKeyId, TestReflection.getField(request, "keyId"));
         assertArrayEquals(expectedEncodedData.getBytes(StandardCharsets.UTF_8), request.getData());
     }
 }

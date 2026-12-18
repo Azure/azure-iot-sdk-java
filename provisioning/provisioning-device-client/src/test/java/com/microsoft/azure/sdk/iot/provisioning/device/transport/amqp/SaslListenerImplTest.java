@@ -5,17 +5,13 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp;
 
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import org.apache.qpid.proton.engine.Sasl;
 import org.apache.qpid.proton.engine.SaslListener;
 import org.apache.qpid.proton.engine.Transport;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-
 import static org.apache.qpid.proton.engine.Sasl.SaslOutcome.*;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -25,27 +21,46 @@ import static org.junit.Assert.assertNotNull;
  * Coverage : 75% method, 89% line
  * (Two methods currently have no implementation)
  */
-@RunWith(JMockit.class)
 public class SaslListenerImplTest
 {
-    @Mocked
+    private final java.util.List<org.junit.function.ThrowingRunnable> mockChecks = new java.util.ArrayList<>();
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockedSaslHandler = mock(SaslHandler.class, RETURNS_DEEP_STUBS);
+        mockedTransport = mock(Transport.class, RETURNS_DEEP_STUBS);
+        mockedSasl = mock(Sasl.class, RETURNS_DEEP_STUBS);
+    }
+
+    @org.junit.After
+    public void closeMocks() throws Throwable
+    {
+        try
+        {
+            for (org.junit.function.ThrowingRunnable check : mockChecks) check.run();
+        }
+        finally
+        {
+
+        }
+    }
+
     SaslHandler mockedSaslHandler;
 
-    @Mocked
     Transport mockedTransport;
 
-    @Mocked
     Sasl mockedSasl;
 
     // Tests_SRS_SASLLISTENERIMPL_34_001: [This constructor shall save the provided handler.]
     @Test
-    public void constructorSavesProvidedHandler()
+    public void constructorSavesProvidedHandler() throws Exception
     {
         //act
         SaslListenerImpl saslListener = new SaslListenerImpl(mockedSaslHandler);
 
         //assert
-        SaslHandler actualSaslHandler = Deencapsulation.getField(saslListener, "saslHandler");
+        SaslHandler actualSaslHandler = TestReflection.getField(saslListener, "saslHandler");
         assertEquals(mockedSaslHandler, actualSaslHandler);
     }
 
@@ -59,37 +74,17 @@ public class SaslListenerImplTest
         final String chosenMechanism = "1";
         final byte[] initPayload = new byte[] {0, 0, 0};
         SaslListener saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getRemoteMechanisms();
-                result = remoteMechanisms;
-
-                mockedSaslHandler.chooseSaslMechanism(remoteMechanisms);
-                result = chosenMechanism;
-
-                mockedSaslHandler.getInitPayload(chosenMechanism);
-                result = initPayload;
-            }
-        };
+        doReturn(remoteMechanisms).when(mockedSasl).getRemoteMechanisms();
+        doReturn(chosenMechanism).when(mockedSaslHandler).chooseSaslMechanism(remoteMechanisms);
+        doReturn(initPayload).when(mockedSaslHandler).getInitPayload(chosenMechanism);
 
         //act
         saslListener.onSaslMechanisms(mockedSasl, mockedTransport);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedSaslHandler.chooseSaslMechanism(remoteMechanisms);
-                times = 1;
-
-                mockedSaslHandler.getInitPayload(chosenMechanism);
-                times = 1;
-
-                mockedSasl.send(initPayload, 0, initPayload.length);
-                times = 1;
-            }
-        };
+        verify(mockedSaslHandler, times(1)).chooseSaslMechanism(remoteMechanisms);
+        verify(mockedSaslHandler, times(1)).getInitPayload(chosenMechanism);
+        verify(mockedSasl, times(1)).send(initPayload, 0, initPayload.length);
     }
 
     // Tests_SRS_SASLLISTENERIMPL_34_003: [This function shall ask the saved saslHandler object to create the init payload for the chosen sasl mechanism and then send that payload if the init payload is larger than 0 bytes.]
@@ -101,37 +96,17 @@ public class SaslListenerImplTest
         final String chosenMechanism = "1";
         final byte[] initPayload = new byte[0];
         SaslListener saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getRemoteMechanisms();
-                result = remoteMechanisms;
-
-                mockedSaslHandler.chooseSaslMechanism(remoteMechanisms);
-                result = chosenMechanism;
-
-                mockedSaslHandler.getInitPayload(chosenMechanism);
-                result = initPayload;
-            }
-        };
+        doReturn(remoteMechanisms).when(mockedSasl).getRemoteMechanisms();
+        doReturn(chosenMechanism).when(mockedSaslHandler).chooseSaslMechanism(remoteMechanisms);
+        doReturn(initPayload).when(mockedSaslHandler).getInitPayload(chosenMechanism);
 
         //act
         saslListener.onSaslMechanisms(mockedSasl, mockedTransport);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedSaslHandler.chooseSaslMechanism(remoteMechanisms);
-                times = 1;
-
-                mockedSaslHandler.getInitPayload(chosenMechanism);
-                times = 1;
-
-                mockedSasl.send(initPayload, 0, initPayload.length);
-                times = 0;
-            }
-        };
+        verify(mockedSaslHandler, times(1)).chooseSaslMechanism(remoteMechanisms);
+        verify(mockedSaslHandler, times(1)).getInitPayload(chosenMechanism);
+        verify(mockedSasl, times(0)).send(initPayload, 0, initPayload.length);
     }
 
     //Tests_SRS_SASLLISTENERIMPL_34_015: [If the chosen mechanism is PLAIN, this function shall call sasl.plain(...) with the inputs given by the saslhandler.]
@@ -146,46 +121,20 @@ public class SaslListenerImplTest
         final String expectedUsername = "1234";
         final String expectedPass = "5678";
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getRemoteMechanisms();
-                result = remoteMechanisms;
-
-                mockedSaslHandler.chooseSaslMechanism(remoteMechanisms);
-                result = chosenMechanism;
-
-                mockedSaslHandler.getInitPayload(chosenMechanism);
-                result = initPayload;
-
-                mockedSaslHandler.getPlainUsername();
-                result = expectedUsername;
-
-                mockedSaslHandler.getPlainPassword();
-                result = expectedPass;
-            }
-        };
+        doReturn(remoteMechanisms).when(mockedSasl).getRemoteMechanisms();
+        doReturn(chosenMechanism).when(mockedSaslHandler).chooseSaslMechanism(remoteMechanisms);
+        doReturn(initPayload).when(mockedSaslHandler).getInitPayload(chosenMechanism);
+        doReturn(expectedUsername).when(mockedSaslHandler).getPlainUsername();
+        doReturn(expectedPass).when(mockedSaslHandler).getPlainPassword();
 
         //act
         saslListener.onSaslMechanisms(mockedSasl, mockedTransport);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedSaslHandler.chooseSaslMechanism(remoteMechanisms);
-                times = 1;
-
-                mockedSaslHandler.getInitPayload(chosenMechanism);
-                times = 1;
-
-                mockedSasl.send(initPayload, 0, initPayload.length);
-                times = 0;
-
-                mockedSasl.plain(expectedUsername, expectedPass);
-                times = 1;
-            }
-        };
+        verify(mockedSaslHandler, times(1)).chooseSaslMechanism(remoteMechanisms);
+        verify(mockedSaslHandler, times(1)).getInitPayload(chosenMechanism);
+        verify(mockedSasl, times(0)).send(initPayload, 0, initPayload.length);
+        verify(mockedSasl, times(1)).plain(expectedUsername, expectedPass);
     }
 
     // Tests_SRS_SASLLISTENERIMPL_34_004: [This function shall retrieve the sasl challenge from the provided sasl object.]
@@ -197,36 +146,17 @@ public class SaslListenerImplTest
         final byte[] challengePayload = new byte[] {0, 0, 0};
         final byte[] challengeResponsePayload = new byte[] {1, 1, 1};
         SaslListener saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.pending();
-                result = challengePayload.length;
-
-                mockedSasl.recv((byte[]) any, 0, challengePayload.length);
-
-                mockedSaslHandler.handleChallenge((byte[]) any);
-                result = challengeResponsePayload;
-            }
-        };
+        doReturn(challengePayload.length).when(mockedSasl).pending();
+        mockChecks.add(() -> verify(mockedSasl, times(1)).recv(nullable(byte[].class), eq(0), eq(challengePayload.length)));
+        doReturn(challengeResponsePayload).when(mockedSaslHandler).handleChallenge(nullable(byte[].class));
 
         //act
         saslListener.onSaslChallenge(mockedSasl, mockedTransport);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedSasl.recv((byte[]) any, 0, challengePayload.length);
-                times = 1;
-
-                mockedSaslHandler.handleChallenge((byte[]) any);
-                times = 1;
-
-                mockedSasl.send(challengeResponsePayload, 0, challengeResponsePayload.length);
-                times = 1;
-            }
-        };
+        verify(mockedSasl, times(1)).recv(nullable(byte[].class), eq(0), eq(challengePayload.length));
+        verify(mockedSaslHandler, times(1)).handleChallenge(nullable(byte[].class));
+        verify(mockedSasl, times(1)).send(challengeResponsePayload, 0, challengeResponsePayload.length);
     }
 
     // Tests_SRS_SASLLISTENERIMPL_34_008: [If the sasl outcome is PN_SASL_AUTH, this function shall tell the saved saslHandler to handleOutcome with AUTH.]
@@ -235,25 +165,13 @@ public class SaslListenerImplTest
     {
         //arrange
         SaslListener saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getOutcome();
-                result = PN_SASL_AUTH;
-            }
-        };
+        doReturn(PN_SASL_AUTH).when(mockedSasl).getOutcome();
 
         //act
         saslListener.onSaslOutcome(mockedSasl, mockedTransport);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedSaslHandler.handleOutcome(SaslHandler.SaslOutcome.AUTH);
-                times = 1;
-            }
-        };
+        verify(mockedSaslHandler, times(1)).handleOutcome(SaslHandler.SaslOutcome.AUTH);
     }
 
     // Tests_SRS_SASLLISTENERIMPL_34_006: [If the sasl outcome is PN_SASL_TEMP, this function shall tell the saved saslHandler to handleOutcome with SYS_TEMP.]
@@ -262,25 +180,13 @@ public class SaslListenerImplTest
     {
         //arrange
         SaslListener saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getOutcome();
-                result = PN_SASL_TEMP;
-            }
-        };
+        doReturn(PN_SASL_TEMP).when(mockedSasl).getOutcome();
 
         //act
         saslListener.onSaslOutcome(mockedSasl, mockedTransport);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedSaslHandler.handleOutcome(SaslHandler.SaslOutcome.SYS_TEMP);
-                times = 1;
-            }
-        };
+        verify(mockedSaslHandler, times(1)).handleOutcome(SaslHandler.SaslOutcome.SYS_TEMP);
     }
 
     // Tests_SRS_SASLLISTENERIMPL_34_007: [If the sasl outcome is PN_SASL_PERM, this function shall tell the saved saslHandler to handleOutcome with SYS_PERM.]
@@ -289,25 +195,13 @@ public class SaslListenerImplTest
     {
         //arrange
         SaslListener saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getOutcome();
-                result = PN_SASL_PERM;
-            }
-        };
+        doReturn(PN_SASL_PERM).when(mockedSasl).getOutcome();
 
         //act
         saslListener.onSaslOutcome(mockedSasl, mockedTransport);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedSaslHandler.handleOutcome(SaslHandler.SaslOutcome.SYS_PERM);
-                times = 1;
-            }
-        };
+        verify(mockedSaslHandler, times(1)).handleOutcome(SaslHandler.SaslOutcome.SYS_PERM);
     }
 
     // Tests_SRS_SASLLISTENERIMPL_34_010: [If the sasl outcome is PN_SASL_SYS or PN_SASL_SKIPPED, this function shall tell the saved saslHandler to handleOutcome with SYS.]
@@ -316,25 +210,13 @@ public class SaslListenerImplTest
     {
         //arrange
         SaslListener saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getOutcome();
-                result = PN_SASL_SYS;
-            }
-        };
+        doReturn(PN_SASL_SYS).when(mockedSasl).getOutcome();
 
         //act
         saslListener.onSaslOutcome(mockedSasl, mockedTransport);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedSaslHandler.handleOutcome(SaslHandler.SaslOutcome.SYS);
-                times = 1;
-            }
-        };
+        verify(mockedSaslHandler, times(1)).handleOutcome(SaslHandler.SaslOutcome.SYS);
     }
 
     // Tests_SRS_SASLLISTENERIMPL_34_009: [If the sasl outcome is PN_SASL_OK, this function shall tell the saved saslHandler to handleOutcome with OK.]
@@ -343,25 +225,13 @@ public class SaslListenerImplTest
     {
         //arrange
         SaslListener saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getOutcome();
-                result = PN_SASL_OK;
-            }
-        };
+        doReturn(PN_SASL_OK).when(mockedSasl).getOutcome();
 
         //act
         saslListener.onSaslOutcome(mockedSasl, mockedTransport);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedSaslHandler.handleOutcome(SaslHandler.SaslOutcome.OK);
-                times = 1;
-            }
-        };
+        verify(mockedSaslHandler, times(1)).handleOutcome(SaslHandler.SaslOutcome.OK);
     }
 
     // Tests_SRS_SASLLISTENERIMPL_34_010: [If the sasl outcome is PN_SASL_SYS or PN_SASL_SKIPPED, this function shall tell the saved saslHandler to handleOutcome with SYS.]
@@ -370,40 +240,22 @@ public class SaslListenerImplTest
     {
         //arrange
         SaslListener saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getOutcome();
-                result = PN_SASL_SKIPPED;
-            }
-        };
+        doReturn(PN_SASL_SKIPPED).when(mockedSasl).getOutcome();
 
         //act
         saslListener.onSaslOutcome(mockedSasl, mockedTransport);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedSaslHandler.handleOutcome(SaslHandler.SaslOutcome.SYS);
-                times = 1;
-            }
-        };
+        verify(mockedSaslHandler, times(1)).handleOutcome(SaslHandler.SaslOutcome.SYS);
     }
 
     // Tests_SRS_SASLLISTENERIMPL_34_011: [If the sasl outcome is PN_SASL_NONE, this function shall save an IllegalStateException.]
     @Test
-    public void onSaslOutcomeNoneTest()
+    public void onSaslOutcomeNoneTest() throws Exception
     {
         //arrange
         SaslListenerImpl saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getOutcome();
-                result = PN_SASL_NONE;
-            }
-        };
+        doReturn(PN_SASL_NONE).when(mockedSasl).getOutcome();
 
         //act
         saslListener.onSaslOutcome(mockedSasl, mockedTransport);
@@ -422,38 +274,18 @@ public class SaslListenerImplTest
         final String chosenMechanism = "1";
         final byte[] initPayload = new byte[] {0, 0, 0};
         SaslListenerImpl saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getRemoteMechanisms();
-                result = remoteMechanisms;
-
-                mockedSaslHandler.chooseSaslMechanism(remoteMechanisms);
-                result = new Exception();
-
-                mockedSaslHandler.getInitPayload(chosenMechanism);
-                result = initPayload;
-            }
-        };
+        doReturn(remoteMechanisms).when(mockedSasl).getRemoteMechanisms();
+        doAnswer(invocation -> { throw new Exception(); }).when(mockedSaslHandler).chooseSaslMechanism(remoteMechanisms);
+        doReturn(initPayload).when(mockedSaslHandler).getInitPayload(chosenMechanism);
 
         //act
         saslListener.onSaslMechanisms(mockedSasl, mockedTransport);
 
         //assert
         assertNotNull("Expected a saved exception", saslListener.getSavedException());
-        new Verifications()
-        {
-            {
-                mockedSaslHandler.chooseSaslMechanism(remoteMechanisms);
-                times = 1;
-
-                mockedSaslHandler.getInitPayload(chosenMechanism);
-                times = 0;
-
-                mockedSasl.send(initPayload, 0, initPayload.length);
-                times = 0;
-            }
-        };
+        verify(mockedSaslHandler, times(1)).chooseSaslMechanism(remoteMechanisms);
+        verify(mockedSaslHandler, times(0)).getInitPayload(chosenMechanism);
+        verify(mockedSasl, times(0)).send(initPayload, 0, initPayload.length);
     }
 
     // Tests_SRS_SASLLISTENERIMPL_34_013: [If any exception is thrown while the saslHandler builds the init payload, this function shall save that exception and shall not send the returned init payload.]
@@ -465,19 +297,9 @@ public class SaslListenerImplTest
         final String chosenMechanism = "1";
         final byte[] initPayload = new byte[] {0, 0, 0};
         SaslListenerImpl saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.getRemoteMechanisms();
-                result = remoteMechanisms;
-
-                mockedSaslHandler.chooseSaslMechanism(remoteMechanisms);
-                result = remoteMechanisms;
-
-                mockedSaslHandler.getInitPayload(chosenMechanism);
-                result = new SecurityException();
-            }
-        };
+        doReturn(remoteMechanisms).when(mockedSasl).getRemoteMechanisms();
+        doReturn(chosenMechanism).when(mockedSaslHandler).chooseSaslMechanism(remoteMechanisms);
+        doAnswer(invocation -> { throw new SecurityException(); }).when(mockedSaslHandler).getInitPayload(chosenMechanism);
 
         //act
         saslListener.onSaslMechanisms(mockedSasl, mockedTransport);
@@ -485,19 +307,9 @@ public class SaslListenerImplTest
         //assert
         assertNotNull("Expected a saved exception", saslListener.getSavedException());
         assertEquals(SecurityException.class, saslListener.getSavedException().getClass());
-        new Verifications()
-        {
-            {
-                mockedSaslHandler.chooseSaslMechanism(remoteMechanisms);
-                times = 1;
-
-                mockedSaslHandler.getInitPayload(chosenMechanism);
-                times = 1;
-
-                mockedSasl.send(initPayload, 0, initPayload.length);
-                times = 0;
-            }
-        };
+        verify(mockedSaslHandler, times(1)).chooseSaslMechanism(remoteMechanisms);
+        verify(mockedSaslHandler, times(1)).getInitPayload(chosenMechanism);
+        verify(mockedSasl, times(0)).send(initPayload, 0, initPayload.length);
     }
 
     // Tests_SRS_SASLLISTENERIMPL_34_014: [If any exception is thrown while the saslHandler handles the challenge, this function shall save that exception and shall not send the challenge response.]
@@ -508,18 +320,9 @@ public class SaslListenerImplTest
         final byte[] challengePayload = new byte[] {0, 0, 0};
         final byte[] challengeResponsePayload = new byte[] {1, 1, 1};
         SaslListenerImpl saslListener = new SaslListenerImpl(mockedSaslHandler);
-        new NonStrictExpectations()
-        {
-            {
-                mockedSasl.pending();
-                result = challengePayload.length;
-
-                mockedSasl.recv((byte[]) any, 0, challengePayload.length);
-
-                mockedSaslHandler.handleChallenge((byte[]) any);
-                result = new SecurityException();
-            }
-        };
+        doReturn(challengePayload.length).when(mockedSasl).pending();
+        mockChecks.add(() -> verify(mockedSasl, times(1)).recv(nullable(byte[].class), eq(0), eq(challengePayload.length)));
+        doAnswer(invocation -> { throw new SecurityException(); }).when(mockedSaslHandler).handleChallenge(nullable(byte[].class));
 
         //act
         saslListener.onSaslChallenge(mockedSasl, mockedTransport);
@@ -527,19 +330,9 @@ public class SaslListenerImplTest
         //assert
         assertNotNull(saslListener.getSavedException());
         assertEquals(SecurityException.class, saslListener.getSavedException().getClass());
-        new Verifications()
-        {
-            {
-                mockedSasl.recv((byte[]) any, 0, challengePayload.length);
-                times = 1;
-
-                mockedSaslHandler.handleChallenge((byte[]) any);
-                times = 1;
-
-                mockedSasl.send(challengeResponsePayload, 0, challengeResponsePayload.length);
-                times = 0;
-            }
-        };
+        verify(mockedSasl, times(1)).recv(nullable(byte[].class), eq(0), eq(challengePayload.length));
+        verify(mockedSaslHandler, times(1)).handleChallenge(nullable(byte[].class));
+        verify(mockedSasl, times(0)).send(challengeResponsePayload, 0, challengeResponsePayload.length);
     }
 
 }

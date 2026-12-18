@@ -7,6 +7,9 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.internal.contract.amqp;
 
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp.AmqpListener;
 import com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp.AmqpMessage;
 import com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp.AmqpsConnection;
@@ -15,15 +18,8 @@ import com.microsoft.azure.sdk.iot.provisioning.device.internal.ObjectLock;
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.contract.ResponseCallback;
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.exceptions.ProvisioningDeviceClientException;
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.exceptions.ProvisioningDeviceConnectionException;
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
 import org.apache.qpid.proton.amqp.Binary;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -34,68 +30,87 @@ import static org.junit.Assert.*;
  * Unit tests for ContractAPIHttp
  * Code coverage : 100% methods, 91% lines
  */
-@RunWith(JMockit.class)
 public class ProvisioningAmqpOperationsTest
 {
+    private org.mockito.MockedConstruction<ObjectLock> objectLockConstruction;
+    private org.mockito.MockedConstruction<LinkedBlockingQueue> queueConstruction;
+    private org.mockito.MockedConstruction<AmqpMessage> AmqpMessageConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> AmqpMessageConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<AmqpsConnection> AmqpsConnectionConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> AmqpsConnectionConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<Binary> BinaryConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> BinaryConstructionContexts = new java.util.ArrayList<>();
+    private final java.util.List<org.junit.function.ThrowingRunnable> mockChecks = new java.util.ArrayList<>();
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        objectLockConstruction = mockConstruction(ObjectLock.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedObjectLock)));
+        queueConstruction = mockConstruction(LinkedBlockingQueue.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedQueueMessage)));
+        mockedAmqpConnection = mock(AmqpsConnection.class, RETURNS_DEEP_STUBS);
+        mockedSSLContext = mock(SSLContext.class, RETURNS_DEEP_STUBS);
+        mockedResponseCallback = mock(ResponseCallback.class, RETURNS_DEEP_STUBS);
+        mockedAmqpMessage = mock(AmqpMessage.class, RETURNS_DEEP_STUBS);
+        mockedData = new byte[10];
+        mockedBinaryData = mock(Binary.class, RETURNS_DEEP_STUBS);
+        mockedSaslHandler = mock(SaslHandler.class, RETURNS_DEEP_STUBS);
+        AmqpMessageConstruction = mockConstruction(AmqpMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedAmqpMessage)), (mock, context) -> AmqpMessageConstructionContexts.add(context));
+        AmqpsConnectionConstruction = mockConstruction(AmqpsConnection.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedAmqpConnection)), (mock, context) -> AmqpsConnectionConstructionContexts.add(context));
+        BinaryConstruction = mockConstruction(Binary.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedBinaryData)), (mock, context) -> BinaryConstructionContexts.add(context));
+    }
+
+    @org.junit.After
+    public void closeMocks() throws Throwable
+    {
+        try
+        {
+            for (org.junit.function.ThrowingRunnable check : mockChecks) check.run();
+        }
+        finally
+        {
+            if (queueConstruction != null) queueConstruction.close();
+            if (objectLockConstruction != null) objectLockConstruction.close();
+            if (BinaryConstruction != null) BinaryConstruction.close();
+            if (AmqpsConnectionConstruction != null) AmqpsConnectionConstruction.close();
+            if (AmqpMessageConstruction != null) AmqpMessageConstruction.close();
+        }
+    }
+
     private static final String TEST_SCOPE_ID = "testScopeID";
     private static final String TEST_HOST_NAME = "testHostName";
     private static final String TEST_REGISTRATION_ID = "testRegistrationId";
     private static final String TEST_OPERATION_ID = "testOperationId";
 
-    @Mocked
     private AmqpsConnection mockedAmqpConnection;
 
-    @Mocked
     private SSLContext mockedSSLContext;
 
-    @Mocked
     private ResponseCallback mockedResponseCallback;
 
-    @Mocked
     private AmqpMessage mockedAmqpMessage;
 
-    @Mocked
-    private final LinkedBlockingQueue<AmqpMessage> mockedQueueMessage = new LinkedBlockingQueue<>();
+    private final LinkedBlockingQueue<AmqpMessage> mockedQueueMessage = mock(LinkedBlockingQueue.class);
 
-    @Mocked
     private byte[] mockedData;
 
-    @Mocked
     private Binary mockedBinaryData;
 
-    @Mocked
-    private final ObjectLock mockedObjectLock = new ObjectLock();
+    private final ObjectLock mockedObjectLock = mock(ObjectLock.class);
 
-    @Mocked
     private SaslHandler mockedSaslHandler;
 
     private void setupSendReceiveMocks() throws Exception
     {
-        new NonStrictExpectations()
-        {
-            {
-                new AmqpMessage();
-                result = mockedAmqpMessage;
-
-                mockedAmqpConnection.sendAmqpMessage(mockedAmqpMessage);
-
-                mockedObjectLock.waitLock(anyLong);
-
-                mockedQueueMessage.size();
-                result = 1;
-
-                mockedQueueMessage.remove();
-                result = mockedAmqpMessage;
-
-                mockedAmqpMessage.getAmqpBody();
-                result = mockedData;
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).sendAmqpMessage(AmqpMessageConstruction.constructed().get(0)));
+        mockChecks.add(() -> verify(mockedObjectLock, times(1)).waitLock(anyLong()));
+        doReturn(1).when(mockedQueueMessage).size();
+        doReturn(mockedAmqpMessage).when(mockedQueueMessage).remove();
+        doReturn(mockedData).when(mockedAmqpMessage).getAmqpBody();
     }
 
     // SRS_ContractAPIAmqp_07_001: [The constructor shall save the scope id and hostname.]
     @Test
-    public void constructorSucceeds() throws ProvisioningDeviceClientException
+    public void constructorSucceeds() throws Exception
     {
         //arrange
 
@@ -103,13 +118,13 @@ public class ProvisioningAmqpOperationsTest
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
 
         //assert
-        assertEquals(TEST_SCOPE_ID, Deencapsulation.getField(provisioningAmqpOperations, "idScope"));
-        assertEquals(TEST_HOST_NAME, Deencapsulation.getField(provisioningAmqpOperations, "hostName"));
+        assertEquals(TEST_SCOPE_ID, TestReflection.getField(provisioningAmqpOperations, "idScope"));
+        assertEquals(TEST_HOST_NAME, TestReflection.getField(provisioningAmqpOperations, "hostName"));
     }
 
     // SRS_ProvisioningAmqpOperations_07_002: [The constructor shall throw ProvisioningDeviceClientException if either scopeId and hostName are null or empty.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void constructorThrowsOnNullScopeId() throws ProvisioningDeviceClientException
+    public void constructorThrowsOnNullScopeId() throws Exception
     {
         //arrange
 
@@ -121,7 +136,7 @@ public class ProvisioningAmqpOperationsTest
 
     // SRS_ProvisioningAmqpOperations_07_002: [The constructor shall throw ProvisioningDeviceClientException if either scopeId and hostName are null or empty.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void constructorThrowsOnNullHostName() throws ProvisioningDeviceClientException
+    public void constructorThrowsOnNullHostName() throws Exception
     {
         //arrange
 
@@ -149,22 +164,11 @@ public class ProvisioningAmqpOperationsTest
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.open();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).open());
 
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.isConnected();
-                result = true;
-            }
-        };
+        doReturn(true).when(mockedAmqpConnection).isConnected();
 
         //act
         boolean isConnected = provisioningAmqpOperations.isAmqpConnected();
@@ -175,7 +179,7 @@ public class ProvisioningAmqpOperationsTest
 
     // SRS_ProvisioningAmqpOperations_07_004: [open shall throw ProvisioningDeviceClientException if either registrationId or sslContext are null or empty.]
     @Test (expected = ProvisioningDeviceConnectionException.class)
-    public void openThrowsOnNullRegistrationId() throws ProvisioningDeviceClientException
+    public void openThrowsOnNullRegistrationId() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
@@ -188,7 +192,7 @@ public class ProvisioningAmqpOperationsTest
 
     // SRS_ProvisioningAmqpOperations_07_004: [open shall throw ProvisioningDeviceClientException if either registrationId or sslContext are null or empty.]
     @Test (expected = ProvisioningDeviceConnectionException.class)
-    public void openThrowsOnEmptyRegistrationId() throws ProvisioningDeviceClientException
+    public void openThrowsOnEmptyRegistrationId() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
@@ -201,7 +205,7 @@ public class ProvisioningAmqpOperationsTest
 
     // SRS_ProvisioningAmqpOperations_07_004: [open shall throw ProvisioningDeviceClientException if either registrationId or sslContext are null or empty.]
     @Test (expected = ProvisioningDeviceConnectionException.class)
-    public void openThrowsOnNullSSLContext() throws ProvisioningDeviceClientException
+    public void openThrowsOnNullSSLContext() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
@@ -214,19 +218,13 @@ public class ProvisioningAmqpOperationsTest
 
     // SRS_ProvisioningAmqpOperations_07_004: [open shall throw ProvisioningDeviceClientException if either registrationId or sslContext are null or empty.]
     @Test (expected = ProvisioningDeviceConnectionException.class)
-    public void openThrowsOnOpenFailure() throws ProvisioningDeviceClientException, IOException
+    public void openThrowsOnOpenFailure() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.open();
-                result = new Exception();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        doAnswer(invocation -> { throw new Exception(); }).when(mockedAmqpConnection).open();
 
         //act
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
@@ -234,54 +232,32 @@ public class ProvisioningAmqpOperationsTest
 
     // SRS_ProvisioningAmqpOperations_07_005: [This method shall construct the Link Address with /<scopeId>/registrations/<registrationId>.]
     @Test
-    public void openSucceeds() throws ProvisioningDeviceClientException, IOException
+    public void openSucceeds() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.open();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).open());
 
         //act
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedAmqpConnection.open();
-                times = 1;
-            }
-        };
+        verify(mockedAmqpConnection, times(1)).open();
     }
 
     @Test (expected = IOException.class)
-    public void closeThrowsIoException() throws ProvisioningDeviceClientException, IOException
+    public void closeThrowsIoException() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.open();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).open());
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.close();
-                result = new IOException();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        doAnswer(invocation -> { throw new IOException(); }).when(mockedAmqpConnection).close();
 
         //act
         provisioningAmqpOperations.close();
@@ -292,35 +268,24 @@ public class ProvisioningAmqpOperationsTest
     // SRS_ProvisioningAmqpOperations_07_007: [If amqpConnection is null, this method shall do nothing.]
     // SRS_ProvisioningAmqpOperations_07_008: [This method shall call close on amqpConnection.]
     @Test
-    public void closeSucceeds() throws ProvisioningDeviceClientException, IOException
+    public void closeSucceeds() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.open();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).open());
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
 
         //act
         provisioningAmqpOperations.close();
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedAmqpConnection.close();
-                times = 1;
-            }
-        };
+        verify(mockedAmqpConnection, times(1)).close();
     }
 
     // SRS_ProvisioningAmqpOperations_07_015: [sendStatusMessage shall throw ProvisioningDeviceClientException if either operationId or responseCallback are null or empty.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void sendStatusThrowsOnOperationIdNull() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void sendStatusThrowsOnOperationIdNull() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
@@ -333,7 +298,7 @@ public class ProvisioningAmqpOperationsTest
 
     // SRS_ProvisioningAmqpOperations_07_015: [sendStatusMessage shall throw ProvisioningDeviceClientException if either operationId or responseCallback are null or empty.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void sendStatusThrowsOnOperationIdEmpty() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void sendStatusThrowsOnOperationIdEmpty() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
@@ -346,7 +311,7 @@ public class ProvisioningAmqpOperationsTest
 
     // SRS_ProvisioningAmqpOperations_07_015: [sendStatusMessage shall throw ProvisioningDeviceClientException if either operationId or responseCallback are null or empty.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void sendStatusThrowsOnResponseCallbackNull() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void sendStatusThrowsOnResponseCallbackNull() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
@@ -364,13 +329,8 @@ public class ProvisioningAmqpOperationsTest
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.open();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).open());
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
 
         setupSendReceiveMocks();
@@ -386,18 +346,13 @@ public class ProvisioningAmqpOperationsTest
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.open();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).open());
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
 
         setupSendReceiveMocks();
 
-        Deencapsulation.setField(provisioningAmqpOperations, "messageSendFailedExceptionMessage", "someError");
+        TestReflection.setField(provisioningAmqpOperations, "messageSendFailedExceptionMessage", "someError");
 
         //act
         provisioningAmqpOperations.sendStatusMessage(TEST_OPERATION_ID, mockedResponseCallback, null);
@@ -409,27 +364,12 @@ public class ProvisioningAmqpOperationsTest
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.open();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).open());
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
 
-        new NonStrictExpectations()
-        {
-            {
-                new AmqpMessage();
-                result = mockedAmqpMessage;
-
-                mockedAmqpConnection.sendAmqpMessage(mockedAmqpMessage);
-
-                mockedObjectLock.waitLock(anyLong);
-                result = new InterruptedException();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).sendAmqpMessage(AmqpMessageConstruction.constructed().get(0)));
+        doAnswer(invocation -> { throw new InterruptedException(); }).when(mockedObjectLock).waitLock(anyLong());
 
         //act
         provisioningAmqpOperations.sendStatusMessage(TEST_OPERATION_ID, mockedResponseCallback, null);
@@ -439,26 +379,19 @@ public class ProvisioningAmqpOperationsTest
 
     // SRS_ProvisioningAmqpOperations_07_018: [This method shall throw ProvisioningDeviceClientException if any failure is encountered.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void sendStatusMessageThrowsOnSendAmqpMessage() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void sendStatusMessageThrowsOnSendAmqpMessage() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener) any);
-                mockedAmqpConnection.open();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).open());
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
 
-        new NonStrictExpectations()
+        AmqpMessageConstruction.close();
+        AmqpMessageConstruction = mockConstruction(AmqpMessage.class, (mock, context) ->
         {
-            {
-                new AmqpMessage();
-                result = new Exception();
-            }
-        };
+            throw new Exception();
+        });
 
         //act
         provisioningAmqpOperations.sendStatusMessage(TEST_OPERATION_ID, mockedResponseCallback, null);
@@ -468,7 +401,7 @@ public class ProvisioningAmqpOperationsTest
 
     // SRS_ProvisioningAmqpOperations_07_009: [sendRegisterMessage shall throw ProvisioningDeviceClientException if either responseCallback is null.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void sendRegisterMessageThrowsOnResponseCallbackNull() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void sendRegisterMessageThrowsOnResponseCallbackNull() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
@@ -485,24 +418,12 @@ public class ProvisioningAmqpOperationsTest
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.open();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).open());
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.sendAmqpMessage(mockedAmqpMessage);
-
-                mockedAmqpConnection.isConnected();
-                result = new InterruptedException();
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, never()).sendAmqpMessage(any(AmqpMessage.class)));
+        doAnswer(invocation -> { throw new InterruptedException(); }).when(mockedAmqpConnection).isConnected();
 
         //act
         provisioningAmqpOperations.sendRegisterMessage(mockedResponseCallback, null, null);
@@ -517,15 +438,9 @@ public class ProvisioningAmqpOperationsTest
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.open();
-                mockedAmqpConnection.isConnected();
-                result = true;
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).open());
+        doReturn(true).when(mockedAmqpConnection).isConnected();
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
 
         setupSendReceiveMocks();
@@ -541,20 +456,14 @@ public class ProvisioningAmqpOperationsTest
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
-        new NonStrictExpectations()
-        {
-            {
-                mockedAmqpConnection.setListener((AmqpListener)any);
-                mockedAmqpConnection.open();
-                mockedAmqpConnection.isConnected();
-                result = true;
-            }
-        };
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).setListener(nullable(AmqpListener.class)));
+        mockChecks.add(() -> verify(mockedAmqpConnection, times(1)).open());
+        doReturn(true).when(mockedAmqpConnection).isConnected();
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
 
         setupSendReceiveMocks();
 
-        Deencapsulation.setField(provisioningAmqpOperations, "messageSendFailedExceptionMessage", "someError");
+        TestReflection.setField(provisioningAmqpOperations, "messageSendFailedExceptionMessage", "someError");
 
         //act
         provisioningAmqpOperations.sendRegisterMessage(mockedResponseCallback, null, null);
@@ -566,7 +475,7 @@ public class ProvisioningAmqpOperationsTest
     // SRS_ProvisioningAmqpOperations_07_013: [This method shall add the message to a message queue.]
     // SRS_ProvisioningAmqpOperations_07_014: [This method shall then Notify the receiveLock.]
     @Test
-    public void MessageReceivedSucceeds() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void MessageReceivedSucceeds() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
@@ -575,18 +484,12 @@ public class ProvisioningAmqpOperationsTest
         provisioningAmqpOperations.messageReceived(mockedAmqpMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedObjectLock.notifyLock();
-                times = 1;
-            }
-        };
+        verify(mockedObjectLock, times(1)).notifyLock();
     }
 
     // SRS_ProvisioningAmqpOperations_34_020: [If the provided sasl handler is null, this function shall open the underlying amqpConnection synchronously.]
     @Test
-    public void openOpensAmqpConnectionSynchronouslyWithoutSaslHandler() throws ProvisioningDeviceClientException, IOException
+    public void openOpensAmqpConnectionSynchronouslyWithoutSaslHandler() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
@@ -595,20 +498,13 @@ public class ProvisioningAmqpOperationsTest
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, null, false);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedAmqpConnection.open();
-                times = 1;
-                mockedAmqpConnection.openAmqpAsync();
-                times = 0;
-            }
-        };
+        verify(mockedAmqpConnection, times(1)).open();
+        verify(mockedAmqpConnection, times(0)).openAmqpAsync();
     }
 
     // SRS_ProvisioningAmqpOperations_34_019: [If the provided sasl handler is not null, this function shall open the underlying amqpConnection asynchronously.]
     @Test
-    public void openOpensAmqpConnectionAsynchronouslyWithSaslHandler() throws ProvisioningDeviceClientException, IOException
+    public void openOpensAmqpConnectionAsynchronouslyWithSaslHandler() throws Exception
     {
         //arrange
         ProvisioningAmqpOperations provisioningAmqpOperations = new ProvisioningAmqpOperations(TEST_SCOPE_ID, TEST_HOST_NAME);
@@ -617,14 +513,7 @@ public class ProvisioningAmqpOperationsTest
         provisioningAmqpOperations.open(TEST_REGISTRATION_ID, mockedSSLContext, mockedSaslHandler, false);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedAmqpConnection.open();
-                times = 0;
-                mockedAmqpConnection.openAmqpAsync();
-                times = 1;
-            }
-        };
+        verify(mockedAmqpConnection, times(0)).open();
+        verify(mockedAmqpConnection, times(1)).openAmqpAsync();
     }
 }

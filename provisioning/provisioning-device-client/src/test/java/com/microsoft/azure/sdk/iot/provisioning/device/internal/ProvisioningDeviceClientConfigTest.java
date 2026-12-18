@@ -7,11 +7,13 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.internal;
 
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import com.microsoft.azure.sdk.iot.provisioning.device.ProvisioningDeviceClientRegistrationCallback;
 import com.microsoft.azure.sdk.iot.provisioning.device.ProvisioningDeviceClientTransportProtocol;
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.ProvisioningDeviceClientConfig;
 import com.microsoft.azure.sdk.iot.provisioning.security.SecurityProvider;
-import mockit.Mocked;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -23,15 +25,22 @@ import static org.junit.Assert.assertNull;
  */
 public class ProvisioningDeviceClientConfigTest
 {
+
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockedSecurityProvider = mock(SecurityProvider.class, RETURNS_DEEP_STUBS);
+        mockedRegistrationCB = mock(ProvisioningDeviceClientRegistrationCallback.class, RETURNS_DEEP_STUBS);
+    }
+
     private static final String END_POINT = "testEndPoint";
     private static final String SCOPE_ID = "testScopeId";
     private static final ProvisioningDeviceClientTransportProtocol TEST_PROTOCOL = ProvisioningDeviceClientTransportProtocol.HTTPS;
     private static final String CUSTOM_PAYLOAD = "{ \"dpsCustomPayload\": \"dataValue\" }";
 
-    @Mocked
     SecurityProvider mockedSecurityProvider;
 
-    @Mocked
     ProvisioningDeviceClientRegistrationCallback mockedRegistrationCB;
 
     //SRS_ProvisioningDeviceClientConfig_25_008: [ This method shall retrieve ProvisioningDeviceClientTransportProtocol. ]

@@ -6,8 +6,13 @@
 package com.microsoft.azure.sdk.iot.provisioning.service.exceptions;
 
 import com.microsoft.azure.sdk.iot.provisioning.service.exceptions.*;
-import mockit.integration.junit4.JMockit;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import org.junit.runner.RunWith;
 
 import static org.hamcrest.CoreMatchers.is;
@@ -18,13 +23,12 @@ import static org.junit.Assert.assertThat;
  * Unit test for ProvisioningServiceClient Exception Manager
  * 100% methods, 100% lines covered
  */
-@RunWith(JMockit.class)
 public class ProvisioningServiceClientExceptionManagerTest
 {
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_001: [The function shall throw ProvisioningServiceClientBadFormatException if the response status equal 400]
     // Assert
     @Test (expected = ProvisioningServiceClientBadFormatException.class)
-    public void httpResponseVerification400() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification400() throws Exception
     {
         // Arrange
         final int status = 400;
@@ -36,7 +40,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_002: [The function shall throw ProvisioningServiceClientUnathorizedException if the response status equal 401]
     // Assert
     @Test (expected = ProvisioningServiceClientUnathorizedException.class)
-    public void httpResponseVerification401() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification401() throws Exception
     {
         // Arrange
         final int status = 401;
@@ -48,7 +52,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_004: [The function shall throw ProvisioningServiceClientNotFoundException if the response status equal 404]
     // Assert
     @Test (expected = ProvisioningServiceClientNotFoundException.class)
-    public void httpResponseVerification404() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification404() throws Exception
     {
         // Arrange
         final int status = 404;
@@ -61,7 +65,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_005: [The function shall throw ProvisioningServiceClientPreconditionFailedException if the response status equal 412]
     // Assert
     @Test (expected = ProvisioningServiceClientPreconditionFailedException.class)
-    public void httpResponseVerification412() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification412() throws Exception
     {
         // Arrange
         final int status = 412;
@@ -74,7 +78,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_006: [The function shall throw ProvisioningServiceClientTooManyRequestsException if the response status equal 429]
     // Assert
     @Test (expected = ProvisioningServiceClientTooManyRequestsException.class)
-    public void httpResponseVerification429() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification429() throws Exception
     {
         // Arrange
         final int status = 429;
@@ -87,7 +91,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_007: [The function shall throw ProvisioningServiceClientInternalServerErrorException if the response status equal 500]
     // Assert
     @Test (expected = ProvisioningServiceClientInternalServerErrorException.class)
-    public void httpResponseVerification500() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification500() throws Exception
     {
         // Arrange
         final int status = 500;
@@ -100,7 +104,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_011: [The function shall throw ProvisioningServiceClientUnknownException if the response status none of them above and greater than 300 copying the error reason to the exception]
     // Assert
     @Test (expected = ProvisioningServiceClientServiceException.class)
-    public void httpResponseVerification301ErrorReasonOk() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification301ErrorReasonOk() throws Exception
     {
         // Arrange
         final int status = 301;
@@ -113,7 +117,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_011: [The function shall throw ProvisioningServiceClientUnknownException if the response status none of them above and greater than 300 copying the error reason to the exception]
     // Assert
     @Test (expected = ProvisioningServiceClientServiceException.class)
-    public void httpResponseVerification301ErrorReasonNull() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification301ErrorReasonNull() throws Exception
     {
         // Arrange
         final int status = 301;
@@ -126,7 +130,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_011: [The function shall throw ProvisioningServiceClientUnknownException if the response status none of them above and greater than 300 copying the error reason to the exception]
     // Assert
     @Test (expected = ProvisioningServiceClientServiceException.class)
-    public void httpResponseVerification301ErrorInvalidEmptyReason() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification301ErrorInvalidEmptyReason() throws Exception
     {
         // Arrange
         final int status = 301;
@@ -138,7 +142,7 @@ public class ProvisioningServiceClientExceptionManagerTest
 
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_012: [The function shall return without exception if the response status equal or less than 300]
     @Test
-    public void httpResponseVerification300() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification300() throws Exception
     {
         // Arrange
         final int status = 300;
@@ -156,7 +160,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_013: [If the errorReason contains a reason message, the function must print this reason in the error message]
     // Assert
     @Test
-    public void httpResponseVerification301WithErrorReason() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification301WithErrorReason() throws Exception
     {
         // Arrange
         final int status = 301;
@@ -183,7 +187,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_013: [If the errorReason contains a reason message, the function must print this reason in the error message]
     // Assert
     @Test
-    public void httpResponseVerification400WithErrorReason() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification400WithErrorReason() throws Exception
     {
         // Arrange
         final int status = 400;
@@ -205,7 +209,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_013: [If the errorReason contains a reason message, the function must print this reason in the error message]
     // Assert
     @Test
-    public void httpResponseVerification400WithNULLErrorReason() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification400WithNULLErrorReason() throws Exception
     {
         // Arrange
         final int status = 400;
@@ -227,7 +231,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_013: [If the errorReason contains a reason message, the function must print this reason in the error message]
     // Assert
     @Test
-    public void httpResponseVerification400WithEmptyErrorReason() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification400WithEmptyErrorReason() throws Exception
     {
         // Arrange
         final int status = 400;
@@ -249,7 +253,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_013: [If the errorReason contains a reason message, the function must print this reason in the error message]
     // Assert
     @Test
-    public void httpResponseVerification400WithMessageAndException() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification400WithMessageAndException() throws Exception
     {
         // Arrange
         final int status = 400;
@@ -271,7 +275,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_013: [If the errorReason contains a reason message, the function must print this reason in the error message]
     // Assert
     @Test
-    public void httpResponseVerification400WithInnerMessageAndException() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification400WithInnerMessageAndException() throws Exception
     {
         // Arrange
         final int status = 400;
@@ -293,7 +297,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Tests_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_013: [If the errorReason contains a reason message, the function must print this reason in the error message]
     // Assert
     @Test
-    public void httpResponseVerification400WithoutMessage() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerification400WithoutMessage() throws Exception
     {
         // Arrange
         final int status = 400;
@@ -315,7 +319,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Codes_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_015: [The function shall throw ProvisioningServiceClientBadUsageException or one of its child if the response status is in the interval of 400 and 499]
     // Assert
     @Test
-    public void httpResponseVerificationUnknownBadUsageReason() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerificationUnknownBadUsageReason() throws Exception
     {
         // Arrange
         final int status = 499;
@@ -337,7 +341,7 @@ public class ProvisioningServiceClientExceptionManagerTest
     // Codes_SRS_SERVICE_SDK_JAVA_PROVISIONINGSERVICECLIENTEXCEPTIONMANAGER_21_016: [The function shall throw ProvisioningServiceClientTransientException or one of its child if the response status is in the interval of 500 and 599]
     // Assert
     @Test
-    public void httpResponseVerificationUnknownTransientReason() throws ProvisioningServiceClientServiceException
+    public void httpResponseVerificationUnknownTransientReason() throws Exception
     {
         // Arrange
         final int status = 599;

@@ -5,10 +5,10 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.transport.https;
 
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
+import org.junit.Test;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -20,13 +20,12 @@ import static org.junit.Assert.assertThat;
 
 /** Unit tests for HttpResponse.
  * Coverage - 77% Method, 75% Line */
-@RunWith(JMockit.class)
 public class HttpsResponseTest
 {
     // Tests_SRS_HTTPSRESPONSE_25_001: [The constructor shall store the input arguments so that the getters can return them later.]
     // Tests_SRS_HTTPSRESPONSE_25_002: [The function shall return the status code given in the constructor.]
     @Test
-    public void getStatusReturnsStatus()
+    public void getStatusReturnsStatus() throws Exception
     {
         // Arrange
         final int status = 200;
@@ -43,7 +42,7 @@ public class HttpsResponseTest
     // Tests_SRS_HTTPSRESPONSE_25_001: [The constructor shall store the input arguments so that the getters can return them later.]
     // Tests_SRS_HTTPSRESPONSE_25_003: [The function shall return a copy of the body given in the constructor.]
     @Test
-    public void getBodyReturnsCopyOfBody()
+    public void getBodyReturnsCopyOfBody() throws Exception
     {
         // Arrange
         final int status = 200;
@@ -62,7 +61,7 @@ public class HttpsResponseTest
     // Tests_SRS_HTTPSRESPONSE_25_001: [The constructor shall store the input arguments so that the getters can return them later.]
     // Tests_SRS_HTTPSRESPONSE_25_004: [The function shall return a comma-separated list of the values associated with the header field name.]
     @Test
-    public void getHeaderFieldReturnsHeaderField()
+    public void getHeaderFieldReturnsHeaderField() throws Exception
     {
         // Arrange
         final int status = 200;
@@ -86,7 +85,7 @@ public class HttpsResponseTest
 
     // Tests_SRS_HTTPSRESPONSE_25_005: [The function shall match the header field name in a case-insensitive manner.]
     @Test
-    public void getHeaderFieldMatchesCaseInsensitive()
+    public void getHeaderFieldMatchesCaseInsensitive() throws Exception
     {
         // Arrange
         final int status = 200;
@@ -112,7 +111,7 @@ public class HttpsResponseTest
     // Tests_SRS_HTTPSRESPONSE_25_006: [If a value could not be found for the given header field name, the function shall throw an IllegalArgumentException.]
     // Assert
     @Test(expected = IllegalArgumentException.class)
-    public void getHeaderFieldRejectsInvalidFieldName() throws IllegalArgumentException
+    public void getHeaderFieldRejectsInvalidFieldName() throws Exception
     {
         // Arrange
         final int status = 200;
@@ -128,7 +127,7 @@ public class HttpsResponseTest
     // Tests_SRS_HTTPSRESPONSE_25_001: [The constructor shall store the input arguments so that the getters can return them later.]
     // Tests_SRS_HTTPSRESPONSE_25_007: [The function shall return the error reason given in the constructor.]
     @Test
-    public void getErrorReasonReturnsErrorReason()
+    public void getErrorReasonReturnsErrorReason() throws Exception
     {
         // Arrange
         final int status = 200;

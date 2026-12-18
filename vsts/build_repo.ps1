@@ -12,40 +12,43 @@ else
     Write-Host "Pull request build detected"
 }
 
-# Set the Java home equal to the Java version under test. Currently, Azure Devops hosted agents only support Java 8, 11 and 17
-# Since they are the current Java LTS versions
-if (($env:JAVA_VERSION).equals("8"))
+$javaHomeVariable = "JAVA_HOME_$($env:JAVA_VERSION)_X64"
+$javaHome = [Environment]::GetEnvironmentVariable($javaHomeVariable)
+if ([string]::IsNullOrWhiteSpace($javaHome))
 {
-    # see here for where this env var comes from: https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md#java
-    $env:JAVA_HOME=$env:JAVA_HOME_8_X64
+    Write-Error "No JDK installation configured in $javaHomeVariable"
+    exit 1
+}
+$env:JAVA_HOME = $javaHome
 
-    if ($isPullRequestBuild.equals("true"))
-    {
-        Write-Host "Skipping e2e tests since only Java 11 runs e2e tests during a pull request build"
-        mvn install -DskipIntegrationTests -T 2C --batch-mode -q
-    }
-    else
-    {
-        mvn -DRUN_PROVISIONING_TESTS="$Env:runProvisioningTests" -DRUN_DIGITAL_TESTS="$Env:runDigitalTwinTests" -DRUN_IOTHUB_TESTS="$Env:runIotHubTests" -DIS_PULL_REQUEST="$isPullRequestBuild" install -T 2C --batch-mode -q
-    }
-}
-elseif (($env:JAVA_VERSION).equals("11"))
+$mavenArguments = @(
+    "install",
+    "-DskipUnitTests=false",
+    "-DskipTests=false",
+    "-Dmaven.test.skip=false",
+    "-T", "2C",
+    "--batch-mode", "-q"
+)
+
+if ($env:JAVA_VERSION -eq "8" -and $isPullRequestBuild -eq "true")
 {
-    $env:JAVA_HOME=$env:JAVA_HOME_11_X64
-    mvn -DRUN_PROVISIONING_TESTS="$Env:runProvisioningTests" -DRUN_DIGITAL_TESTS="$Env:runDigitalTwinTests" -DRUN_IOTHUB_TESTS="$Env:runIotHubTests" -DIS_PULL_REQUEST="$isPullRequestBuild" install -T 2C -DskipUnitTests --batch-mode -q
-}
-elseif (($env:JAVA_VERSION).equals("17"))
-{
-    $env:JAVA_HOME=$env:JAVA_HOME_17_X64
-    mvn -DRUN_PROVISIONING_TESTS="$Env:runProvisioningTests" -DRUN_DIGITAL_TESTS="$Env:runDigitalTwinTests" -DRUN_IOTHUB_TESTS="$Env:runIotHubTests" -DIS_PULL_REQUEST="$isPullRequestBuild" install -T 2C -DskipUnitTests `-Dmaven.javadoc.skip=true --batch-mode -q
-}
-elseif (($env:JAVA_VERSION).equals("21"))
-{
-    $env:JAVA_HOME=$env:JAVA_HOME_21_X64
-    mvn -DRUN_PROVISIONING_TESTS="$Env:runProvisioningTests" -DRUN_DIGITAL_TESTS="$Env:runDigitalTwinTests" -DRUN_IOTHUB_TESTS="$Env:runIotHubTests" -DIS_PULL_REQUEST="$isPullRequestBuild" install -T 2C -DskipUnitTests `-Dmaven.javadoc.skip=true --batch-mode -q
+    Write-Host "Skipping e2e tests for Java 8 during a pull request build"
+    $mavenArguments += "-DskipIntegrationTests"
 }
 else
 {
-    Write-Host "Unrecognized or unsupported JDK version: " $env:JAVA_VERSION
-    exit -1
+    $mavenArguments += @(
+        "-DRUN_PROVISIONING_TESTS=$Env:runProvisioningTests",
+        "-DRUN_DIGITAL_TESTS=$Env:runDigitalTwinTests",
+        "-DRUN_IOTHUB_TESTS=$Env:runIotHubTests",
+        "-DIS_PULL_REQUEST=$isPullRequestBuild"
+    )
 }
+
+if ([int]$env:JAVA_VERSION -ge 17)
+{
+    $mavenArguments += "-Dmaven.javadoc.skip=true"
+}
+
+mvn @mavenArguments
+exit $LASTEXITCODE

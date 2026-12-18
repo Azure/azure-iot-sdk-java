@@ -6,8 +6,13 @@ package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.microsoft.azure.sdk.iot.provisioning.service.configs.BulkEnrollmentOperationError;
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 
 import static org.junit.Assert.*;
 
@@ -35,7 +40,7 @@ public class BulkEnrollmentOperationErrorTest
 
     /* SRS_DEVICE_REGISTRATION_OPERATION_ERROR_21_001: [The getRegistrationId shall return the stored registrationId.] */
     @Test
-    public void getRegistrationIdReturnsRegistrationId()
+    public void getRegistrationIdReturnsRegistrationId() throws Exception
     {
         // arrange
         BulkEnrollmentOperationError bulkEnrollmentOperationError = makeBulkEnrollmentOperationError(VALID_ERROR_JSON_1);
@@ -49,7 +54,7 @@ public class BulkEnrollmentOperationErrorTest
 
     /* SRS_DEVICE_REGISTRATION_OPERATION_ERROR_21_002: [The getErrorCode shall return the stored errorCode.] */
     @Test
-    public void getErrorCodeReturnsErrorCode()
+    public void getErrorCodeReturnsErrorCode() throws Exception
     {
         // arrange
         BulkEnrollmentOperationError bulkEnrollmentOperationError = makeBulkEnrollmentOperationError(VALID_ERROR_JSON_1);
@@ -63,7 +68,7 @@ public class BulkEnrollmentOperationErrorTest
 
     /* SRS_DEVICE_REGISTRATION_OPERATION_ERROR_21_003: [The getErrorStatus shall return the stored errorStatus.] */
     @Test
-    public void getErrorStatusReturnsErrorStatus()
+    public void getErrorStatusReturnsErrorStatus() throws Exception
     {
         // arrange
         BulkEnrollmentOperationError bulkEnrollmentOperationError = makeBulkEnrollmentOperationError(VALID_ERROR_JSON_1);
@@ -77,7 +82,7 @@ public class BulkEnrollmentOperationErrorTest
 
     /* SRS_DEVICE_REGISTRATION_OPERATION_ERROR_21_005: [The validateError shall throw IllegalArgumentException if the errorCode is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void validateErrorThrowsOnNullErrorCode()
+    public void validateErrorThrowsOnNullErrorCode() throws Exception
     {
         // arrange
         final String json =
@@ -88,32 +93,32 @@ public class BulkEnrollmentOperationErrorTest
         BulkEnrollmentOperationError bulkEnrollmentOperationError = makeBulkEnrollmentOperationError(json);
 
         // act
-        Deencapsulation.invoke(bulkEnrollmentOperationError, "validateError");
+        TestReflection.invoke(bulkEnrollmentOperationError, "validateError");
 
         // assert
     }
 
     /* SRS_DEVICE_REGISTRATION_OPERATION_ERROR_21_006: [The validateError shall do nothing if all parameters in the class are correct.] */
     @Test
-    public void validateErrorSucceeded()
+    public void validateErrorSucceeded() throws Exception
     {
         // arrange
         BulkEnrollmentOperationError bulkEnrollmentOperationError = makeBulkEnrollmentOperationError(VALID_ERROR_JSON_1);
 
         // act
-        Deencapsulation.invoke(bulkEnrollmentOperationError, "validateError");
+        TestReflection.invoke(bulkEnrollmentOperationError, "validateError");
 
         // assert
     }
 
     /* SRS_DEVICE_REGISTRATION_OPERATION_ERROR_21_007: [The BulkEnrollmentOperationResult shall provide an empty constructor to make GSON happy.] */
     @Test
-    public void emptyConstructorSucceeded()
+    public void emptyConstructorSucceeded() throws Exception
     {
         // arrange
 
         // act
-        BulkEnrollmentOperationError bulkEnrollmentOperationError =  Deencapsulation.newInstance(BulkEnrollmentOperationError.class);
+        BulkEnrollmentOperationError bulkEnrollmentOperationError =  TestReflection.newInstance(BulkEnrollmentOperationError.class);
 
         // assert
         assertNotNull(bulkEnrollmentOperationError);

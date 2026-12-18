@@ -7,13 +7,13 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device;
 
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import com.microsoft.azure.sdk.iot.provisioning.device.AdditionalData;
-import mockit.integration.junit4.JMockit;
 import org.junit.Test;
-import org.junit.runner.RunWith;
 import static org.junit.Assert.assertSame;
 
-@RunWith(JMockit.class)
 public class AdditionalDataTest
 {
     private static final String TEST_CUSTOM_PAYLOAD = "{ \"a\" : 1 }";

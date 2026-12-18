@@ -5,8 +5,9 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp;
 
-import mockit.Expectations;
-import mockit.Mocked;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import org.apache.qpid.proton.engine.Connection;
 import org.apache.qpid.proton.engine.EndpointState;
 import org.apache.qpid.proton.engine.Event;
@@ -17,78 +18,69 @@ import org.junit.Test;
 
 public class ErrorLoggingBaseHandlerWithCleanupTest
 {
-    @Mocked Event mockEvent;
-    @Mocked
+    private final java.util.List<org.junit.function.ThrowingRunnable> mockChecks = new java.util.ArrayList<>();
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockEvent = mock(Event.class, RETURNS_DEEP_STUBS);
+        mockReactor = mock(Reactor.class, RETURNS_DEEP_STUBS);
+        mockConnection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        mockSession = mock(Session.class, RETURNS_DEEP_STUBS);
+        mockLink = mock(Link.class, RETURNS_DEEP_STUBS);
+    }
+
+    @org.junit.After
+    public void closeMocks() throws Throwable
+    {
+        try
+        {
+            for (org.junit.function.ThrowingRunnable check : mockChecks) check.run();
+        }
+        finally
+        {
+
+        }
+    }
+
+    Event mockEvent;
     Reactor mockReactor;
-    @Mocked
     Connection mockConnection;
-    @Mocked
     Session mockSession;
-    @Mocked
     Link mockLink;
 
     @Test
-    public void onConnectionLocalCloseStopsReactorIfConnectionClosedRemotely()
+    public void onConnectionLocalCloseStopsReactorIfConnectionClosedRemotely() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getConnection();
-                result = mockConnection;
-                mockConnection.getRemoteState();
-                result = EndpointState.CLOSED;
-                mockEvent.getReactor();
-                result = mockReactor;
-                mockReactor.stop();
-                times = 1;
-            }
-        };
+        doReturn(mockConnection).when(mockEvent).getConnection();
+        doReturn(EndpointState.CLOSED).when(mockConnection).getRemoteState();
+        doReturn(mockReactor).when(mockEvent).getReactor();
+        mockChecks.add(() -> verify(mockReactor, times(1)).stop());
 
         ErrorLoggingBaseHandlerWithCleanup handler = new ErrorLoggingBaseHandlerWithCleanup();
         handler.onConnectionLocalClose(mockEvent);
     }
 
     @Test
-    public void onConnectionLocalCloseStopsReactorIfConnectionOpenRemotely()
+    public void onConnectionLocalCloseStopsReactorIfConnectionOpenRemotely() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getConnection();
-                result = mockConnection;
-                mockConnection.getRemoteState();
-                result = EndpointState.ACTIVE;
-                mockEvent.getReactor();
-                result = mockReactor;
-                times = 0;
-
-                mockReactor.stop();
-                times = 0;
-            }
-        };
+        doReturn(mockConnection).when(mockEvent).getConnection();
+        doReturn(EndpointState.ACTIVE).when(mockConnection).getRemoteState();
+        doReturn(mockReactor).when(mockEvent).getReactor();
+        mockChecks.add(() -> verify(mockReactor, times(0)).stop());
 
         ErrorLoggingBaseHandlerWithCleanup handler = new ErrorLoggingBaseHandlerWithCleanup();
         handler.onConnectionLocalClose(mockEvent);
     }
 
     @Test
-    public void onConnectionRemoteCloseStopsReactorIfConnectionLocallyClosed()
+    public void onConnectionRemoteCloseStopsReactorIfConnectionLocallyClosed() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getConnection();
-                result = mockConnection;
-                mockConnection.getLocalState();
-                result = EndpointState.CLOSED;
-                mockEvent.getReactor();
-                result = mockReactor;
-                mockReactor.stop();
-                times = 1;
-                mockConnection.close();
-                times = 0;
-            }
-        };
+        doReturn(mockConnection).when(mockEvent).getConnection();
+        doReturn(EndpointState.CLOSED).when(mockConnection).getLocalState();
+        doReturn(mockReactor).when(mockEvent).getReactor();
+        mockChecks.add(() -> verify(mockReactor, times(1)).stop());
+        mockChecks.add(() -> verify(mockConnection, times(0)).close());
 
         ErrorLoggingBaseHandlerWithCleanup handler = new ErrorLoggingBaseHandlerWithCleanup();
         handler.onConnectionRemoteClose(mockEvent);
@@ -96,165 +88,87 @@ public class ErrorLoggingBaseHandlerWithCleanupTest
 
     //Expect the handler to close the connection locally, but not the reactor yet
     @Test
-    public void onConnectionRemoteCloseIfConnectionLocallyOpen()
+    public void onConnectionRemoteCloseIfConnectionLocallyOpen() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getConnection();
-                result = mockConnection;
-                mockConnection.getLocalState();
-                result = EndpointState.ACTIVE;
-                mockEvent.getReactor();
-                result = mockReactor;
-                times = 0;
-
-                mockReactor.stop();
-                times = 0;
-
-                //shouldn't close reactor, but should locally close the connection
-                mockConnection.close();
-                times = 1;
-            }
-        };
+        doReturn(mockConnection).when(mockEvent).getConnection();
+        doReturn(EndpointState.ACTIVE).when(mockConnection).getLocalState();
+        doReturn(mockReactor).when(mockEvent).getReactor();
+        mockChecks.add(() -> verify(mockReactor, times(0)).stop());
+        mockChecks.add(() -> verify(mockConnection, times(1)).close());
 
         ErrorLoggingBaseHandlerWithCleanup handler = new ErrorLoggingBaseHandlerWithCleanup();
         handler.onConnectionRemoteClose(mockEvent);
     }
 
     @Test
-    public void onLinkLocalCloseClosesLocalSession()
+    public void onLinkLocalCloseClosesLocalSession() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getSession();
-                result = mockSession;
-
-                mockSession.close();
-                times = 1;
-            }
-        };
+        doReturn(mockSession).when(mockEvent).getSession();
+        mockChecks.add(() -> verify(mockSession, times(1)).close());
 
         ErrorLoggingBaseHandlerWithCleanup handler = new ErrorLoggingBaseHandlerWithCleanup();
         handler.onLinkLocalClose(mockEvent);
     }
 
     @Test
-    public void onSessionLocalCloseClosesLocalConnection()
+    public void onSessionLocalCloseClosesLocalConnection() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getConnection();
-                result = mockConnection;
-
-                mockConnection.close();
-                times = 1;
-            }
-        };
+        doReturn(mockConnection).when(mockEvent).getConnection();
+        mockChecks.add(() -> verify(mockConnection, times(1)).close());
 
         ErrorLoggingBaseHandlerWithCleanup handler = new ErrorLoggingBaseHandlerWithCleanup();
         handler.onSessionLocalClose(mockEvent);
     }
 
     @Test
-    public void onLinkRemoteCloseClosesLocalLink()
+    public void onLinkRemoteCloseClosesLocalLink() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getLink();
-                result = mockLink;
-
-                mockLink.getLocalState();
-                result = EndpointState.ACTIVE;
-
-                mockLink.close();
-                times = 1;
-            }
-        };
+        doReturn(mockLink).when(mockEvent).getLink();
+        doReturn(EndpointState.ACTIVE).when(mockLink).getLocalState();
+        mockChecks.add(() -> verify(mockLink, times(1)).close());
 
         ErrorLoggingBaseHandlerWithCleanup handler = new ErrorLoggingBaseHandlerWithCleanup();
         handler.onLinkRemoteClose(mockEvent);
     }
 
     @Test
-    public void onLinkRemoteCloseDoesNotCloseLocalLinkIfNotLocallyOpen()
+    public void onLinkRemoteCloseDoesNotCloseLocalLinkIfNotLocallyOpen() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getLink();
-                result = mockLink;
-
-                mockLink.getLocalState();
-                result = EndpointState.CLOSED;
-
-                mockLink.close();
-                times = 0;
-            }
-        };
+        doReturn(mockLink).when(mockEvent).getLink();
+        doReturn(EndpointState.CLOSED).when(mockLink).getLocalState();
+        mockChecks.add(() -> verify(mockLink, times(0)).close());
 
         ErrorLoggingBaseHandlerWithCleanup handler = new ErrorLoggingBaseHandlerWithCleanup();
         handler.onLinkRemoteClose(mockEvent);
     }
 
     @Test
-    public void onSessionRemoteCloseClosesLocalSession()
+    public void onSessionRemoteCloseClosesLocalSession() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getSession();
-                result = mockSession;
-
-                mockSession.getLocalState();
-                result = EndpointState.ACTIVE;
-
-                mockSession.close();
-                times = 1;
-            }
-        };
+        doReturn(mockSession).when(mockEvent).getSession();
+        doReturn(EndpointState.ACTIVE).when(mockSession).getLocalState();
+        mockChecks.add(() -> verify(mockSession, times(1)).close());
 
         ErrorLoggingBaseHandlerWithCleanup handler = new ErrorLoggingBaseHandlerWithCleanup();
         handler.onSessionRemoteClose(mockEvent);
     }
 
     @Test
-    public void onSessionRemoteCloseDoesNotCloseLocalSessionIfNotLocallyOpen()
+    public void onSessionRemoteCloseDoesNotCloseLocalSessionIfNotLocallyOpen() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getSession();
-                result = mockSession;
-
-                mockSession.getLocalState();
-                result = EndpointState.CLOSED;
-
-                mockSession.close();
-                times = 0;
-            }
-        };
+        doReturn(mockSession).when(mockEvent).getSession();
+        doReturn(EndpointState.CLOSED).when(mockSession).getLocalState();
+        mockChecks.add(() -> verify(mockSession, times(0)).close());
 
         ErrorLoggingBaseHandlerWithCleanup handler = new ErrorLoggingBaseHandlerWithCleanup();
         handler.onSessionRemoteClose(mockEvent);
     }
 
     @Test
-    public void onTransportErrorClosesConnection()
+    public void onTransportErrorClosesConnection() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getConnection();
-                result = mockConnection;
-
-                mockConnection.close();
-                times = 1;
-            }
-        };
+        doReturn(mockConnection).when(mockEvent).getConnection();
+        mockChecks.add(() -> verify(mockConnection, times(1)).close());
 
         ErrorLoggingBaseHandlerWithCleanup handler = new ErrorLoggingBaseHandlerWithCleanup();
         handler.onTransportError(mockEvent);

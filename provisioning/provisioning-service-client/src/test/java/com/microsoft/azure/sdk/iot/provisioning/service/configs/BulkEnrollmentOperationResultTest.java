@@ -4,11 +4,13 @@
 package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 
 import com.google.gson.JsonSyntaxException;
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import com.microsoft.azure.sdk.iot.provisioning.service.Helpers;
 
 import java.util.List;
@@ -52,7 +54,7 @@ public class BulkEnrollmentOperationResultTest
 
     /* SRS_BULK_OPERATION_RESULT_21_001: [The constructor shall throw IllegalArgumentException if the JSON is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnNullJson()
+    public void constructorThrowsOnNullJson() throws Exception
     {
         // arrange
 
@@ -64,7 +66,7 @@ public class BulkEnrollmentOperationResultTest
 
     /* SRS_BULK_OPERATION_RESULT_21_001: [The constructor shall throw IllegalArgumentException if the JSON is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnEmptyJson()
+    public void constructorThrowsOnEmptyJson() throws Exception
     {
         // arrange
 
@@ -76,7 +78,7 @@ public class BulkEnrollmentOperationResultTest
 
     /* SRS_BULK_OPERATION_RESULT_21_002: [The constructor shall throw JsonSyntaxException if the JSON is invalid.] */
     @Test (expected = JsonSyntaxException.class)
-    public void constructorThrowsOnInvalidJson()
+    public void constructorThrowsOnInvalidJson() throws Exception
     {
         // arrange
 
@@ -88,7 +90,7 @@ public class BulkEnrollmentOperationResultTest
 
     /* SRS_BULK_OPERATION_RESULT_21_004: [The constructor shall throw IllegalArgumentException if the JSON contains invalid error.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnMissingRegistrationId()
+    public void constructorThrowsOnMissingRegistrationId() throws Exception
     {
         // arrange
         final String missingSuccessful =
@@ -109,7 +111,7 @@ public class BulkEnrollmentOperationResultTest
     /* SRS_BULK_OPERATION_RESULT_21_003: [The constructor shall deserialize the provided JSON for the enrollment class and subclasses.] */
     /* SRS_BULK_OPERATION_RESULT_21_006: [The constructor shall store the provided isSuccessful.] */
     @Test
-    public void constructorStoreSuccessful()
+    public void constructorStoreSuccessful() throws Exception
     {
         // arrange
 
@@ -117,13 +119,13 @@ public class BulkEnrollmentOperationResultTest
         BulkEnrollmentOperationResult bulkEnrollmentOperationResult = new BulkEnrollmentOperationResult(VALID_JSON);
 
         // assert
-        assertTrue(Deencapsulation.getField(bulkEnrollmentOperationResult, "isSuccessful"));
+        assertTrue(TestReflection.getField(bulkEnrollmentOperationResult, "isSuccessful"));
     }
 
     /* SRS_BULK_OPERATION_RESULT_21_003: [The constructor shall deserialize the provided JSON for the enrollment class and subclasses.] */
     /* SRS_BULK_OPERATION_RESULT_21_007: [The constructor shall store the provided errors.] */
     @Test
-    public void constructorStoreErrors()
+    public void constructorStoreErrors() throws Exception
     {
         // arrange
 
@@ -131,7 +133,7 @@ public class BulkEnrollmentOperationResultTest
         BulkEnrollmentOperationResult bulkEnrollmentOperationResult = new BulkEnrollmentOperationResult(VALID_JSON);
 
         // assert
-        BulkEnrollmentOperationError[] errors = Deencapsulation.getField(bulkEnrollmentOperationResult, "errors");
+        BulkEnrollmentOperationError[] errors = TestReflection.getField(bulkEnrollmentOperationResult, "errors");
         assertEquals(2, errors.length);
         assertEquals(VALID_REGISTRATION_ID_1, errors[0].getRegistrationId());
         assertEquals(VALID_ERROR_CODE_1, errors[0].getErrorCode());
@@ -143,7 +145,7 @@ public class BulkEnrollmentOperationResultTest
 
     /* SRS_BULK_OPERATION_RESULT_21_008: [The getSuccessful shall return the stored isSuccessful.] */
     @Test
-    public void getSuccessfulReturnsSuccessful()
+    public void getSuccessfulReturnsSuccessful() throws Exception
     {
         // arrange
         BulkEnrollmentOperationResult bulkEnrollmentOperationResult = new BulkEnrollmentOperationResult(VALID_JSON);
@@ -157,7 +159,7 @@ public class BulkEnrollmentOperationResultTest
 
     /* SRS_BULK_OPERATION_RESULT_21_009: [The getErrors shall return the stored errors as List of BulkEnrollmentOperationError.] */
     @Test
-    public void getErrorsReturnsErrors()
+    public void getErrorsReturnsErrors() throws Exception
     {
         // arrange
         BulkEnrollmentOperationResult bulkEnrollmentOperationResult = new BulkEnrollmentOperationResult(VALID_JSON);
@@ -180,7 +182,7 @@ public class BulkEnrollmentOperationResultTest
 
     /* SRS_BULK_OPERATION_RESULT_21_010: [The toString shall return a String with the information into this class in a pretty print JSON.] */
     @Test
-    public void toStringReturnsErrors()
+    public void toStringReturnsErrors() throws Exception
     {
         // arrange
         BulkEnrollmentOperationResult bulkEnrollmentOperationResult = new BulkEnrollmentOperationResult(VALID_JSON);
@@ -194,12 +196,12 @@ public class BulkEnrollmentOperationResultTest
 
     /* SRS_BULK_OPERATION_RESULT_21_011: [The BulkEnrollmentOperationResult shall provide an empty constructor to make GSON happy.] */
     @Test
-    public void emptyConstructorSucceeded()
+    public void emptyConstructorSucceeded() throws Exception
     {
         // arrange
 
         // act
-        BulkEnrollmentOperationResult bulkEnrollmentOperationResult =  Deencapsulation.newInstance(BulkEnrollmentOperationResult.class);
+        BulkEnrollmentOperationResult bulkEnrollmentOperationResult =  TestReflection.newInstance(BulkEnrollmentOperationResult.class);
 
         // assert
         assertNotNull(bulkEnrollmentOperationResult);

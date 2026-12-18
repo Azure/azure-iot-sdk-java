@@ -7,9 +7,6 @@ import com.microsoft.azure.sdk.iot.device.Message;
 import com.microsoft.azure.sdk.iot.device.MessageType;
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
 import com.microsoft.azure.sdk.iot.device.transport.IotHubTransportMessage;
-import mockit.Deencapsulation;
-import mockit.Mocked;
-import mockit.Verifications;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.eclipse.paho.client.mqttv3.MqttAsyncClient;
@@ -17,6 +14,9 @@ import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.MqttMessage;
 import org.junit.Before;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+import static com.microsoft.azure.sdk.iot.device.transport.mqtt.MqttTestMocking.mockClient;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -35,11 +35,30 @@ import static org.junit.Assert.*;
  */
 public class MqttDirectMethodTest
 {
-    @Mocked
-    MqttAsyncClient mockedMqttConnection;
+    private org.mockito.MockedConstruction<MqttAsyncClient> constructedMqttAsyncClient;
+    private final java.util.List<java.util.List<?>> constructedMqttAsyncClientArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MqttConnectOptions> constructedMqttConnectOptions;
+    private final java.util.List<java.util.List<?>> constructedMqttConnectOptionsArguments = new java.util.ArrayList<>();
+    @org.junit.Before
+    public void initializeMockitoScopes()
+    {
+        constructedMqttAsyncClient = mockConstruction(MqttAsyncClient.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedMqttConnection)), (mock, context) -> constructedMqttAsyncClientArguments.add(context.arguments()));
+        constructedMqttConnectOptions = mockConstruction(MqttConnectOptions.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockConnectOptions)), (mock, context) -> constructedMqttConnectOptionsArguments.add(context.arguments()));
+    }
 
-    @Mocked
-    MqttConnectOptions mockConnectOptions;
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (constructedMqttAsyncClient != null) constructedMqttAsyncClient.close();
+        if (constructedMqttConnectOptions != null) constructedMqttConnectOptions.close();
+    }
+
+    private Mqtt mockMqtt = mock(Mqtt.class);
+    private IotHubTransportMessage mockedMessage = mock(IotHubTransportMessage.class);
+
+    MqttAsyncClient mockedMqttConnection = mock(MqttAsyncClient.class);
+
+    MqttConnectOptions mockConnectOptions = mock(MqttConnectOptions.class);
 
     private ConcurrentLinkedQueue<Pair<String, MqttMessage>> testreceivedMessages;
 
@@ -55,18 +74,18 @@ public class MqttDirectMethodTest
     Tests_SRS_MqttDeviceMethod_25_002: [**The constructor shall create subscribe and response topics strings for device methods as per the spec.**]**
      */
     @Test
-    public void constructorSucceeds(@Mocked final Mqtt mockMqtt) throws TransportException
+    public void constructorSucceeds() throws TransportException
     {
         //arrange
         String actualSubscribeTopic = "$iothub/methods/POST/#";
         String actualResTopic = "$iothub/methods/res";
 
         //act
-        MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
 
         //assert
-        String testSubscribeTopic = Deencapsulation.getField(testMethod, "subscribeTopic");
-        String testResTopic = Deencapsulation.getField(testMethod, "responseTopic");
+        String testSubscribeTopic = TestReflection.getField(testMethod, "subscribeTopic");
+        String testResTopic = TestReflection.getField(testMethod, "responseTopic");
 
         assertNotNull(testSubscribeTopic);
         assertNotNull(testResTopic);
@@ -79,105 +98,81 @@ public class MqttDirectMethodTest
     Tests_SRS_MqttDeviceMethod_25_014: [**start method shall just mark that this class is ready to start.**]**
      */
     @Test
-    public void startSucceedsCalls(@Mocked final Mqtt mockMqtt) throws TransportException
+    public void startSucceedsCalls() throws TransportException
     {
         //arrange
-        final MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        final MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
 
         //act
         testMethod.start();
 
         //assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(testMethod, "subscribe", anyString);
-                times = 0;
-            }
-        };
+        TestReflection.invoke(verify(testMethod, times(0)), "subscribe", nullable(String.class));
     }
 
 
     @Test
-    public void startSucceedsDoesNotCallsSubscribeIfStarted(@Mocked final Mqtt mockMqtt) throws TransportException
+    public void startSucceedsDoesNotCallsSubscribeIfStarted() throws TransportException
     {
         //arrange
-        final MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        final MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
         testMethod.start();
         //act
         testMethod.start();
 
         //assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(testMethod, "subscribe", anyString);
-                maxTimes = 0;
-            }
-        };
+        TestReflection.invoke(verify(testMethod, atMost(0)), "subscribe", nullable(String.class));
     }
 
     /*
     Tests_SRS_MqttDeviceMethod_25_020: [**send method shall subscribe to topic from spec ($iothub/methods/POST/#) if the operation is of type DEVICE_OPERATION_METHOD_SUBSCRIBE_REQUEST.**]**
      */
     @Test
-    public void sendSucceedsCallsSubscribe(@Mocked final Mqtt mockMqtt) throws IOException, TransportException
+    public void sendSucceedsCallsSubscribe() throws IOException, TransportException
     {
         //arrange
         final String actualSubscribeTopic = "$iothub/methods/POST/#";
         byte[] actualPayload = "TestMessage".getBytes(StandardCharsets.UTF_8);
         IotHubTransportMessage testMessage = new IotHubTransportMessage(actualPayload, MessageType.DEVICE_METHODS);
         testMessage.setDeviceOperationType(DEVICE_OPERATION_METHOD_SUBSCRIBE_REQUEST);
-        final MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        final MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
         testMethod.start();
 
         //act
         testMethod.send(testMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(testMethod, "subscribe", actualSubscribeTopic);
-                maxTimes = 1;
-            }
-        };
+        TestReflection.invoke(verify(testMethod, atMost(1)), "subscribe", actualSubscribeTopic);
     }
 
     /*
     Tests_SRS_MqttDeviceMethod_25_022: [**send method shall build the publish topic of the format mentioned in spec ($iothub/methods/res/{status}/?$rid={request id}) and publish if the operation is of type DEVICE_OPERATION_METHOD_SEND_RESPONSE.**]**
      */
     @Test
-    public void sendSucceedsCallsPublish(@Mocked final Mqtt mockMqtt) throws IOException, TransportException
+    public void sendSucceedsCallsPublish() throws IOException, TransportException
     {
         final byte[] actualPayload = "TestMessage".getBytes(StandardCharsets.UTF_8);
         final IotHubTransportMessage testMessage = new IotHubTransportMessage(actualPayload, MessageType.DEVICE_METHODS);
         testMessage.setDeviceOperationType(DEVICE_OPERATION_METHOD_SEND_RESPONSE);
         testMessage.setRequestId("ReqId");
         testMessage.setStatus("testStatus");
-        final MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        final MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
         testMethod.start();
 
         //act
         testMethod.send(testMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(testMethod, "publish", new Class[] {String.class, Message.class}, anyString, any);
-                maxTimes = 1;
-            }
-        };
+        TestReflection.invoke(verify(testMethod, atMost(1)), "publish", nullable(String.class), any());
     }
 
     @Test (expected = TransportException.class)
-    public void sendThrowsOnInvalidOperation(@Mocked final Mqtt mockMqtt) throws TransportException
+    public void sendThrowsOnInvalidOperation() throws TransportException
     {
         final byte[] actualPayload = "TestMessage".getBytes(StandardCharsets.UTF_8);
         final IotHubTransportMessage testMessage = new IotHubTransportMessage(actualPayload, MessageType.DEVICE_METHODS);
         testMessage.setDeviceOperationType(DEVICE_OPERATION_UNKNOWN);
-        MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
         testMethod.start();
 
         //act
@@ -186,11 +181,11 @@ public class MqttDirectMethodTest
 
     //Tests_SRS_MqttDeviceMethod_25_018: [send method shall throw a TransportException if device method has not been started yet.]
     @Test (expected = TransportException.class)
-    public void sendThrowsIfNotStarted(@Mocked final Mqtt mockMqtt) throws TransportException
+    public void sendThrowsIfNotStarted() throws TransportException
     {
         final byte[] actualPayload = "TestMessage".getBytes(StandardCharsets.UTF_8);
         final IotHubTransportMessage testMessage = new IotHubTransportMessage(actualPayload, MessageType.DEVICE_METHODS);
-        MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
 
         //act
         testMethod.send(testMessage);
@@ -200,7 +195,7 @@ public class MqttDirectMethodTest
     @Test (expected = IllegalArgumentException.class)
     public void sendThrowsOnMessageNull() throws TransportException
     {
-        MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
         testMethod.start();
         //act
         testMethod.send(null);
@@ -210,12 +205,12 @@ public class MqttDirectMethodTest
     Tests_SRS_MqttDeviceMethod_25_017: [**send method shall return if the message is not of Type DirectMethod.**]**
      */
     @Test
-    public void sendDoesNotSendOnDifferentMessageType(@Mocked final Mqtt mockMqtt, final @Mocked IotHubTransportMessage mockedMessage) throws TransportException
+    public void sendDoesNotSendOnDifferentMessageType() throws TransportException
     {
         final byte[] actualPayload = "TestMessage".getBytes(StandardCharsets.UTF_8);
         final IotHubTransportMessage testMessage = new IotHubTransportMessage(actualPayload, MessageType.DEVICE_METHODS);
         testMessage.setMessageType(MessageType.DEVICE_TWIN);
-        final MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        final MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
 
         testMethod.start();
 
@@ -223,15 +218,8 @@ public class MqttDirectMethodTest
         testMethod.send(testMessage);
 
         //assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(testMethod, "publish", anyString, mockedMessage);
-                maxTimes = 0;
-                Deencapsulation.invoke(testMethod, "subscribe", anyString);
-                maxTimes = 0;
-            }
-        };
+        TestReflection.invoke(verify(testMethod, atMost(0)), "publish", nullable(String.class), eq(mockedMessage));
+        TestReflection.invoke(verify(testMethod, atMost(0)), "subscribe", nullable(String.class));
     }
 
     //Tests_SRS_MqttDeviceMethod_25_021: [send method shall throw an IllegalArgumentException if message contains a null or empty request id if the operation is of type DEVICE_OPERATION_METHOD_SEND_RESPONSE.]
@@ -242,7 +230,7 @@ public class MqttDirectMethodTest
         final IotHubTransportMessage testMessage = new IotHubTransportMessage(actualPayload, MessageType.DEVICE_METHODS);
         testMessage.setMessageType(MessageType.DEVICE_METHODS);
         testMessage.setDeviceOperationType(DEVICE_OPERATION_METHOD_SEND_RESPONSE);
-        MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
         testMethod.start();
 
         //act
@@ -263,8 +251,8 @@ public class MqttDirectMethodTest
         byte[] actualPayload = "TestPayload".getBytes(StandardCharsets.UTF_8);
         MqttMessage message = new MqttMessage(actualPayload);
         testreceivedMessages.add(new MutablePair<>(topic, message));
-        MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
-        Deencapsulation.setField(testMethod, "receivedMessages", testreceivedMessages);
+        MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        TestReflection.setField(testMethod, "receivedMessages", testreceivedMessages);
         testMethod.start();
 
         //act
@@ -285,7 +273,7 @@ public class MqttDirectMethodTest
     {
         //arrange
         Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
-        MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
         testMethod.start();
 
         //act
@@ -306,7 +294,7 @@ public class MqttDirectMethodTest
         MqttMessage message = new MqttMessage(actualPayload);
         Queue<Pair<String, MqttMessage>> testreceivedMessages = new ConcurrentLinkedQueue<>();
         testreceivedMessages.add(new MutablePair<>(topic, message));
-        MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
         testMethod.start();
 
         //act
@@ -324,8 +312,8 @@ public class MqttDirectMethodTest
         byte[] actualPayload = "".getBytes(StandardCharsets.UTF_8);
         MqttMessage message = new MqttMessage(actualPayload);
         testreceivedMessages.add(new MutablePair<>(topic, message));
-        MqttDirectMethod testMethod = new MqttDirectMethod("", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
-        Deencapsulation.setField(testMethod, "receivedMessages", testreceivedMessages);
+        MqttDirectMethod testMethod = mockClient(MqttDirectMethod.class, mockMqtt, "", mockConnectOptions, new HashMap<Integer, Message>(), new ConcurrentLinkedQueue<>());
+        TestReflection.setField(testMethod, "receivedMessages", testreceivedMessages);
         testMethod.start();
 
         //act

@@ -4,9 +4,9 @@
 package com.microsoft.azure.sdk.iot.device.transport.https;
 
 import com.microsoft.azure.sdk.iot.device.MessageProperty;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +27,29 @@ import static org.junit.Assert.assertThat;
 
 public class HttpsBatchMessageTest
 {
+    private org.mockito.MockedConstruction<HttpsSingleMessage> constructedHttpsSingleMessage;
+    private final java.util.List<java.util.List<?>> constructedHttpsSingleMessageArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<MessageProperty> constructedMessageProperty;
+    private final java.util.List<java.util.List<?>> constructedMessagePropertyArguments = new java.util.ArrayList<>();
+    @org.junit.Before
+    public void initializeMockitoScopes()
+    {
+        when(mockMsg.getBody()).thenReturn(new byte[0]);
+        when(mockMsg.getProperties()).thenReturn(new MessageProperty[0]);
+        constructedHttpsSingleMessage = mockConstruction(HttpsSingleMessage.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockMsg)), (mock, context) -> constructedHttpsSingleMessageArguments.add(context.arguments()));
+        constructedMessageProperty = mockConstruction(MessageProperty.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockProperty)), (mock, context) -> constructedMessagePropertyArguments.add(context.arguments()));
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (constructedHttpsSingleMessage != null) constructedHttpsSingleMessage.close();
+        if (constructedMessageProperty != null) constructedMessageProperty.close();
+    }
+
+    private HttpsSingleMessage mockMsg = mock(HttpsSingleMessage.class, RETURNS_DEEP_STUBS);
+    private MessageProperty mockProperty = mock(MessageProperty.class);
+
     protected static Charset UTF8 = StandardCharsets.UTF_8;
     protected static int SERVICEBOUND_MESSAGE_MAX_SIZE_BYTES = 256 * 1024;
 
@@ -47,17 +70,10 @@ public class HttpsBatchMessageTest
     // Tests_SRS_HTTPSBATCHMESSAGE_11_002: [The function shall add the message as a JSON object appended to the current JSON array.]
     // Tests_SRS_HTTPSBATCHMESSAGE_11_003: [The JSON object shall have the field "body" set to the raw message  encoded in Base64.]
     @Test
-    public void addMessageEncodesBodyCorrectly(
-            @Mocked final HttpsSingleMessage mockMsg)
+    public void addMessageEncodesBodyCorrectly()
     {
         final String msgBody = "test-msg-body";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBody();
-                result = msgBody.getBytes(StandardCharsets.UTF_8);
-            }
-        };
+        when(mockMsg.getBody()).thenReturn(msgBody.getBytes(StandardCharsets.UTF_8));
 
         List<HttpsSingleMessage> mockMessageList = new ArrayList<>();
         mockMessageList.add(mockMsg);
@@ -71,17 +87,10 @@ public class HttpsBatchMessageTest
 
     // Tests_SRS_HTTPSBATCHMESSAGE_11_004: [The JSON object shall have the field "base64Encoded" set to true and always encode the body for a batch message.]
     @Test
-    public void addMessageSetsBase64Correctly(
-            @Mocked final HttpsSingleMessage mockMsg)
+    public void addMessageSetsBase64Correctly()
     {
         final String msgBody = "test-msg-body";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBody();
-                result = msgBody.getBytes(StandardCharsets.UTF_8);
-            }
-        };
+        when(mockMsg.getBody()).thenReturn(msgBody.getBytes(StandardCharsets.UTF_8));
 
         List<HttpsSingleMessage> mockMessageList = new ArrayList<>();
         mockMessageList.add(mockMsg);
@@ -96,7 +105,7 @@ public class HttpsBatchMessageTest
 
     // Tests_SRS_HTTPSBATCHMESSAGE_11_005: [The JSON object shall have the field "properties" set to a JSON object which has a key-value pair for each message property, where the key is the HTTPS property name and the value is the property value.]
     @Test
-    public void addMessageSetsPropertiesCorrectlyWhenNoPropertiesPresent(@Mocked final HttpsSingleMessage mockMsg)
+    public void addMessageSetsPropertiesCorrectlyWhenNoPropertiesPresent()
     {
         //This keyword is present in the json whenever at least one app/system property is present
         final String propertiesKeyword = "properties";
@@ -104,17 +113,9 @@ public class HttpsBatchMessageTest
         final boolean isBase64Encoded = false;
         final MessageProperty[] properties = { };
 
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBodyAsString();
-                result = msgBody;
-                mockMsg.getProperties();
-                result = properties;
-                mockMsg.isBase64Encoded();
-                result = isBase64Encoded;
-            }
-        };
+        when(mockMsg.getBodyAsString()).thenReturn(msgBody);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockMsg.isBase64Encoded()).thenReturn(isBase64Encoded);
 
         List<HttpsSingleMessage> mockMessageList = new ArrayList<>();
         mockMessageList.add(mockMsg);
@@ -127,28 +128,17 @@ public class HttpsBatchMessageTest
 
     // Tests_SRS_HTTPSBATCHMESSAGE_11_005: [The JSON object shall have the field "properties" set to a JSON object which has a key-value pair for each message property, where the key is the HTTPS property name and the value is the property value.]
     @Test
-    public void addMessageSetsPropertiesCorrectly(
-            @Mocked final HttpsSingleMessage mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void addMessageSetsPropertiesCorrectly()
     {
         final String msgBody = "test-msg-body";
         final String propertyHttpsName = "test-property-name";
         final String propertyValue = "test-property-value";
         final MessageProperty[] properties = { mockProperty };
 
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBody();
-                result = msgBody.getBytes(StandardCharsets.UTF_8);
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyHttpsName;
-                mockProperty.getValue();
-                result = propertyValue;
-            }
-        };
+        when(mockMsg.getBody()).thenReturn(msgBody.getBytes(StandardCharsets.UTF_8));
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyHttpsName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         List<HttpsSingleMessage> mockMessageList = new ArrayList<>();
         mockMessageList.add(mockMsg);
@@ -165,9 +155,7 @@ public class HttpsBatchMessageTest
 
     // Tests_SRS_HTTPSBATCHMESSAGE_11_005: [The JSON object shall have the field "properties" set to a JSON object which has a key-value pair for each message property, where the key is the HTTPS property name and the value is the property value.]
     @Test
-    public void addMessageSetsPropertiesCorrectlyWhenThereAreSystemProperties(
-            @Mocked final HttpsSingleMessage mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void addMessageSetsPropertiesCorrectlyWhenThereAreSystemProperties()
     {
         final String msgBody = "test-msg-body";
         final boolean isBase64Encoded = false;
@@ -183,23 +171,12 @@ public class HttpsBatchMessageTest
         systemProperties.put(correlationIdName, correlationIdValue);
         systemProperties.put(messageIdName, messageIdValue);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBodyAsString();
-                result = msgBody;
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyHttpsName;
-                mockProperty.getValue();
-                result = propertyValue;
-                mockMsg.isBase64Encoded();
-                result = isBase64Encoded;
-                mockMsg.getSystemProperties();
-                result = systemProperties;
-            }
-        };
+        when(mockMsg.getBodyAsString()).thenReturn(msgBody);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyHttpsName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
+        when(mockMsg.isBase64Encoded()).thenReturn(isBase64Encoded);
+        when(mockMsg.getSystemProperties()).thenReturn(systemProperties);
 
         List<HttpsSingleMessage> mockMessageList = new ArrayList<>();
         mockMessageList.add(mockMsg);
@@ -255,7 +232,7 @@ public class HttpsBatchMessageTest
 
     // Tests_SRS_HTTPSBATCHMESSAGE_11_010: [The function shall return the number of messages currently in the batch.]
     @Test
-    public void numMessagesInitializedCorrectly(@Mocked final HttpsSingleMessage mockMsg)
+    public void numMessagesInitializedCorrectly()
     {
         List<HttpsSingleMessage> mockMessageList = new ArrayList<>();
         HttpsBatchMessage batchMsg = new HttpsBatchMessage(mockMessageList);
@@ -267,17 +244,10 @@ public class HttpsBatchMessageTest
 
     // Tests_SRS_HTTPSBATCHMESSAGE_11_010: [The function shall return the number of messages currently in the batch.]
     @Test
-    public void numMessagesIncrementedCorrectly(
-            @Mocked final HttpsSingleMessage mockMsg)
+    public void numMessagesIncrementedCorrectly()
     {
         final String msgBody = "test-msg-body";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBody();
-                result = msgBody.getBytes(StandardCharsets.UTF_8);
-            }
-        };
+        when(mockMsg.getBody()).thenReturn(msgBody.getBytes(StandardCharsets.UTF_8));
 
         List<HttpsSingleMessage> mockMessageList = new ArrayList<>();
         mockMessageList.add(mockMsg);
@@ -293,20 +263,14 @@ public class HttpsBatchMessageTest
     // Tests_SRS_HTTPSBATCHMESSAGE_11_008: [If adding the message causes the batched message to exceed 256 kb in size, the function shall throw a IotHubSizeExceededException.]
     // Tests_SRS_HTTPSBATCHMESSAGE_11_009: [If the function throws a IotHubSizeExceededException, the batched message shall remain as if the message was never added.]
     @Test
-    public void testAddMessage(@Mocked final HttpsSingleMessage mockMsg)
+    public void testAddMessage()
     {
 
         // Note: this will currently result on a message size of 261154 bytes, considering the extra attributes contained on the json-serialized message.
         // Note: so the current body size limit alone actually is (255 * 1024  - 36) bytes.
         final byte[] validSizeBody = new byte[255 * 1024 - 1];
 
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBody();
-                result = validSizeBody;
-            }
-        };
+        when(mockMsg.getBody()).thenReturn(validSizeBody);
 
         boolean httpsBatchMessageSizeLimitVerified = false;
 

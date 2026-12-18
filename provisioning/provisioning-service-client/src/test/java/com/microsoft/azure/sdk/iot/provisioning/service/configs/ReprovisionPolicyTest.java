@@ -4,8 +4,13 @@
 package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 
 import com.microsoft.azure.sdk.iot.provisioning.service.configs.ReprovisionPolicy;
-import mockit.Deencapsulation;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 
 import static junit.framework.TestCase.assertEquals;
 
@@ -20,11 +25,11 @@ public class ReprovisionPolicyTest
 
     //Tests_SRS_REPROVISION_POLICY_34_001: [This function shall return the saved updateHubAssignment.]
     @Test
-    public void getUpdateHubAssignmentGets()
+    public void getUpdateHubAssignmentGets() throws Exception
     {
         //arrange
         ReprovisionPolicy reprovisionPolicy = new ReprovisionPolicy();
-        Deencapsulation.setField(reprovisionPolicy, "updateHubAssignment", expectedUpdateHubAssignment);
+        TestReflection.setField(reprovisionPolicy, "updateHubAssignment", expectedUpdateHubAssignment);
 
         //act
         boolean actualUpdateHubAssignment = reprovisionPolicy.getUpdateHubAssignment();
@@ -35,7 +40,7 @@ public class ReprovisionPolicyTest
 
     //Tests_SRS_REPROVISION_POLICY_34_002: [This function shall save the provided updateHubAssignment.]
     @Test
-    public void setUupdateHubAssignmentSets()
+    public void setUupdateHubAssignmentSets() throws Exception
     {
         //arrange
         ReprovisionPolicy reprovisionPolicy = new ReprovisionPolicy();
@@ -44,16 +49,16 @@ public class ReprovisionPolicyTest
         reprovisionPolicy.setUpdateHubAssignment(expectedUpdateHubAssignment);
 
         //assert
-        assertEquals(expectedUpdateHubAssignment, (boolean) Deencapsulation.getField(reprovisionPolicy, "updateHubAssignment"));
+        assertEquals(expectedUpdateHubAssignment, (boolean) TestReflection.getField(reprovisionPolicy, "updateHubAssignment"));
     }
 
     //Tests_SRS_REPROVISION_POLICY_34_003: [This function shall return the saved migrateDeviceData.]
     @Test
-    public void getMigrateDeviceDataGets()
+    public void getMigrateDeviceDataGets() throws Exception
     {
         //arrange
         ReprovisionPolicy reprovisionPolicy = new ReprovisionPolicy();
-        Deencapsulation.setField(reprovisionPolicy, "migrateDeviceData", expectedMigrateDeviceData);
+        TestReflection.setField(reprovisionPolicy, "migrateDeviceData", expectedMigrateDeviceData);
 
         //act
         boolean actualMigrateDeviceData = reprovisionPolicy.getMigrateDeviceData();
@@ -64,7 +69,7 @@ public class ReprovisionPolicyTest
 
     //Tests_SRS_REPROVISION_POLICY_34_004: [This function shall save the provided migrateDeviceData.]
     @Test
-    public void setMigrateDeviceDataSets()
+    public void setMigrateDeviceDataSets() throws Exception
     {
         //arrange
         ReprovisionPolicy reprovisionPolicy = new ReprovisionPolicy();
@@ -73,6 +78,6 @@ public class ReprovisionPolicyTest
         reprovisionPolicy.setMigrateDeviceData(expectedMigrateDeviceData);
 
         //assert
-        assertEquals(expectedMigrateDeviceData, (boolean) Deencapsulation.getField(reprovisionPolicy, "migrateDeviceData"));
+        assertEquals(expectedMigrateDeviceData, (boolean) TestReflection.getField(reprovisionPolicy, "migrateDeviceData"));
     }
 }

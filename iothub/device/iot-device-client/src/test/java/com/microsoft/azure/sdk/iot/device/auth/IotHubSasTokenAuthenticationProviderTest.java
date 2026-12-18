@@ -5,7 +5,7 @@
 
 package com.microsoft.azure.sdk.iot.device.auth;
 
-import mockit.*;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import javax.net.ssl.SSLContext;
@@ -16,6 +16,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
 
 import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for IotHubSasTokenAuthenticationProvider.java
@@ -24,12 +25,7 @@ import static org.junit.Assert.*;
  */
 public class IotHubSasTokenAuthenticationProviderTest
 {
-    @Mocked
-    SSLContext mockSSLContext;
-    @Mocked
-    IotHubSSLContext mockIotHubSSLContext;
-    @Mocked
-    IotHubSasToken mockSasToken;
+    IotHubSasToken mockSasToken = mock(IotHubSasToken.class);
 
     private static final String expectedDeviceId = "deviceId";
     private static final String expectedHostname = "hostname";
@@ -104,7 +100,7 @@ public class IotHubSasTokenAuthenticationProviderTest
         sasAuth.setTokenValidSecs(newTokenValidSecs);
 
         //assert
-        long actualTokenValidSecs = Deencapsulation.getField(sasAuth, "tokenValidSecs");
+        long actualTokenValidSecs = TestReflection.getField(sasAuth, "tokenValidSecs");
         assertEquals(newTokenValidSecs, actualTokenValidSecs);
     }
 
@@ -113,22 +109,17 @@ public class IotHubSasTokenAuthenticationProviderTest
     public void isRenewalNecessaryWithExpiredToken()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                Deencapsulation.invoke(mockSasToken, "isExpired");
-                result = true;
-            }
-        };
+        when(mockSasToken.isExpired()).thenReturn(true);
 
         IotHubSasTokenAuthenticationProvider sasAuth = new mockIotHubSasTokenAuthenticationImplementation();
-        Deencapsulation.setField(sasAuth, "sasToken", mockSasToken);
+        TestReflection.setField(sasAuth, "sasToken", mockSasToken);
 
         //act
-        boolean isRenewalNecessary = Deencapsulation.invoke(sasAuth, "isAuthenticationProviderRenewalNecessary");
+        boolean isRenewalNecessary = TestReflection.invoke(sasAuth, "isAuthenticationProviderRenewalNecessary");
 
         //assert
         assertTrue(isRenewalNecessary);
+        verify(mockSasToken).isExpired();
     }
 
     //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_017: [If the saved sas token has expired, this function shall return true.]
@@ -136,22 +127,17 @@ public class IotHubSasTokenAuthenticationProviderTest
     public void isRenewalNecessaryWithNonExpiredToken()
     {
         //arrange
-        new Expectations()
-        {
-            {
-                Deencapsulation.invoke(mockSasToken, "isExpired");
-                result = false;
-            }
-        };
+        when(mockSasToken.isExpired()).thenReturn(false);
 
         IotHubSasTokenAuthenticationProvider sasAuth = new mockIotHubSasTokenAuthenticationImplementation();
-        Deencapsulation.setField(sasAuth, "sasToken", mockSasToken);
+        TestReflection.setField(sasAuth, "sasToken", mockSasToken);
 
         //act
-        boolean isRenewalNecessary = Deencapsulation.invoke(sasAuth, "isAuthenticationProviderRenewalNecessary");
+        boolean isRenewalNecessary = TestReflection.invoke(sasAuth, "isAuthenticationProviderRenewalNecessary");
 
         //assert
         assertFalse(isRenewalNecessary);
+        verify(mockSasToken).isExpired();
     }
 
     //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_001: [This function shall return the number of seconds from the UNIX Epoch that a sas token constructed now would expire.]
@@ -164,7 +150,7 @@ public class IotHubSasTokenAuthenticationProviderTest
         IotHubSasTokenAuthenticationProvider sasAuth = new mockIotHubSasTokenAuthenticationImplementation();
 
         //act
-        long actualExpiryTime =  Deencapsulation.invoke(sasAuth, "getExpiryTimeInSeconds");
+        long actualExpiryTime =  TestReflection.invoke(sasAuth, "getExpiryTimeInSeconds");
 
         //assert
         //expect that the actual expiry time is at least expectedBaseExpiryTime since it should be in the future
@@ -174,7 +160,7 @@ public class IotHubSasTokenAuthenticationProviderTest
     //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_015: [This function shall save the provided tokenValidSecs as the number of seconds that created sas tokens are valid for.]
     //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_018: [This function shall save the provided timeBufferPercentage.]
     @Test
-    public void constructorSavesArguments(@Mocked IotHubAuthenticationProvider mockedIotHubAuthenticationProvider)
+    public void constructorSavesArguments()
     {
         //arrange
         long expectedTokenValidSecs = 1234;
@@ -184,13 +170,13 @@ public class IotHubSasTokenAuthenticationProviderTest
         IotHubSasTokenAuthenticationProvider authenticationProvider = new mockIotHubSasTokenAuthenticationImplementation(expectedTokenValidSecs, expectedTimeBufferPercentage);
 
         //assert
-        assertEquals(expectedTokenValidSecs, (long) Deencapsulation.getField(authenticationProvider, "tokenValidSecs"));
-        assertEquals(expectedTimeBufferPercentage, (int) Deencapsulation.getField(authenticationProvider, "timeBufferPercentage"));
+        assertEquals(expectedTokenValidSecs, (long) TestReflection.getField(authenticationProvider, "tokenValidSecs"));
+        assertEquals(expectedTimeBufferPercentage, (int) TestReflection.getField(authenticationProvider, "timeBufferPercentage"));
     }
 
     //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_016: [If the provided tokenValidSecs is less than 1, this function shall throw an IllegalArgumentException.]
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsForTTLBelowOneSecond(@Mocked IotHubAuthenticationProvider mockedIotHubAuthenticationProvider)
+    public void constructorThrowsForTTLBelowOneSecond()
     {
         //arrange
         long expectedTokenValidSecs = 0;
@@ -202,7 +188,7 @@ public class IotHubSasTokenAuthenticationProviderTest
 
     //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_017: [If the provided timeBufferPercentage is less than 1 or greater than 100, this function shall throw an IllegalArgumentException.]
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsForBufferBelowOnePercent(@Mocked IotHubAuthenticationProvider mockedIotHubAuthenticationProvider)
+    public void constructorThrowsForBufferBelowOnePercent()
     {
         //arrange
         long expectedTokenValidSecs = 2;
@@ -214,7 +200,7 @@ public class IotHubSasTokenAuthenticationProviderTest
 
     //Tests_SRS_IOTHUBSASTOKENAUTHENTICATION_34_017: [If the provided timeBufferPercentage is less than 1 or greater than 100, this function shall throw an IllegalArgumentException.]
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsForBufferAboveOneHundred(@Mocked IotHubAuthenticationProvider mockedIotHubAuthenticationProvider)
+    public void constructorThrowsForBufferAboveOneHundred()
     {
         //arrange
         long expectedTokenValidSecs = 2;
@@ -231,6 +217,7 @@ public class IotHubSasTokenAuthenticationProviderTest
     {
         //arrange
         IotHubSasTokenAuthenticationProvider authenticationProvider = new mockIotHubSasTokenAuthenticationImplementation(10, 1);
+        when(mockSasToken.toString()).thenReturn("SharedAccessSignature sr=scope&sig=signature&se=10");
 
         //act
         boolean result = authenticationProvider.shouldRefreshToken(true);
@@ -242,10 +229,12 @@ public class IotHubSasTokenAuthenticationProviderTest
     //Codes_SRS_IOTHUBSASTOKENAUTHENTICATION_34_020: [This function shall return false if the saved token has not lived for longer
     // than its buffered threshold.]
     @Test
-    public void shouldRefreshTokenReturnsFalseIfNotBeyondBuffer(@Mocked final System mockSystem)
+    public void shouldRefreshTokenReturnsFalseIfNotBeyondBuffer()
     {
         //arrange
         IotHubSasTokenAuthenticationProvider authenticationProvider = new mockIotHubSasTokenAuthenticationImplementation(100000, 100);
+        long expiry = System.currentTimeMillis() / 1000 + 100000;
+        when(mockSasToken.toString()).thenReturn("SharedAccessSignature sr=scope&sig=signature&se=" + expiry);
 
         //act
         boolean result = authenticationProvider.shouldRefreshToken(true);

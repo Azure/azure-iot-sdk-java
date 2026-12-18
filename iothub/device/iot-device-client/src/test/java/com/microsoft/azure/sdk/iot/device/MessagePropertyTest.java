@@ -40,7 +40,7 @@ public class MessagePropertyTest
         String testValue = property.getValue();
 
         assertThat(testValue, is(value));
-		
+
     }
 
 	 @Test
@@ -54,7 +54,7 @@ public class MessagePropertyTest
 
         assertThat(testValue, is(value));
     }
-    
+
     // Tests_SRS_MESSAGEPROPERTY_11_008: [If the name is a reserved property name, the function shall throw an IllegalArgumentException.]
     @Test(expected = IllegalArgumentException.class)
     public void constructorRejectsReservedPropertyName()

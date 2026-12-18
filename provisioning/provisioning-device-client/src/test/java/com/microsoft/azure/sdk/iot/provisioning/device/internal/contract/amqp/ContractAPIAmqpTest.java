@@ -7,6 +7,9 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.internal.contract.amqp;
 
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp.AmqpDeviceOperations;
 import com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp.SaslHandler;
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.ProvisioningDeviceClientConfig;
@@ -15,14 +18,10 @@ import com.microsoft.azure.sdk.iot.provisioning.device.internal.exceptions.Provi
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.exceptions.ProvisioningDeviceConnectionException;
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.parser.DeviceRegistrationParser;
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.task.RequestData;
-import mockit.*;
-import mockit.integration.junit4.JMockit;
 import org.apache.qpid.proton.Proton;
 import org.apache.qpid.proton.amqp.messaging.ApplicationProperties;
 import org.apache.qpid.proton.message.impl.MessageImpl;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-
 import javax.net.ssl.SSLContext;
 
 import java.io.IOException;
@@ -34,9 +33,59 @@ import java.util.Map;
  * Unit tests for ContractAPIAmqp
  * Code coverage : 50% methods, 28% lines
  */
-@RunWith(JMockit.class)
 public class ContractAPIAmqpTest
 {
+    private org.mockito.MockedStatic<Proton> ProtonStatic;
+    private org.mockito.MockedConstruction<DeviceRegistrationParser> DeviceRegistrationParserConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> DeviceRegistrationParserConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<AmqpsProvisioningSymmetricKeySaslHandler> AmqpsProvisioningSymmetricKeySaslHandlerConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> AmqpsProvisioningSymmetricKeySaslHandlerConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<ProvisioningAmqpOperations> ProvisioningAmqpOperationsConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> ProvisioningAmqpOperationsConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<RequestData> RequestDataConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> RequestDataConstructionContexts = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<ProvisioningDeviceClientConfig> ProvisioningDeviceClientConfigConstruction;
+    private final java.util.List<org.mockito.MockedConstruction.Context> ProvisioningDeviceClientConfigConstructionContexts = new java.util.ArrayList<>();
+    private final java.util.List<org.junit.function.ThrowingRunnable> mockChecks = new java.util.ArrayList<>();
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockedAmqpProvOperations = mock(AmqpDeviceOperations.class, RETURNS_DEEP_STUBS);
+        mockedProvisionAmqpConnection = mock(ProvisioningAmqpOperations.class, RETURNS_DEEP_STUBS);
+        mockedSslContext = mock(SSLContext.class, RETURNS_DEEP_STUBS);
+        mockedRequestData = mock(RequestData.class, RETURNS_DEEP_STUBS);
+        mockedResponseCallback = mock(ResponseCallback.class, RETURNS_DEEP_STUBS);
+        mockedMessage = mock(MessageImpl.class, RETURNS_DEEP_STUBS);
+        mockedProvisioningDeviceClientConfig = mock(ProvisioningDeviceClientConfig.class, RETURNS_DEEP_STUBS);
+        mockedAmqpsProvisioningSymmetricKeySaslHandler = mock(AmqpsProvisioningSymmetricKeySaslHandler.class, RETURNS_DEEP_STUBS);
+        mockedDeviceRegistrationParser = mock(DeviceRegistrationParser.class, RETURNS_DEEP_STUBS);
+        ProtonStatic = mockStatic(Proton.class);
+        DeviceRegistrationParserConstruction = mockConstruction(DeviceRegistrationParser.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedDeviceRegistrationParser)), (mock, context) -> DeviceRegistrationParserConstructionContexts.add(context));
+        AmqpsProvisioningSymmetricKeySaslHandlerConstruction = mockConstruction(AmqpsProvisioningSymmetricKeySaslHandler.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedAmqpsProvisioningSymmetricKeySaslHandler)), (mock, context) -> AmqpsProvisioningSymmetricKeySaslHandlerConstructionContexts.add(context));
+        ProvisioningAmqpOperationsConstruction = mockConstruction(ProvisioningAmqpOperations.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedProvisionAmqpConnection)), (mock, context) -> ProvisioningAmqpOperationsConstructionContexts.add(context));
+        RequestDataConstruction = mockConstruction(RequestData.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedRequestData)), (mock, context) -> RequestDataConstructionContexts.add(context));
+        ProvisioningDeviceClientConfigConstruction = mockConstruction(ProvisioningDeviceClientConfig.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockedProvisioningDeviceClientConfig)), (mock, context) -> ProvisioningDeviceClientConfigConstructionContexts.add(context));
+    }
+
+    @org.junit.After
+    public void closeMocks() throws Throwable
+    {
+        try
+        {
+            for (org.junit.function.ThrowingRunnable check : mockChecks) check.run();
+        }
+        finally
+        {
+            if (ProvisioningDeviceClientConfigConstruction != null) ProvisioningDeviceClientConfigConstruction.close();
+            if (RequestDataConstruction != null) RequestDataConstruction.close();
+            if (ProvisioningAmqpOperationsConstruction != null) ProvisioningAmqpOperationsConstruction.close();
+            if (AmqpsProvisioningSymmetricKeySaslHandlerConstruction != null) AmqpsProvisioningSymmetricKeySaslHandlerConstruction.close();
+            if (DeviceRegistrationParserConstruction != null) DeviceRegistrationParserConstruction.close();
+            if (ProtonStatic != null) ProtonStatic.close();
+        }
+    }
+
     private static final String TEST_SCOPE_ID = "testScopeID";
     private static final String TEST_HOST_NAME = "testHostName";
     private static final String TEST_REGISTRATION_ID = "testRegistrationId";
@@ -46,105 +95,62 @@ public class ContractAPIAmqpTest
     private static final byte[] TEST_EK = "testEK".getBytes(StandardCharsets.UTF_8);
     private static final byte[] TEST_SRK = "testSRK".getBytes(StandardCharsets.UTF_8);
 
-    @Mocked
     AmqpDeviceOperations mockedAmqpProvOperations;
 
-    @Mocked
     ProvisioningAmqpOperations mockedProvisionAmqpConnection;
 
-    @Mocked
     SSLContext mockedSslContext;
 
-    @Mocked
     RequestData mockedRequestData;
 
-    @Mocked
     ResponseCallback mockedResponseCallback;
 
-    @Mocked
     MessageImpl mockedMessage;
 
-    @Mocked
-    Map<String, Object> mockedHashMap;
+    Map<String, Object> mockedHashMap = new HashMap<>();
 
-    @Mocked
     ProvisioningDeviceClientConfig mockedProvisioningDeviceClientConfig;
 
-    @Mocked
     byte[] mockedByteArray = new byte[10];
 
-    @Mocked
     AmqpsProvisioningSymmetricKeySaslHandler mockedAmqpsProvisioningSymmetricKeySaslHandler;
 
-    @Mocked
     DeviceRegistrationParser mockedDeviceRegistrationParser;
 
-    private ContractAPIAmqp createContractClass() throws ProvisioningDeviceClientException
+    private ContractAPIAmqp createContractClass() throws Exception
     {
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisioningDeviceClientConfig.getIdScope();
-                result = TEST_SCOPE_ID;
-                mockedProvisioningDeviceClientConfig.getProvisioningServiceGlobalEndpoint();
-                result = TEST_HOST_NAME;
-            }
-        };
+        doReturn(TEST_SCOPE_ID).when(mockedProvisioningDeviceClientConfig).getIdScope();
+        doReturn(TEST_HOST_NAME).when(mockedProvisioningDeviceClientConfig).getProvisioningServiceGlobalEndpoint();
         return new ContractAPIAmqp(mockedProvisioningDeviceClientConfig);
     }
 
-    private void prepareSendMessage(String operationId) throws IOException
+    private void prepareSendMessage(String operationId) throws Exception
     {
-        new NonStrictExpectations()
-        {
-            {
-                Proton.message();
-                result = mockedMessage;
-                new HashMap<>();
-                result = mockedHashMap;
-                mockedHashMap.put((String)any, (String)any);
-
-                if (operationId != null)
-                {
-                    mockedHashMap.put((String)any, (String)any);
-                }
-                new ApplicationProperties(mockedHashMap);
-                mockedMessage.setApplicationProperties((ApplicationProperties)any);
-            }
-        };
+        ProtonStatic.when(() -> Proton.message()).thenReturn(mockedMessage);
+        mockChecks.add(() -> {
+            org.mockito.ArgumentCaptor<ApplicationProperties> properties =
+                    org.mockito.ArgumentCaptor.forClass(ApplicationProperties.class);
+            verify(mockedMessage).setApplicationProperties(properties.capture());
+            org.junit.Assert.assertEquals(operationId == null ? 1 : 2, properties.getValue().getValue().size());
+        });
     }
 
-    private void openContractAPI(ContractAPIAmqp contractAPIAmqp) throws ProvisioningDeviceClientException
+    private void openContractAPI(ContractAPIAmqp contractAPIAmqp) throws Exception
     {
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getOperationId();
-                result = TEST_OPERATION_ID;
-                mockedRequestData.getRegistrationId();
-                result = TEST_REGISTRATION_ID;
-                mockedRequestData.getSslContext();
-                result = mockedSslContext;
-            }
-        };
+        doReturn(TEST_OPERATION_ID).when(mockedRequestData).getOperationId();
+        doReturn(TEST_REGISTRATION_ID).when(mockedRequestData).getRegistrationId();
+        doReturn(mockedSslContext).when(mockedRequestData).getSslContext();
 
         contractAPIAmqp.open(mockedRequestData);
     }
 
     // SRS_ContractAPIAmqp_07_001: [The constructor shall save the scope id and hostname.]
     @Test
-    public void constructorSucceeds() throws ProvisioningDeviceClientException
+    public void constructorSucceeds() throws Exception
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisioningDeviceClientConfig.getIdScope();
-                result = TEST_SCOPE_ID;
-                mockedProvisioningDeviceClientConfig.getProvisioningServiceGlobalEndpoint();
-                result = TEST_HOST_NAME;
-            }
-        };
+        doReturn(TEST_SCOPE_ID).when(mockedProvisioningDeviceClientConfig).getIdScope();
+        doReturn(TEST_HOST_NAME).when(mockedProvisioningDeviceClientConfig).getProvisioningServiceGlobalEndpoint();
 
         //act
         ContractAPIAmqp contractAPIAmqp = new ContractAPIAmqp(mockedProvisioningDeviceClientConfig);
@@ -152,7 +158,7 @@ public class ContractAPIAmqpTest
 
     // SRS_ContractAPIAmqp_07_002: [The constructor shall throw ProvisioningDeviceClientException if either idScope and hostName are null or empty.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void constructorThrowsOnNullProvisioningDeviceClientConfig() throws ProvisioningDeviceClientException
+    public void constructorThrowsOnNullProvisioningDeviceClientConfig() throws Exception
     {
         //arrange
 
@@ -164,16 +170,10 @@ public class ContractAPIAmqpTest
 
     // SRS_ContractAPIAmqp_07_002: [The constructor shall throw ProvisioningDeviceClientException if either idScope and hostName are null or empty.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void constructorThrowsOnNullScopeId() throws ProvisioningDeviceClientException
+    public void constructorThrowsOnNullScopeId() throws Exception
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisioningDeviceClientConfig.getIdScope();
-                result = null;
-            }
-        };
+        doReturn(null).when(mockedProvisioningDeviceClientConfig).getIdScope();
 
         //act
         ContractAPIAmqp contractAPIAmqp = new ContractAPIAmqp(mockedProvisioningDeviceClientConfig);
@@ -183,19 +183,11 @@ public class ContractAPIAmqpTest
 
     // SRS_ContractAPIAmqp_07_002: [The constructor shall throw ProvisioningDeviceClientException if either idScope and hostName are null or empty.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void constructorThrowsOnNullHostName() throws ProvisioningDeviceClientException
+    public void constructorThrowsOnNullHostName() throws Exception
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisioningDeviceClientConfig.getIdScope();
-                result = TEST_SCOPE_ID;
-
-                mockedProvisioningDeviceClientConfig.getProvisioningServiceGlobalEndpoint();
-                result = null;
-            }
-        };
+        doReturn(TEST_SCOPE_ID).when(mockedProvisioningDeviceClientConfig).getIdScope();
+        doReturn(null).when(mockedProvisioningDeviceClientConfig).getProvisioningServiceGlobalEndpoint();
 
         //act
         ContractAPIAmqp contractAPIAmqp = new ContractAPIAmqp(mockedProvisioningDeviceClientConfig);
@@ -204,24 +196,15 @@ public class ContractAPIAmqpTest
     }
 
     @Test
-    public void openSucceeds() throws ProvisioningDeviceClientException, IOException
+    public void openSucceeds() throws Exception
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getRegistrationId();
-                result = TEST_REGISTRATION_ID;
-                mockedRequestData.getSslContext();
-                result = mockedSslContext;
-                mockedRequestData.isX509();
-                result = true;
-
-                mockedProvisionAmqpConnection.open(anyString, mockedSslContext, null, false);
-            }
-        };
+        doReturn(TEST_REGISTRATION_ID).when(mockedRequestData).getRegistrationId();
+        doReturn(mockedSslContext).when(mockedRequestData).getSslContext();
+        doReturn(true).when(mockedRequestData).isX509();
+        mockChecks.add(() -> verify(mockedProvisionAmqpConnection, times(1)).open(nullable(String.class), eq(mockedSslContext), isNull(), eq(false)));
 
         //act
         contractAPIAmqp.open(mockedRequestData);
@@ -231,7 +214,7 @@ public class ContractAPIAmqpTest
 
     // SRS_ContractAPIAmqp_07_022: [If the amqpConnection is NULL or Is not open this method will do nothing.]
     @Test
-    public void closeAmqpConnectionNullSucceeds() throws ProvisioningDeviceClientException, IOException
+    public void closeAmqpConnectionNullSucceeds() throws Exception
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
@@ -240,12 +223,7 @@ public class ContractAPIAmqpTest
         contractAPIAmqp.close();
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedProvisionAmqpConnection.close();
-            }
-        };
+        verify(mockedProvisionAmqpConnection, atLeastOnce()).close();
     }
 
     // SRS_ContractAPIAmqp_07_022: [If the amqpConnection is NULL or Is not open this method will do nothing.]
@@ -254,33 +232,16 @@ public class ContractAPIAmqpTest
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getRegistrationId();
-                result = TEST_REGISTRATION_ID;
-                mockedRequestData.getSslContext();
-                result = mockedSslContext;
-            }
-        };
+        doReturn(TEST_REGISTRATION_ID).when(mockedRequestData).getRegistrationId();
+        doReturn(mockedSslContext).when(mockedRequestData).getSslContext();
         contractAPIAmqp.open(mockedRequestData);
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisionAmqpConnection.isAmqpConnected();
-                result = false;
-            }
-        };
+        doReturn(false).when(mockedProvisionAmqpConnection).isAmqpConnected();
 
         //act
         contractAPIAmqp.close();
 
         //assert
-        new Verifications()
-        {
-            {
-            }
-        };
+
     }
 
     // SRS_ContractAPIAmqp_07_023: [This method will close the amqpConnection connection.]
@@ -288,50 +249,26 @@ public class ContractAPIAmqpTest
     public void closeSucceeds() throws Exception
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisioningDeviceClientConfig.getIdScope();
-                result = TEST_SCOPE_ID;
-                mockedProvisioningDeviceClientConfig.getProvisioningServiceGlobalEndpoint();
-                result = TEST_HOST_NAME;
-            }
-        };
+        doReturn(TEST_SCOPE_ID).when(mockedProvisioningDeviceClientConfig).getIdScope();
+        doReturn(TEST_HOST_NAME).when(mockedProvisioningDeviceClientConfig).getProvisioningServiceGlobalEndpoint();
 
         ContractAPIAmqp contractAPIAmqp = createContractClass();
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getRegistrationId();
-                result = TEST_REGISTRATION_ID;
-                mockedRequestData.getSslContext();
-                result = mockedSslContext;
-            }
-        };
+        doReturn(TEST_REGISTRATION_ID).when(mockedRequestData).getRegistrationId();
+        doReturn(mockedSslContext).when(mockedRequestData).getSslContext();
         contractAPIAmqp.open(mockedRequestData);
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisionAmqpConnection.isAmqpConnected();
-                result = true;
-            }
-        };
+        doReturn(true).when(mockedProvisionAmqpConnection).isAmqpConnected();
 
         //act
         contractAPIAmqp.close();
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedProvisionAmqpConnection.close();
-            }
-        };
+        verify(mockedProvisionAmqpConnection, atLeastOnce()).close();
     }
 
     //SRS_ContractAPIAmqp_07_003: [If responseCallback is null, this method shall throw ProvisioningDeviceClientException.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void authenticateWithProvisioningServiceThrowsOnResponseNull() throws ProvisioningDeviceClientException, IOException, InterruptedException {
+    public void authenticateWithProvisioningServiceThrowsOnResponseNull() throws Exception
+    {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
@@ -346,36 +283,16 @@ public class ContractAPIAmqpTest
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
-        new Expectations()
-        {
-            {
-                mockedRequestData.getRegistrationId();
-                result = TEST_REGISTRATION_ID;
-                mockedRequestData.isX509();
-                result = true;
-
-                mockedRequestData.getPayload();
-                result = TEST_PAYLOAD;
-
-                Deencapsulation.newInstance(DeviceRegistrationParser.class, new Class[] {String.class, String.class}, TEST_REGISTRATION_ID, TEST_PAYLOAD);
-                result = mockedDeviceRegistrationParser;
-
-                mockedDeviceRegistrationParser.toJson();
-                result = "{ \"registration\":\"" + TEST_REGISTRATION_ID + "\" }";
-            }
-        };
+        doReturn(TEST_REGISTRATION_ID).when(mockedRequestData).getRegistrationId();
+        doReturn(true).when(mockedRequestData).isX509();
+        doReturn(TEST_PAYLOAD).when(mockedRequestData).getPayload();
+        doReturn("{ \"registration\":\"" + TEST_REGISTRATION_ID + "\" }").when(mockedDeviceRegistrationParser).toJson();
 
         //act
         contractAPIAmqp.authenticateWithProvisioningService(mockedRequestData,  mockedResponseCallback, null);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedProvisionAmqpConnection.sendRegisterMessage((ResponseCallback)any, any, (byte[])any);
-                times = 1;
-            }
-        };
+        verify(mockedProvisionAmqpConnection, times(1)).sendRegisterMessage(nullable(ResponseCallback.class), any(), nullable(byte[].class));
     }
 
     //Tests_SRS_ContractAPIAmqp_34_020: [If the request is not x509, but the sasl handler is null, this function shall assume SymmetricKey authentication
@@ -387,56 +304,27 @@ public class ContractAPIAmqpTest
         final String expectedSasToken = "asdf";
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getRegistrationId();
-                result = TEST_REGISTRATION_ID;
-                mockedRequestData.getSslContext();
-                result = mockedSslContext;
-                mockedRequestData.isX509();
-                result = false;
-                mockedRequestData.getSasToken();
-                result = expectedSasToken;
-                Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[] {String.class, String.class, String.class}, TEST_SCOPE_ID, TEST_REGISTRATION_ID, expectedSasToken);
-                result = mockedAmqpsProvisioningSymmetricKeySaslHandler;
-            }
-        };
+        doReturn(TEST_REGISTRATION_ID).when(mockedRequestData).getRegistrationId();
+        doReturn(mockedSslContext).when(mockedRequestData).getSslContext();
+        doReturn(false).when(mockedRequestData).isX509();
+        doReturn(expectedSasToken).when(mockedRequestData).getSasToken();
 
         contractAPIAmqp.open(mockedRequestData);
-        new Expectations()
-        {
-            {
-                mockedRequestData.getPayload();
-                result = TEST_PAYLOAD;
-
-                Deencapsulation.newInstance(DeviceRegistrationParser.class, new Class[] {String.class, String.class}, TEST_REGISTRATION_ID, TEST_PAYLOAD);
-                result = mockedDeviceRegistrationParser;
-
-                mockedDeviceRegistrationParser.toJson();
-                result = "{ \"registration\":\"" + TEST_REGISTRATION_ID + "\" }";
-            }
-        };
+        doReturn(TEST_PAYLOAD).when(mockedRequestData).getPayload();
+        doReturn("{ \"registration\":\"" + TEST_REGISTRATION_ID + "\" }").when(mockedDeviceRegistrationParser).toJson();
 
         //act
         contractAPIAmqp.authenticateWithProvisioningService(mockedRequestData, mockedResponseCallback, null);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedProvisionAmqpConnection.open(TEST_REGISTRATION_ID, mockedSslContext, mockedAmqpsProvisioningSymmetricKeySaslHandler, anyBoolean);
-                times = 1;
-
-                mockedProvisionAmqpConnection.sendRegisterMessage((ResponseCallback)any, any, (byte[])any);
-                times = 1;
-            }
-        };
+        verify(mockedProvisionAmqpConnection, times(1)).open(eq(TEST_REGISTRATION_ID), eq(mockedSslContext), same(AmqpsProvisioningSymmetricKeySaslHandlerConstruction.constructed().get(0)), anyBoolean());
+        verify(mockedProvisionAmqpConnection, times(1)).sendRegisterMessage(nullable(ResponseCallback.class), any(), nullable(byte[].class));
     }
 
     // SRS_ContractAPIAmqp_07_009: [If requestData is null this method shall throw ProvisioningDeviceClientException.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void getRegistrationStatusThrowsOnRequestNull() throws ProvisioningDeviceClientException, IOException, InterruptedException {
+    public void getRegistrationStatusThrowsOnRequestNull() throws Exception
+    {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
@@ -446,17 +334,12 @@ public class ContractAPIAmqpTest
 
     // SRS_ContractAPIAmqp_07_010: [If requestData.getOperationId() is null or empty, this method shall throw ProvisioningDeviceClientException.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void getRegistrationStatusThrowsOnOperationIdNull() throws ProvisioningDeviceClientException, IOException, InterruptedException {
+    public void getRegistrationStatusThrowsOnOperationIdNull() throws Exception
+    {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getOperationId();
-                result = null;
-            }
-        };
+        doReturn(null).when(mockedRequestData).getOperationId();
 
         //act
         contractAPIAmqp.getRegistrationStatus(mockedRequestData, mockedResponseCallback, null);
@@ -464,17 +347,12 @@ public class ContractAPIAmqpTest
 
     // SRS_ContractAPIAmqp_07_010: [If requestData.getOperationId() is null or empty, this method shall throw ProvisioningDeviceClientException.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void getRegistrationStatusThrowsOnOperationIdEmpty() throws ProvisioningDeviceClientException, IOException, InterruptedException {
+    public void getRegistrationStatusThrowsOnOperationIdEmpty() throws Exception
+    {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getOperationId();
-                result = "";
-            }
-        };
+        doReturn("").when(mockedRequestData).getOperationId();
 
         //act
         contractAPIAmqp.getRegistrationStatus(mockedRequestData, mockedResponseCallback, null);
@@ -482,17 +360,12 @@ public class ContractAPIAmqpTest
 
     // SRS_ContractAPIAmqp_07_010: [If responseCallback is null, this method shall throw ProvisioningDeviceClientException.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void getRegistrationStatusThrowsOnResponseNull() throws ProvisioningDeviceClientException, IOException, InterruptedException {
+    public void getRegistrationStatusThrowsOnResponseNull() throws Exception
+    {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getOperationId();
-                result = TEST_OPERATION_ID;
-            }
-        };
+        doReturn(TEST_OPERATION_ID).when(mockedRequestData).getOperationId();
 
         //act
         contractAPIAmqp.getRegistrationStatus(mockedRequestData, null, null);
@@ -500,17 +373,12 @@ public class ContractAPIAmqpTest
 
     // SRS_ContractAPIAmqp_07_012: [If amqpConnection is null or not connected, this method shall throw ProvisioningDeviceConnectionException.]
     @Test (expected = ProvisioningDeviceClientException.class)
-    public void getRegistrationStatusThrowsOnAmqpNull() throws ProvisioningDeviceClientException, IOException, InterruptedException {
+    public void getRegistrationStatusThrowsOnAmqpNull() throws Exception
+    {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getOperationId();
-                result = TEST_OPERATION_ID;
-            }
-        };
+        doReturn(TEST_OPERATION_ID).when(mockedRequestData).getOperationId();
 
         //act
         contractAPIAmqp.getRegistrationStatus(mockedRequestData, mockedResponseCallback, null);
@@ -523,26 +391,12 @@ public class ContractAPIAmqpTest
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getOperationId();
-                result = TEST_OPERATION_ID;
-                mockedRequestData.getRegistrationId();
-                result = TEST_REGISTRATION_ID;
-                mockedRequestData.getSslContext();
-                result = mockedSslContext;
-            }
-        };
+        doReturn(TEST_OPERATION_ID).when(mockedRequestData).getOperationId();
+        doReturn(TEST_REGISTRATION_ID).when(mockedRequestData).getRegistrationId();
+        doReturn(mockedSslContext).when(mockedRequestData).getSslContext();
 
         contractAPIAmqp.open(mockedRequestData);
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisionAmqpConnection.isAmqpConnected();
-                result = false;
-            }
-        };
+        doReturn(false).when(mockedProvisionAmqpConnection).isAmqpConnected();
 
         //act
         contractAPIAmqp.getRegistrationStatus(mockedRequestData, mockedResponseCallback, null);
@@ -560,29 +414,17 @@ public class ContractAPIAmqpTest
 
         openContractAPI(contractAPIAmqp);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedProvisionAmqpConnection.isAmqpConnected();
-                result = true;
-            }
-        };
+        doReturn(true).when(mockedProvisionAmqpConnection).isAmqpConnected();
 
         //act
         contractAPIAmqp.getRegistrationStatus(mockedRequestData, mockedResponseCallback, null);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedProvisionAmqpConnection.sendStatusMessage((String)any, (ResponseCallback)any, (Object)any);
-                times = 1;
-            }
-        };
+        verify(mockedProvisionAmqpConnection, times(1)).sendStatusMessage(nullable(String.class), nullable(ResponseCallback.class), nullable(Object.class));
     }
 
     @Test  (expected = ProvisioningDeviceClientException.class)
-    public void requestNonceForTPMThrowResponseCallbackNull() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void requestNonceForTPMThrowResponseCallbackNull() throws Exception
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
@@ -595,24 +437,15 @@ public class ContractAPIAmqpTest
     }
 
     @Test  (expected = ProvisioningDeviceClientException.class)
-    public void requestNonceForTPMThrowSslContextNull() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void requestNonceForTPMThrowSslContextNull() throws Exception
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getRegistrationId();
-                result = TEST_REGISTRATION_ID;
-                mockedRequestData.getEndorsementKey();
-                result = mockedByteArray;
-                mockedRequestData.getStorageRootKey();
-                result = mockedByteArray;
-                mockedRequestData.getSslContext();
-                result = null;
-            }
-        };
+        doReturn(TEST_REGISTRATION_ID).when(mockedRequestData).getRegistrationId();
+        doReturn(mockedByteArray).when(mockedRequestData).getEndorsementKey();
+        doReturn(mockedByteArray).when(mockedRequestData).getStorageRootKey();
+        doReturn(null).when(mockedRequestData).getSslContext();
 
         //act
         contractAPIAmqp.requestNonceForTPM(mockedRequestData, mockedResponseCallback, null);
@@ -621,22 +454,14 @@ public class ContractAPIAmqpTest
     }
 
     @Test  (expected = ProvisioningDeviceClientException.class)
-    public void requestNonceForTPMThrowStorageRootKeyNull() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void requestNonceForTPMThrowStorageRootKeyNull() throws Exception
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getRegistrationId();
-                result = TEST_REGISTRATION_ID;
-                mockedRequestData.getEndorsementKey();
-                result = mockedByteArray;
-                mockedRequestData.getStorageRootKey();
-                result = null;
-            }
-        };
+        doReturn(TEST_REGISTRATION_ID).when(mockedRequestData).getRegistrationId();
+        doReturn(mockedByteArray).when(mockedRequestData).getEndorsementKey();
+        doReturn(null).when(mockedRequestData).getStorageRootKey();
 
         //act
         contractAPIAmqp.requestNonceForTPM(mockedRequestData, mockedResponseCallback, null);
@@ -645,20 +470,13 @@ public class ContractAPIAmqpTest
     }
 
     @Test  (expected = ProvisioningDeviceClientException.class)
-    public void requestNonceForTPMThrowEndorsementKeyNull() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void requestNonceForTPMThrowEndorsementKeyNull() throws Exception
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getRegistrationId();
-                result = TEST_REGISTRATION_ID;
-                mockedRequestData.getEndorsementKey();
-                result = null;
-            }
-        };
+        doReturn(TEST_REGISTRATION_ID).when(mockedRequestData).getRegistrationId();
+        doReturn(null).when(mockedRequestData).getEndorsementKey();
 
         //act
         contractAPIAmqp.requestNonceForTPM(mockedRequestData, mockedResponseCallback, null);
@@ -667,17 +485,11 @@ public class ContractAPIAmqpTest
     }
 
     @Test  (expected = ProvisioningDeviceClientException.class)
-    public void requestNonceForTPMThrowRegistrationIdNull() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void requestNonceForTPMThrowRegistrationIdNull() throws Exception
     {
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getRegistrationId();
-                result = null;
-            }
-        };
+        doReturn(null).when(mockedRequestData).getRegistrationId();
 
         //act
         contractAPIAmqp.requestNonceForTPM(mockedRequestData, mockedResponseCallback, null);
@@ -686,17 +498,11 @@ public class ContractAPIAmqpTest
     }
 
     @Test  (expected = ProvisioningDeviceClientException.class)
-    public void requestNonceForTPMThrowRegistrationIdEmpty() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void requestNonceForTPMThrowRegistrationIdEmpty() throws Exception
     {
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.getRegistrationId();
-                result = "";
-            }
-        };
+        doReturn("").when(mockedRequestData).getRegistrationId();
 
         //act
         contractAPIAmqp.requestNonceForTPM(mockedRequestData, mockedResponseCallback, null);
@@ -705,7 +511,7 @@ public class ContractAPIAmqpTest
     }
 
     @Test  (expected = ProvisioningDeviceClientException.class)
-    public void requestNonceForTPMThrowRequestDataNull() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void requestNonceForTPMThrowRequestDataNull() throws Exception
     {
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
@@ -716,7 +522,7 @@ public class ContractAPIAmqpTest
     }
 
     @Test  (expected = ProvisioningDeviceClientException.class)
-    public void requestNonceForTPMSuccess() throws ProvisioningDeviceClientException, IOException, InterruptedException
+    public void requestNonceForTPMSuccess() throws Exception
     {
         ContractAPIAmqp contractAPIAmqp = createContractClass();
 
@@ -728,34 +534,22 @@ public class ContractAPIAmqpTest
 
     //Tests_SRS_ContractAPIAmqp_34_014: [If the requestData is using X509, this function shall open the underlying provisioningAmqpOperations object with the provided registrationId and sslContext.]
     @Test
-    public void openDoesNothingIfUsingTPM() throws ProvisioningDeviceClientException
+    public void openDoesNothingIfUsingTPM() throws Exception
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.isX509();
-                result = false;
-            }
-        };
+        doReturn(false).when(mockedRequestData).isX509();
 
         //act
         contractAPIAmqp.open(mockedRequestData);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedProvisionAmqpConnection.open(anyString, (SSLContext) any, (SaslHandler) any, anyBoolean);
-                times = 0;
-            }
-        };
+        verify(mockedProvisionAmqpConnection, times(0)).open(nullable(String.class), nullable(SSLContext.class), nullable(SaslHandler.class), anyBoolean());
     }
 
     //Test_SRS_ContractAPIAmqp_34_006: [If requestData is null, this function shall throw a ProvisioningDeviceConnectionException.]
     @Test (expected = ProvisioningDeviceConnectionException.class)
-    public void openThrowsForNullRequestData() throws ProvisioningDeviceClientException
+    public void openThrowsForNullRequestData() throws Exception
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
@@ -766,21 +560,13 @@ public class ContractAPIAmqpTest
 
     //Tests_SRS_ContractAPIAmqp_34_007: [If requestData contains a null or empty registrationId, this function shall throw a ProvisioningDeviceConnectionException.]
     @Test (expected = ProvisioningDeviceConnectionException.class)
-    public void openThrowsForNullRegistrationId() throws ProvisioningDeviceClientException
+    public void openThrowsForNullRegistrationId() throws Exception
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.isX509();
-                result = true;
-                mockedRequestData.getRegistrationId();
-                result = null;
-                mockedRequestData.getSslContext();
-                result = mockedSslContext;
-            }
-        };
+        doReturn(true).when(mockedRequestData).isX509();
+        doReturn(null).when(mockedRequestData).getRegistrationId();
+        doReturn(mockedSslContext).when(mockedRequestData).getSslContext();
 
         //act
         contractAPIAmqp.open(mockedRequestData);
@@ -788,21 +574,13 @@ public class ContractAPIAmqpTest
 
     //Codes_SRS_ContractAPIAmqp_34_008: [If requestData contains a null SSLContext, this function shall throw a ProvisioningDeviceConnectionException.]
     @Test (expected = ProvisioningDeviceConnectionException.class)
-    public void openThrowsForNullSSLContext() throws ProvisioningDeviceClientException
+    public void openThrowsForNullSSLContext() throws Exception
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.isX509();
-                result = true;
-                mockedRequestData.getSslContext();
-                result = null;
-                mockedRequestData.getRegistrationId();
-                result = "some registration id";
-            }
-        };
+        doReturn(true).when(mockedRequestData).isX509();
+        doReturn(null).when(mockedRequestData).getSslContext();
+        doReturn("some registration id").when(mockedRequestData).getRegistrationId();
 
         //act
         contractAPIAmqp.open(mockedRequestData);
@@ -810,33 +588,19 @@ public class ContractAPIAmqpTest
 
     //Tests_SRS_ContractAPIAmqp_34_014: [If the requestData is using X509, this function shall open the underlying provisioningAmqpOperations object with the provided registrationId and sslContext.]
     @Test
-    public void openCallsOpenOnProvisioningAmqpOperations() throws ProvisioningDeviceClientException
+    public void openCallsOpenOnProvisioningAmqpOperations() throws Exception
     {
         //arrange
         ContractAPIAmqp contractAPIAmqp = createContractClass();
         final String registrationId = "some registrationId";
-        new NonStrictExpectations()
-        {
-            {
-                mockedRequestData.isX509();
-                result = true;
-                mockedRequestData.getSslContext();
-                result = mockedSslContext;
-                mockedRequestData.getRegistrationId();
-                result = registrationId;
-            }
-        };
+        doReturn(true).when(mockedRequestData).isX509();
+        doReturn(mockedSslContext).when(mockedRequestData).getSslContext();
+        doReturn(registrationId).when(mockedRequestData).getRegistrationId();
 
         //act
         contractAPIAmqp.open(mockedRequestData);
 
         //assert
-        new Verifications()
-        {
-            {
-                mockedProvisionAmqpConnection.open(registrationId, mockedSslContext, null, false);
-                times = 1;
-            }
-        };
+        verify(mockedProvisionAmqpConnection, times(1)).open(registrationId, mockedSslContext, null, false);
     }
 }

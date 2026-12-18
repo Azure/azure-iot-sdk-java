@@ -6,23 +6,20 @@
 package com.microsoft.azure.sdk.iot.device.auth;
 
 import com.microsoft.azure.sdk.iot.provisioning.security.exceptions.SecurityProviderException;
-import mockit.*;
+import org.mockito.MockedStatic;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
 
 import static junit.framework.TestCase.assertEquals;
-import static junit.framework.TestCase.assertTrue;
-import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
+import static org.mockito.Mockito.*;
 
 public class IotHubAuthenticationProviderTest
 {
-    @Mocked
-    IotHubSSLContext mockedIotHubSSLContext;
-
-    @Mocked
-    SSLContext mockedSSLContext;
+    SSLContext mockedSSLContext = mock(SSLContext.class);
     
     private static final String expectedHostname = "hostname";
     private static final String expectedGatewayHostname = "gatewayhostname";
@@ -50,33 +47,25 @@ public class IotHubAuthenticationProviderTest
         IotHubAuthenticationProvider iotHubAuthenticationProvider = new IotHubAuthenticationProviderMock(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId);
         
         //assert
-        assertEquals(expectedHostname, Deencapsulation.getField(iotHubAuthenticationProvider, "hostname"));
-        assertEquals(expectedGatewayHostname, Deencapsulation.getField(iotHubAuthenticationProvider, "gatewayHostname"));
-        assertEquals(expectedDeviceId, Deencapsulation.getField(iotHubAuthenticationProvider, "deviceId"));
-        assertEquals(expectedModuleId, Deencapsulation.getField(iotHubAuthenticationProvider, "moduleId"));
+        assertEquals(expectedHostname, TestReflection.getField(iotHubAuthenticationProvider, "hostname"));
+        assertEquals(expectedGatewayHostname, TestReflection.getField(iotHubAuthenticationProvider, "gatewayHostname"));
+        assertEquals(expectedDeviceId, TestReflection.getField(iotHubAuthenticationProvider, "deviceId"));
+        assertEquals(expectedModuleId, TestReflection.getField(iotHubAuthenticationProvider, "moduleId"));
     }
 
 
     @Test
     public void constructorSuccessWithSSLContext()
     {
-        //arrange
-        new Expectations()
-        {
-            {
-                new IotHubSSLContext(mockedSSLContext);
-                result = mockedIotHubSSLContext;
-            }
-        };
-
         //act
         IotHubAuthenticationProvider iotHubAuthenticationProvider = new IotHubAuthenticationProviderMock(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, mockedSSLContext);
 
         //assert
-        assertEquals(expectedHostname, Deencapsulation.getField(iotHubAuthenticationProvider, "hostname"));
-        assertEquals(expectedGatewayHostname, Deencapsulation.getField(iotHubAuthenticationProvider, "gatewayHostname"));
-        assertEquals(expectedDeviceId, Deencapsulation.getField(iotHubAuthenticationProvider, "deviceId"));
-        assertEquals(expectedModuleId, Deencapsulation.getField(iotHubAuthenticationProvider, "moduleId"));
+        assertEquals(expectedHostname, TestReflection.getField(iotHubAuthenticationProvider, "hostname"));
+        assertEquals(expectedGatewayHostname, TestReflection.getField(iotHubAuthenticationProvider, "gatewayHostname"));
+        assertEquals(expectedDeviceId, TestReflection.getField(iotHubAuthenticationProvider, "deviceId"));
+        assertEquals(expectedModuleId, TestReflection.getField(iotHubAuthenticationProvider, "moduleId"));
+        assertSame(mockedSSLContext, TestReflection.<IotHubSSLContext>getField(iotHubAuthenticationProvider, "iotHubSSLContext").getSSLContext());
     }
 
     // Tests_SRS_AUTHENTICATIONPROVIDER_34_002: [This function shall return the saved hostname.]
@@ -123,40 +112,23 @@ public class IotHubAuthenticationProviderTest
     //Codes_SRS_AUTHENTICATIONPROVIDER_34_012: [If a CertificateException, NoSuchAlgorithmException, KeyManagementException, or KeyStoreException is thrown during this function, this function shall throw an IOException.]
     //Codes_SRS_AUTHENTICATIONPROVIDER_34_010: [If this object's ssl context has not been generated yet or if it needs to be re-generated, this function shall regenerate the ssl context.]
     @Test (expected = SecurityProviderException.class)
-    public void getSSLContextWrapsExceptions() throws IOException
+    public void getSSLContextWrapsExceptions() throws Exception
     {
-        //arrange
-        new NonStrictExpectations()
+        try (MockedStatic<SSLContext> contexts = mockStatic(SSLContext.class))
         {
-            {
-                Deencapsulation.newInstance(IotHubSSLContext.class);
-                result = new SecurityProviderException("");
-            }
-        };
+            contexts.when(() -> SSLContext.getInstance("TLSv1.2"))
+                .thenAnswer(invocation -> { throw new SecurityProviderException(""); });
 
-        IotHubAuthenticationProvider sasAuth = new IotHubAuthenticationProviderMock(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId);
-
-        //act
-        sasAuth.getSSLContext();
+            IotHubAuthenticationProvider sasAuth = new IotHubAuthenticationProviderMock(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId);
+            sasAuth.getSSLContext();
+        }
     }
 
     //Codes_SRS_AUTHENTICATIONPROVIDER_34_011: [This function shall return the generated IotHubSSLContext.]
     @Test
     public void getSSLContextSuccess() throws IOException
     {
-        //arrange
-        new NonStrictExpectations()
-        {
-            {
-                Deencapsulation.newInstance(IotHubSSLContext.class);
-                result = mockedIotHubSSLContext;
-
-                Deencapsulation.invoke(mockedIotHubSSLContext, "getSSLContext");
-                result = mockedSSLContext;
-            }
-        };
-
-        IotHubAuthenticationProvider sasAuth = new IotHubAuthenticationProviderMock(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId);
+        IotHubAuthenticationProvider sasAuth = new IotHubAuthenticationProviderMock(expectedHostname, expectedGatewayHostname, expectedDeviceId, expectedModuleId, mockedSSLContext);
 
         //act
         SSLContext actualSSLContext = sasAuth.getSSLContext();

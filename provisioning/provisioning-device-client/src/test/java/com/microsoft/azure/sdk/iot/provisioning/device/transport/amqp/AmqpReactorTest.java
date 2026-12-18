@@ -5,51 +5,61 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp;
 
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.integration.junit4.JMockit;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import org.apache.qpid.proton.reactor.Reactor;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-
 /** Unit tests for AmqpConnection.
  * Coverage : 100% method, 100% line */
-@RunWith(JMockit.class)
 public class AmqpReactorTest
 {
-    @Mocked
+    private final java.util.List<org.junit.function.ThrowingRunnable> mockChecks = new java.util.ArrayList<>();
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockedReactor = mock(Reactor.class, RETURNS_DEEP_STUBS);
+    }
+
+    @org.junit.After
+    public void closeMocks() throws Throwable
+    {
+        try
+        {
+            for (org.junit.function.ThrowingRunnable check : mockChecks) check.run();
+        }
+        finally
+        {
+
+        }
+    }
+
     private Reactor mockedReactor;
 
     @Test
-    public void amqpReactorConstructorSucceeds()
+    public void amqpReactorConstructorSucceeds() throws Exception
     {
         new AmqpReactor(mockedReactor);
     }
 
     @Test
-    public void amqpReactorNullReactorConstructorSucceeds()
+    public void amqpReactorNullReactorConstructorSucceeds() throws Exception
     {
         new AmqpReactor(null);
     }
 
     @Test
-    public void amqpReactorRun()
+    public void amqpReactorRun() throws Exception
     {
         AmqpReactor amqpReactor = new AmqpReactor(mockedReactor);
 
-        new NonStrictExpectations()
-        {
-            {
-                mockedReactor.setTimeout(anyInt);
-                mockedReactor.start();
-                mockedReactor.process();
-                result = false;
-
-                mockedReactor.stop();
-                mockedReactor.process();
-                mockedReactor.free();
-            }
-        };
+        mockChecks.add(() -> verify(mockedReactor, times(1)).setTimeout(anyLong()));
+        mockChecks.add(() -> verify(mockedReactor, times(1)).start());
+        doReturn(false).when(mockedReactor).process();
+        mockChecks.add(() -> verify(mockedReactor, times(1)).stop());
+        mockChecks.add(() -> verify(mockedReactor, times(2)).process());
+        mockChecks.add(() -> verify(mockedReactor, times(1)).free());
 
         amqpReactor.run();
     }

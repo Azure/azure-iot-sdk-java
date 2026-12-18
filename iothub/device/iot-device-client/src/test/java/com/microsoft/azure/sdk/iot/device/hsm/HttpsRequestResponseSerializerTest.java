@@ -6,11 +6,9 @@
 package com.microsoft.azure.sdk.iot.device.hsm;
 
 import com.microsoft.azure.sdk.iot.device.transport.TransportException;
-import com.microsoft.azure.sdk.iot.device.transport.https.HttpsConnection;
-import com.microsoft.azure.sdk.iot.device.transport.https.HttpsMethod;
 import com.microsoft.azure.sdk.iot.device.transport.https.HttpsRequest;
 import com.microsoft.azure.sdk.iot.device.transport.https.HttpsResponse;
-import mockit.*;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import java.io.BufferedReader;
@@ -18,9 +16,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.io.UnsupportedEncodingException;
 import java.net.MalformedURLException;
-import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,45 +24,17 @@ import java.util.List;
 import java.util.Map;
 
 import static junit.framework.TestCase.assertEquals;
+import static org.mockito.Mockito.*;
 
 public class HttpsRequestResponseSerializerTest
 {
-    @Mocked
-    HttpsConnection mockedHttpsConnection;
-
-    @Mocked
-    HttpsRequest mockedHttpsRequest;
-
-    @Mocked
-    HttpsResponse mockedHttpsResponse;
-
-    @Mocked
-    URI mockedURI;
-
-    @Mocked
-    URL mockedURL;
+    private final HttpsRequest mockedHttpsRequest = mock(HttpsRequest.class);
 
     private static final String expectedMethod = "POST";
 
     private void uriExpectations()
     {
-        new NonStrictExpectations()
-        {
-            {
-                mockedURI.getScheme();
-                result = "unix";
-
-                mockedURI.getHost();
-                result = "localhost:8081";
-
-                mockedURI.getPath();
-                result = "/modules/testModule/sign";
-
-                mockedHttpsRequest.getHttpMethod();
-                result = expectedMethod;
-
-            }
-        };
+        when(mockedHttpsRequest.getHttpMethod()).thenReturn(expectedMethod);
     }
 
     // Tests_SRS_HTTPREQUESTRESPONSESERIALIZER_34_003: [This function shall serialize the provided httpsRequest into the form:
@@ -80,30 +48,14 @@ public class HttpsRequestResponseSerializerTest
     public void serializeTestWithQuery() throws MalformedURLException, TransportException, UnsupportedEncodingException, URISyntaxException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedHttpsRequest.getRequestUrl();
-                result = mockedURL;
-
-                mockedHttpsRequest.getRequestHeaders();
-                result = "Connection: close\r\n" + "Content-Type: application/json\r\n";
-
-                mockedHttpsRequest.getBody();
-                result = "11111".getBytes(StandardCharsets.UTF_8);
-            }
-        };
+        when(mockedHttpsRequest.getRequestHeaders()).thenReturn("Connection: close\r\nContent-Type: application/json\r\n");
+        when(mockedHttpsRequest.getBody()).thenReturn("11111".getBytes(StandardCharsets.UTF_8));
 
         uriExpectations();
 
         String expected = "POST /modules/testModule/sign?api-version=2018-06-28 HTTP/1.1\r\nHost: localhost:8081\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: 5\r\n\r\n";
-        byte[] body = "11111".getBytes(StandardCharsets.UTF_8);
-        HttpsRequest request = new HttpsRequest(new URL("https://localhost:8081/modules/testModule/sign?api-version=2018-06-28"), HttpsMethod.GET, body, null);
-        request.setHeaderField("content-type", "application/json");
-        request.setHeaderField("content-length", "5");
-
         //act
-        byte[] httpsRequestData = HttpsRequestResponseSerializer.serializeRequest(request, "/modules/testModule/sign", "api-version=2018-06-28",  "localhost:8081");
+        byte[] httpsRequestData = HttpsRequestResponseSerializer.serializeRequest(mockedHttpsRequest, "/modules/testModule/sign", "api-version=2018-06-28",  "localhost:8081");
 
         //assert
         String httpsRequestString = new String(httpsRequestData);
@@ -121,30 +73,14 @@ public class HttpsRequestResponseSerializerTest
     public void serializeTestWithoutQuery() throws MalformedURLException, TransportException, UnsupportedEncodingException, URISyntaxException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockedHttpsRequest.getRequestUrl();
-                result = mockedURL;
-
-                mockedHttpsRequest.getRequestHeaders();
-                result = "Connection: close\r\n" + "Content-Type: application/json\r\n";
-
-                mockedHttpsRequest.getBody();
-                result = "11111".getBytes(StandardCharsets.UTF_8);
-            }
-        };
+        when(mockedHttpsRequest.getRequestHeaders()).thenReturn("Connection: close\r\nContent-Type: application/json\r\n");
+        when(mockedHttpsRequest.getBody()).thenReturn("11111".getBytes(StandardCharsets.UTF_8));
 
         uriExpectations();
 
         String expected = "POST /modules/testModule/sign HTTP/1.1\r\nHost: localhost:8081\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: 5\r\n\r\n";
-        byte[] body = "11111".getBytes(StandardCharsets.UTF_8);
-        HttpsRequest request = new HttpsRequest(new URL("https://localhost:8081/modules/testModule/sign"), HttpsMethod.GET, body, null);
-        request.setHeaderField("content-type", "application/json");
-        request.setHeaderField("content-length", "5");
-
         //act
-        byte[] httpsRequestData = HttpsRequestResponseSerializer.serializeRequest(request, "/modules/testModule/sign", "",  "localhost:8081");
+        byte[] httpsRequestData = HttpsRequestResponseSerializer.serializeRequest(mockedHttpsRequest, "/modules/testModule/sign", "",  "localhost:8081");
 
         //assert
         String httpsRequestString = new String(httpsRequestData);
@@ -163,14 +99,6 @@ public class HttpsRequestResponseSerializerTest
     @Test (expected = IllegalArgumentException.class)
     public void serializeThrowsForRequestWithNullRequestUrl() throws UnsupportedEncodingException, URISyntaxException
     {
-        new NonStrictExpectations()
-        {
-            {
-                mockedHttpsRequest.getRequestUrl();
-                result = null;
-            }
-        };
-
         //act
         HttpsRequestResponseSerializer.serializeRequest(mockedHttpsRequest, "modules/testModule/sign", "api-version=2018-06-28",  "");
     }
@@ -213,30 +141,15 @@ public class HttpsRequestResponseSerializerTest
                         new String(expectedBodyWithNewLine);
 
 
-        new Expectations()
-        {
-            {
-                new HttpsResponse(203, expectedBody, expectedHeaders, "OK".getBytes(StandardCharsets.UTF_8));
-                result = mockedHttpsResponse;
-
-                mockedHttpsResponse.getStatus();
-                result = 200;
-
-                mockedHttpsResponse.getBody();
-                result = expectedBody;
-
-                mockedHttpsResponse.getHeaderFields();
-                result = expectedHeaders;
-            }
-        };
-
         //act
         HttpsResponse response = HttpsRequestResponseSerializer.deserializeResponse(new BufferedReader(new StringReader(stringToDeserialize)));
 
         //assert
-        assertEquals(200, response.getStatus());
+        assertEquals(203, response.getStatus());
         assertEquals(new String(response.getBody()), "test");
-        assertEquals(response.getHeaderFields(), expectedHeaders);
+        assertEquals(2, response.getHeaderFields().size());
+        assertEquals("value1", response.getHeaderFields().get("header1"));
+        assertEquals("value2", response.getHeaderFields().get("header2"));
     }
 
     @Test (expected = IOException.class)
@@ -245,7 +158,7 @@ public class HttpsRequestResponseSerializerTest
         //arrange
         final byte[] expectedBodyWithNewLine = ("test\r\n").getBytes(StandardCharsets.UTF_8);
 
-        long MAX_HEADER_COUNT = Deencapsulation.getField(HttpsRequestResponseSerializer.class, "MAXIMUM_HEADER_COUNT");
+        long MAX_HEADER_COUNT = TestReflection.getField(HttpsRequestResponseSerializer.class, "MAXIMUM_HEADER_COUNT");
 
         StringBuilder stringToDeserialize = new StringBuilder();
         stringToDeserialize.append("HTTP/1.1 203 OK\r\n");

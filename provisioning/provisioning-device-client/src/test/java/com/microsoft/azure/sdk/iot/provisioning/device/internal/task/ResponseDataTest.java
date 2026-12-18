@@ -7,17 +7,16 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.internal.task;
 
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.task.ContractState;
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.task.ResponseData;
-import mockit.Mocked;
-import mockit.integration.junit4.JMockit;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-
 import java.nio.charset.StandardCharsets;
 
 import static com.microsoft.azure.sdk.iot.provisioning.device.internal.task.ContractState.DPS_REGISTRATION_UNKNOWN;
-import static mockit.Deencapsulation.*;
+import static com.microsoft.azure.sdk.iot.test.TestReflection.*;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
@@ -25,7 +24,6 @@ import static org.junit.Assert.assertNull;
     Unit test for Response Data
     Coverage : 100% method, 100% line
  */
-@RunWith(JMockit.class)
 public class ResponseDataTest
 {
     //SRS_ResponseData_25_001: [ Constructor shall create null responseData and set the ContractState to DPS_REGISTRATION_UNKNOWN. ]
@@ -43,8 +41,9 @@ public class ResponseDataTest
     //SRS_ResponseData_25_004: [ This method shall save the value of ContractState. ]
     //SRS_ResponseData_25_005: [ This method shall return the saved value of ContractState. ]
     @Test
-    public void setAndGetState(@Mocked ContractState mockedContractState) throws Exception
+    public void setAndGetState() throws Exception
     {
+        ContractState mockedContractState = mock(ContractState.class, RETURNS_DEEP_STUBS);
         //arrange
         ResponseData testResponseData = newInstance(ResponseData.class);
 

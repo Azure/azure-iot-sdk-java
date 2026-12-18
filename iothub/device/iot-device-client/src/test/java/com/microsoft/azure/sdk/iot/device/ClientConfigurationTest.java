@@ -12,8 +12,15 @@ import com.microsoft.azure.sdk.iot.provisioning.security.SecurityProviderSymmetr
 import com.microsoft.azure.sdk.iot.provisioning.security.SecurityProviderTpm;
 import com.microsoft.azure.sdk.iot.provisioning.security.SecurityProviderX509;
 import com.microsoft.azure.sdk.iot.provisioning.security.exceptions.SecurityProviderException;
-import mockit.*;
 import org.junit.Test;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.Before;
+import org.junit.After;
+import org.mockito.MockedConstruction;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
@@ -32,38 +39,54 @@ import static org.junit.Assert.*;
  */
 public class ClientConfigurationTest
 {
-    @Mocked
-    IotHubAuthenticationProvider mockedIotHubAuthenticationProvider;
-    @Mocked
-    IotHubSasTokenAuthenticationProvider mockSasTokenAuthentication;
-    @Mocked
-    IotHubSasTokenSoftwareAuthenticationProvider mockSasTokenSoftwareAuthentication;
-    @Mocked
-    IotHubSasTokenHardwareAuthenticationProvider mockSasTokenHardwareAuthentication;
-    @Mocked
-    IotHubAuthenticationProvider mockAuthentication;
-    @Mocked
-    IotHubX509HardwareAuthenticationProvider mockX509HardwareAuthentication;
-    @Mocked
-    IotHubX509SoftwareAuthenticationProvider mockX509SoftwareAuthentication;
-    @Mocked
-    IotHubConnectionString mockIotHubConnectionString;
-    @Mocked
-    SecurityProvider mockSecurityProvider;
-    @Mocked
-    SecurityProviderX509 mockSecurityProviderX509;
-    @Mocked
-    SecurityProviderTpm mockSecurityProviderTpm;
-    @Mocked
-    SecurityProviderSymmetricKey mockSecurityProviderSymKey;
-    @Mocked
-    SSLContext mockSSLContext;
-    @Mocked
-    RetryPolicy mockRetryPolicy;
-    @Mocked
-    ProductInfo mockedProductInfo;
-    @Mocked
-    MessageCallback mockedMessageCallback;
+    private MockedConstruction<IotHubSasTokenSoftwareAuthenticationProvider> constructedIotHubSasTokenSoftwareAuthenticationProvider;
+    private final List<List<?>> argumentsIotHubSasTokenSoftwareAuthenticationProvider = new ArrayList<>();
+    private MockedConstruction<IotHubX509SoftwareAuthenticationProvider> constructedIotHubX509SoftwareAuthenticationProvider;
+    private final List<List<?>> argumentsIotHubX509SoftwareAuthenticationProvider = new ArrayList<>();
+    private MockedConstruction<IotHubX509HardwareAuthenticationProvider> constructedIotHubX509HardwareAuthenticationProvider;
+    private final List<List<?>> argumentsIotHubX509HardwareAuthenticationProvider = new ArrayList<>();
+    private MockedConstruction<IotHubSasTokenHardwareAuthenticationProvider> constructedIotHubSasTokenHardwareAuthenticationProvider;
+    private final List<List<?>> argumentsIotHubSasTokenHardwareAuthenticationProvider = new ArrayList<>();
+    private MockedConstruction<ProductInfo> constructedProductInfo;
+    private final List<List<?>> argumentsProductInfo = new ArrayList<>();
+
+    @Before
+    public void setUpMockito() throws Exception
+    {
+        constructedIotHubSasTokenSoftwareAuthenticationProvider = mockConstruction(IotHubSasTokenSoftwareAuthenticationProvider.class, withSettings().defaultAnswer(delegatesTo(mockSasTokenSoftwareAuthentication)), (mock, context) -> argumentsIotHubSasTokenSoftwareAuthenticationProvider.add(context.arguments()));
+        constructedIotHubX509SoftwareAuthenticationProvider = mockConstruction(IotHubX509SoftwareAuthenticationProvider.class, withSettings().defaultAnswer(delegatesTo(mockX509SoftwareAuthentication)), (mock, context) -> argumentsIotHubX509SoftwareAuthenticationProvider.add(context.arguments()));
+        constructedIotHubX509HardwareAuthenticationProvider = mockConstruction(IotHubX509HardwareAuthenticationProvider.class, withSettings().defaultAnswer(delegatesTo(mockX509HardwareAuthentication)), (mock, context) -> argumentsIotHubX509HardwareAuthenticationProvider.add(context.arguments()));
+        constructedIotHubSasTokenHardwareAuthenticationProvider = mockConstruction(IotHubSasTokenHardwareAuthenticationProvider.class, withSettings().defaultAnswer(delegatesTo(mockSasTokenHardwareAuthentication)), (mock, context) -> argumentsIotHubSasTokenHardwareAuthenticationProvider.add(context.arguments()));
+        constructedProductInfo = mockConstruction(ProductInfo.class, withSettings().defaultAnswer(delegatesTo(mockedProductInfo)), (mock, context) -> argumentsProductInfo.add(context.arguments()));
+        when(mockSecurityProviderSymKey.getSymmetricKey()).thenReturn("key".getBytes(StandardCharsets.UTF_8));
+    }
+
+    @After
+    public void tearDownMockito()
+    {
+        constructedProductInfo.closeOnDemand();
+        constructedIotHubSasTokenHardwareAuthenticationProvider.closeOnDemand();
+        constructedIotHubX509HardwareAuthenticationProvider.closeOnDemand();
+        constructedIotHubX509SoftwareAuthenticationProvider.closeOnDemand();
+        constructedIotHubSasTokenSoftwareAuthenticationProvider.closeOnDemand();
+    }
+
+    IotHubAuthenticationProvider mockedIotHubAuthenticationProvider = mock(IotHubAuthenticationProvider.class);
+    IotHubSasTokenAuthenticationProvider mockSasTokenAuthentication = mock(IotHubSasTokenAuthenticationProvider.class);
+    IotHubSasTokenSoftwareAuthenticationProvider mockSasTokenSoftwareAuthentication = mock(IotHubSasTokenSoftwareAuthenticationProvider.class);
+    IotHubSasTokenHardwareAuthenticationProvider mockSasTokenHardwareAuthentication = mock(IotHubSasTokenHardwareAuthenticationProvider.class);
+    IotHubAuthenticationProvider mockAuthentication = mock(IotHubAuthenticationProvider.class);
+    IotHubX509HardwareAuthenticationProvider mockX509HardwareAuthentication = mock(IotHubX509HardwareAuthenticationProvider.class);
+    IotHubX509SoftwareAuthenticationProvider mockX509SoftwareAuthentication = mock(IotHubX509SoftwareAuthenticationProvider.class);
+    IotHubConnectionString mockIotHubConnectionString = mock(IotHubConnectionString.class);
+    SecurityProvider mockSecurityProvider = mock(SecurityProvider.class);
+    SecurityProviderX509 mockSecurityProviderX509 = mock(SecurityProviderX509.class);
+    SecurityProviderTpm mockSecurityProviderTpm = mock(SecurityProviderTpm.class);
+    SecurityProviderSymmetricKey mockSecurityProviderSymKey = mock(SecurityProviderSymmetricKey.class);
+    SSLContext mockSSLContext = mock(SSLContext.class);
+    RetryPolicy mockRetryPolicy = mock(RetryPolicy.class);
+    ProductInfo mockedProductInfo = mock(ProductInfo.class);
+    MessageCallback mockedMessageCallback = mock(MessageCallback.class);
 
     private static final String expectedDeviceId = "deviceId";
     private static final String expectedModuleId = "moduleId";
@@ -74,13 +97,7 @@ public class ClientConfigurationTest
     public void getIotHubHostnameReturnsIotHubHostname()
     {
         final String iotHubHostname = "test.iothubhostname";
-        new NonStrictExpectations()
-        {
-            {
-                mockSasTokenSoftwareAuthentication.getHostname();
-                result = iotHubHostname;
-            }
-        };
+        when(mockSasTokenSoftwareAuthentication.getHostname()).thenReturn(iotHubHostname);
 
         ClientConfiguration config = new ClientConfiguration(mockSasTokenSoftwareAuthentication, IotHubClientProtocol.AMQPS, null);
 
@@ -94,13 +111,7 @@ public class ClientConfigurationTest
     public void getGatewayHostnameReturnsGatewayHostname()
     {
         final String iotHubHostname = "test.iothubhostname";
-        new NonStrictExpectations()
-        {
-            {
-                mockSasTokenSoftwareAuthentication.getGatewayHostname();
-                result = iotHubHostname;
-            }
-        };
+        when(mockSasTokenSoftwareAuthentication.getGatewayHostname()).thenReturn(iotHubHostname);
 
         ClientConfiguration config = new ClientConfiguration(mockSasTokenSoftwareAuthentication, IotHubClientProtocol.AMQPS, null);
 
@@ -117,16 +128,7 @@ public class ClientConfigurationTest
     public void getIotHubNameReturnsIotHubName()
     {
         final String expectedIotHubName = "test";
-        new NonStrictExpectations()
-        {
-            {
-                mockSasTokenSoftwareAuthentication.getHostname();
-                result = expectedHostname;
-
-                Deencapsulation.invoke(IotHubConnectionString.class, "parseHubName", expectedHostname);
-                result = expectedIotHubName;
-            }
-        };
+        when(mockSasTokenSoftwareAuthentication.getHostname()).thenReturn("test.iothubhostname");
 
         ClientConfiguration config = new ClientConfiguration(mockSasTokenSoftwareAuthentication, IotHubClientProtocol.AMQPS, null);
 
@@ -143,22 +145,15 @@ public class ClientConfigurationTest
         final String deviceId = "test-deviceid";
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
-        new NonStrictExpectations()
-        {
-            {
-                new IotHubSasTokenSoftwareAuthenticationProvider(anyString, anyString, anyString, anyString, anyString, anyString);
-                result = mockSasTokenSoftwareAuthentication;
-
-                mockSasTokenSoftwareAuthentication.getDeviceId();
-                result = deviceId;
-            }
-        };
+        when(mockSasTokenSoftwareAuthentication.getDeviceId()).thenReturn(deviceId);
 
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
 
         String testDeviceId = config.getDeviceId();
 
         assertThat(testDeviceId, is(deviceId));
+
+        assertEquals(1, argumentsIotHubSasTokenSoftwareAuthenticationProvider.size());
     }
 
     // Tests_SRS_DEVICECLIENTCONFIG_34_047: [This function shall return the saved protocol.]
@@ -181,7 +176,7 @@ public class ClientConfigurationTest
     {
         //arrange
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
-        Deencapsulation.setField(config, "authenticationProvider", mockedIotHubAuthenticationProvider);
+        TestReflection.setField(config, "authenticationProvider", mockedIotHubAuthenticationProvider);
 
         //act
         IotHubAuthenticationProvider iotHubAuthenticationProvider = config.getAuthenticationProvider();
@@ -196,14 +191,8 @@ public class ClientConfigurationTest
     {
         //arrange
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
-        Deencapsulation.setField(config, "authenticationProvider", mockedIotHubAuthenticationProvider);
-        new NonStrictExpectations()
-        {
-            {
-                mockedIotHubAuthenticationProvider.getModuleId();
-                result = expectedModuleId;
-            }
-        };
+        TestReflection.setField(config, "authenticationProvider", mockedIotHubAuthenticationProvider);
+        when(mockedIotHubAuthenticationProvider.getModuleId()).thenReturn(expectedModuleId);
 
         //act
         String actualModuleId = config.getModuleId();
@@ -218,7 +207,7 @@ public class ClientConfigurationTest
     {
         //arrange
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
-        Deencapsulation.setField(config, "authenticationProvider", mockSasTokenSoftwareAuthentication);
+        TestReflection.setField(config, "authenticationProvider", mockSasTokenSoftwareAuthentication);
 
         //act
         ClientConfiguration.AuthType actualAuthType = config.getAuthenticationType();
@@ -233,7 +222,7 @@ public class ClientConfigurationTest
     {
         //arrange
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
-        Deencapsulation.setField(config, "authenticationProvider", mockAuthentication);
+        TestReflection.setField(config, "authenticationProvider", mockAuthentication);
 
         //act
         ClientConfiguration.AuthType actualAuthType = config.getAuthenticationType();
@@ -248,7 +237,7 @@ public class ClientConfigurationTest
     {
         //arrange
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
-        Deencapsulation.setField(config, "authenticationProvider", mockSasTokenSoftwareAuthentication);
+        TestReflection.setField(config, "authenticationProvider", mockSasTokenSoftwareAuthentication);
 
         //act
         IotHubAuthenticationProvider actualAuthProvider = config.getSasTokenAuthentication();
@@ -263,7 +252,7 @@ public class ClientConfigurationTest
     {
         //arrange
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
-        Deencapsulation.setField(config, "authenticationProvider", mockAuthentication);
+        TestReflection.setField(config, "authenticationProvider", mockAuthentication);
 
         //act
         IotHubAuthenticationProvider actualAuthProvider = config.getSasTokenAuthentication();
@@ -275,16 +264,16 @@ public class ClientConfigurationTest
     // Tests_SRS_DEVICECLIENTCONFIG_11_006: [The function shall set the message callback, with its associated context.]
     // Tests_SRS_DEVICECLIENTCONFIG_11_010: [If the inputName is null, or the message callbacks map does not contain the provided inputName, this function shall return the default message callback.]
     @Test
-    public void getAndSetMessageCallbackMatch(
-            @Mocked final MessageCallback mockCallback)
+    public void getAndSetMessageCallbackMatch()
             throws URISyntaxException, IOException
     {
+        MessageCallback mockCallback = mock(MessageCallback.class);
         final String iotHubHostname = "test.iothubhostname";
         final String deviceId = "test-deviceid";
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -302,16 +291,16 @@ public class ClientConfigurationTest
     // Tests_SRS_DEVICECLIENTCONFIG_11_006: [The function shall set the message callback, with its associated context.]
     // Tests_SRS_DEVICECLIENTCONFIG_11_011: [If the inputName is null, or the message callbacks map does not contain the provided inputName, this function shall return the default message callback context.]
     @Test
-    public void getAndSetMessageCallbackContextsMatch(
-            @Mocked final MessageCallback mockCallback)
+    public void getAndSetMessageCallbackContextsMatch()
             throws URISyntaxException, IOException
     {
+        MessageCallback mockCallback = mock(MessageCallback.class);
         final String iotHubHostname = "test.iothubhostname";
         final String deviceId = "test-deviceid";
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -329,9 +318,10 @@ public class ClientConfigurationTest
     // Tests_SRS_DEVICECLIENTCONFIG_34_045: [If the message callbacks map contains the provided inputName, this function
     // shall return the callback associated with that inputName.]
     @Test
-    public void getMessageCallbackWithSavedInput(@Mocked final MessageCallback mockCallback)
+    public void getMessageCallbackWithSavedInput()
             throws URISyntaxException, IOException
     {
+        MessageCallback mockCallback = mock(MessageCallback.class);
         //arrange
         String inputName = "someValidInputName";
         final String iotHubHostname = "test.iothubhostname";
@@ -339,7 +329,7 @@ public class ClientConfigurationTest
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -360,10 +350,10 @@ public class ClientConfigurationTest
     // Tests_SRS_DEVICECLIENTCONFIG_34_046: [If the message callbacks map contains the provided inputName, this function
     // shall return the context associated with that inputName.]
     @Test
-    public void getMessageCallbackContextWithSavedInput(
-            @Mocked final MessageCallback mockCallback)
+    public void getMessageCallbackContextWithSavedInput()
             throws URISyntaxException, IOException
     {
+        MessageCallback mockCallback = mock(MessageCallback.class);
         //arrange
         String inputName = "someValidInputName";
         final String iotHubHostname = "test.iothubhostname";
@@ -371,7 +361,7 @@ public class ClientConfigurationTest
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -396,16 +386,16 @@ public class ClientConfigurationTest
     **Tests_SRS_DEVICECLIENTCONFIG_25_026: [**The function shall return the current DEVICE_TWIN message context.**] **
      */
     @Test
-    public void getAndSetDeviceTwinMessageCallbackAndContextsMatch(
-            @Mocked final MessageCallback mockCallback)
+    public void getAndSetDeviceTwinMessageCallbackAndContextsMatch()
             throws URISyntaxException, IOException
     {
+        MessageCallback mockCallback = mock(MessageCallback.class);
         final String iotHubHostname = "test.iothubhostname";
         final String deviceId = "test-deviceid";
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -428,16 +418,16 @@ public class ClientConfigurationTest
     **Tests_SRS_DEVICECLIENTCONFIG_25_022: [**The function shall return the current DirectMethod message context.**] **
      */
     @Test
-    public void getAndSetDeviceMethodMessageCallbackAndContextsMatch(
-            @Mocked final MessageCallback mockCallback)
+    public void getAndSetDeviceMethodMessageCallbackAndContextsMatch()
             throws URISyntaxException, IOException
     {
+        MessageCallback mockCallback = mock(MessageCallback.class);
         final String iotHubHostname = "test.iothubhostname";
         final String deviceId = "test-deviceid";
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -449,22 +439,21 @@ public class ClientConfigurationTest
         config.setDirectMethodsMessageCallback(mockCallback, context);
         Object testContext = config.getDirectMethodsMessageContext();
 
-
         assertThat(testContext, is(context));
         assertEquals(config.getDirectMethodsMessageCallback(), mockCallback);
     }
 
     @Test
-    public void getAndSetDeviceMethodAndTwinMessageCallbackAndContextsMatch(
-            @Mocked final MessageCallback mockCallback)
+    public void getAndSetDeviceMethodAndTwinMessageCallbackAndContextsMatch()
             throws URISyntaxException, IOException
     {
+        MessageCallback mockCallback = mock(MessageCallback.class);
         final String iotHubHostname = "test.iothubhostname";
         final String deviceId = "test-deviceid";
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -483,7 +472,6 @@ public class ClientConfigurationTest
         assertThat(testContextDT, is(dTcontext));
         assertEquals(config.getDeviceTwinMessageCallback(), mockCallback);
 
-
         assertThat(testContextDM, is(dMContext));
         assertEquals(config.getDirectMethodsMessageCallback(), mockCallback);
     }
@@ -496,7 +484,7 @@ public class ClientConfigurationTest
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -523,7 +511,7 @@ public class ClientConfigurationTest
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -551,7 +539,7 @@ public class ClientConfigurationTest
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -572,7 +560,7 @@ public class ClientConfigurationTest
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -594,7 +582,7 @@ public class ClientConfigurationTest
         final String deviceKey = "test-devicekey";
         final String sharedAccessToken = null;
         final IotHubConnectionString iotHubConnectionString =
-                Deencapsulation.newInstance(IotHubConnectionString.class,
+                TestReflection.newInstance(IotHubConnectionString.class,
                         new Class[] {String.class, String.class, String.class, String.class},
                         iotHubHostname,
                         deviceId,
@@ -634,100 +622,94 @@ public class ClientConfigurationTest
     }
 
     @Test
-    public void constructorWithSSLContextBuildsX509SoftwareAuthenticationProvider(@Mocked final SSLContext mockSSLContext)
+    public void constructorWithSSLContextBuildsX509SoftwareAuthenticationProvider()
     {
+        SSLContext mockSSLContext = mock(SSLContext.class);
         final String hostname = "hostname";
         final String gatewayhostname = "gatewayhostname";
         final String deviceId = "deviceId";
         final String moduleId = "moduleId";
-        new Expectations()
-        {
-            {
-                mockIotHubConnectionString.isUsingX509();
-                result = true;
-
-                mockIotHubConnectionString.getHostName();
-                result = hostname;
-
-                mockIotHubConnectionString.getGatewayHostName();
-                result = gatewayhostname;
-
-                mockIotHubConnectionString.getDeviceId();
-                result = deviceId;
-
-                mockIotHubConnectionString.getModuleId();
-                result = moduleId;
-
-                new IotHubX509SoftwareAuthenticationProvider(hostname, gatewayhostname, deviceId, moduleId, mockSSLContext);
-            }
-        };
+        when(mockIotHubConnectionString.isUsingX509()).thenReturn(true);
+        when(mockIotHubConnectionString.getHostName()).thenReturn(hostname);
+        when(mockIotHubConnectionString.getGatewayHostName()).thenReturn(gatewayhostname);
+        when(mockIotHubConnectionString.getDeviceId()).thenReturn(deviceId);
+        when(mockIotHubConnectionString.getModuleId()).thenReturn(moduleId);
 
         new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS, mockSSLContext);
+
+        assertEquals(1, argumentsIotHubX509SoftwareAuthenticationProvider.size());
+        assertEquals(hostname, argumentsIotHubX509SoftwareAuthenticationProvider.get(0).get(0));
+        assertEquals(gatewayhostname, argumentsIotHubX509SoftwareAuthenticationProvider.get(0).get(1));
+        assertEquals(deviceId, argumentsIotHubX509SoftwareAuthenticationProvider.get(0).get(2));
+        assertEquals(moduleId, argumentsIotHubX509SoftwareAuthenticationProvider.get(0).get(3));
+        assertEquals(mockSSLContext, argumentsIotHubX509SoftwareAuthenticationProvider.get(0).get(4));
+
+        verify(mockIotHubConnectionString, atLeastOnce()).isUsingX509();
+        verify(mockIotHubConnectionString, atLeastOnce()).getHostName();
+        verify(mockIotHubConnectionString, atLeastOnce()).getGatewayHostName();
+        verify(mockIotHubConnectionString, atLeastOnce()).getDeviceId();
+        verify(mockIotHubConnectionString, atLeastOnce()).getModuleId();
     }
 
     @Test
-    public void constructorWithSSLContextBuildsSasSoftwareAuthenticationProvider(@Mocked final SSLContext mockSSLContext)
+    public void constructorWithSSLContextBuildsSasSoftwareAuthenticationProvider()
     {
+        SSLContext mockSSLContext = mock(SSLContext.class);
         final String hostname = "hostname";
         final String gatewayhostname = "gatewayhostname";
         final String deviceId = "deviceId";
         final String moduleId = "moduleId";
         final String sharedAccessKey = "sharedAccessKey";
         final String sharedAccessToken = "sharedAccessToken";
-        new Expectations()
-        {
-            {
-                mockIotHubConnectionString.isUsingX509();
-                result = false;
-
-                mockIotHubConnectionString.getHostName();
-                result = hostname;
-
-                mockIotHubConnectionString.getGatewayHostName();
-                result = gatewayhostname;
-
-                mockIotHubConnectionString.getDeviceId();
-                result = deviceId;
-
-                mockIotHubConnectionString.getModuleId();
-                result = moduleId;
-
-                mockIotHubConnectionString.getSharedAccessKey();
-                result = sharedAccessKey;
-
-                mockIotHubConnectionString.getSharedAccessToken();
-                result = sharedAccessToken;
-
-                new IotHubSasTokenSoftwareAuthenticationProvider(hostname, gatewayhostname, deviceId, moduleId, sharedAccessKey, sharedAccessToken, mockSSLContext);
-            }
-        };
+        when(mockIotHubConnectionString.isUsingX509()).thenReturn(false);
+        when(mockIotHubConnectionString.getHostName()).thenReturn(hostname);
+        when(mockIotHubConnectionString.getGatewayHostName()).thenReturn(gatewayhostname);
+        when(mockIotHubConnectionString.getDeviceId()).thenReturn(deviceId);
+        when(mockIotHubConnectionString.getModuleId()).thenReturn(moduleId);
+        when(mockIotHubConnectionString.getSharedAccessKey()).thenReturn(sharedAccessKey);
+        when(mockIotHubConnectionString.getSharedAccessToken()).thenReturn(sharedAccessToken);
 
         new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS, mockSSLContext);
+
+        assertEquals(1, argumentsIotHubSasTokenSoftwareAuthenticationProvider.size());
+        assertEquals(hostname, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(0));
+        assertEquals(gatewayhostname, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(1));
+        assertEquals(deviceId, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(2));
+        assertEquals(moduleId, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(3));
+        assertEquals(sharedAccessKey, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(4));
+        assertEquals(sharedAccessToken, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(5));
+        assertEquals(mockSSLContext, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(6));
+
+        verify(mockIotHubConnectionString, atLeastOnce()).isUsingX509();
+        verify(mockIotHubConnectionString, atLeastOnce()).getHostName();
+        verify(mockIotHubConnectionString, atLeastOnce()).getGatewayHostName();
+        verify(mockIotHubConnectionString, atLeastOnce()).getDeviceId();
+        verify(mockIotHubConnectionString, atLeastOnce()).getModuleId();
+        verify(mockIotHubConnectionString, atLeastOnce()).getSharedAccessKey();
+        verify(mockIotHubConnectionString, atLeastOnce()).getSharedAccessToken();
     }
 
     // Tests_SRS_DEVICECLIENTCONFIG_12_002: [If the authentication type is X509 the constructor shall throw an IllegalArgumentException.]
     @Test (expected = IllegalArgumentException.class)
-    public void constructorWithX509AuthThrows(@Mocked final IotHubConnectionString mockIotHubConnectionString) throws IOException
+    public void constructorWithX509AuthThrows() throws IOException
     {
+        IotHubConnectionString mockIotHubConnectionString = mock(IotHubConnectionString.class);
         //act
         new ClientConfiguration((IotHubConnectionString) null, IotHubClientProtocol.AMQPS);
     }
 
     //Tests_SRS_DEVICECLIENTCONFIG_34_076: [If the provided `iotHubConnectionString` uses x509 authentication, the constructor shall throw an IllegalArgumentException.]
-    @Test (expected = IllegalArgumentException.class)
+    @Test
     public void constructorForSasTokenRejectsX509ConnectionStrings()
     {
         //arrange
-        new StrictExpectations()
-        {
-            {
-                mockIotHubConnectionString.isUsingX509();
-                result = true;
-            }
-        };
+        when(mockIotHubConnectionString.isUsingX509()).thenReturn(true);
 
         //act
-        new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
+        assertThrows(IllegalArgumentException.class,
+            () -> new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS));
+        org.mockito.InOrder order = inOrder(mockIotHubConnectionString);
+        order.verify(mockIotHubConnectionString, times(1)).isUsingX509();
     }
 
     // Tests_SRS_DEVICECLIENTCONFIG_34_078: [This function shall return the saved IotHubSasTokenAuthenticationProvider object.]
@@ -736,15 +718,9 @@ public class ClientConfigurationTest
     {
         //arrange
 
-        new NonStrictExpectations()
-        {
-            {
-                mockIotHubConnectionString.isUsingX509();
-                result = false;
-            }
-        };
+        when(mockIotHubConnectionString.isUsingX509()).thenReturn(false);
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
-        Deencapsulation.setField(config, "authenticationProvider", mockSasTokenAuthentication);
+        TestReflection.setField(config, "authenticationProvider", mockSasTokenAuthentication);
 
         //act
         IotHubSasTokenAuthenticationProvider auth = config.getSasTokenAuthentication();
@@ -774,37 +750,24 @@ public class ClientConfigurationTest
     public void securityProviderConstructorWithX509Success() throws SecurityProviderException, IOException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockSecurityProviderX509.getSSLContext();
-                result = mockSSLContext;
-
-                mockIotHubConnectionString.getHostName();
-                result = "hostname";
-
-                mockIotHubConnectionString.getGatewayHostName();
-                result = "gatewayHostname";
-
-                mockIotHubConnectionString.getDeviceId();
-                result = "deviceId";
-
-                mockIotHubConnectionString.getModuleId();
-                result = "moduleId";
-            }
-        };
+        when(mockSecurityProviderX509.getSSLContext()).thenReturn(mockSSLContext);
+        when(mockIotHubConnectionString.getHostName()).thenReturn("hostname");
+        when(mockIotHubConnectionString.getGatewayHostName()).thenReturn("gatewayHostname");
+        when(mockIotHubConnectionString.getDeviceId()).thenReturn("deviceId");
+        when(mockIotHubConnectionString.getModuleId()).thenReturn("moduleId");
 
         //act
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, mockSecurityProviderX509, IotHubClientProtocol.AMQPS);
 
         //assert
-        new Verifications()
-        {
-            {
-                new IotHubX509HardwareAuthenticationProvider("hostname", "gatewayHostname", "deviceId", "moduleId", mockSecurityProviderX509);
-                times = 1;
-            }
-        };
+        assertEquals(1, constructedIotHubX509HardwareAuthenticationProvider.constructed().size());
+
+        assertEquals(1, argumentsIotHubX509HardwareAuthenticationProvider.size());
+        assertEquals("hostname", argumentsIotHubX509HardwareAuthenticationProvider.get(0).get(0));
+        assertEquals("gatewayHostname", argumentsIotHubX509HardwareAuthenticationProvider.get(0).get(1));
+        assertEquals("deviceId", argumentsIotHubX509HardwareAuthenticationProvider.get(0).get(2));
+        assertEquals("moduleId", argumentsIotHubX509HardwareAuthenticationProvider.get(0).get(3));
+        assertEquals(mockSecurityProviderX509, argumentsIotHubX509HardwareAuthenticationProvider.get(0).get(4));
     }
 
     //Tests_SRS_DEVICECLIENTCONFIG_34_083: [If the provided security provider is a SecurityProviderTpm instance, this function shall set its auth type to SAS and create its IotHubSasTokenAuthenticationProvider instance using the security provider.]
@@ -812,62 +775,53 @@ public class ClientConfigurationTest
     public void securityClientConstructorWithTPMSuccess() throws SecurityProviderException, IOException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockIotHubConnectionString.getHostName();
-                result = expectedHostname;
-
-                mockIotHubConnectionString.getDeviceId();
-                result = expectedDeviceId;
-
-                mockIotHubConnectionString.getModuleId();
-                result = expectedModuleId;
-            }
-        };
+        when(mockIotHubConnectionString.getHostName()).thenReturn(expectedHostname);
+        when(mockIotHubConnectionString.getDeviceId()).thenReturn(expectedDeviceId);
+        when(mockIotHubConnectionString.getModuleId()).thenReturn(expectedModuleId);
 
         //act
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, mockSecurityProviderTpm, IotHubClientProtocol.AMQPS);
 
         //assert
-        new Verifications()
-        {
-            {
-                new IotHubSasTokenHardwareAuthenticationProvider(expectedHostname, null, expectedDeviceId, expectedModuleId, mockSecurityProviderTpm);
-                times = 1;
-            }
-        };
+        assertEquals(1, constructedIotHubSasTokenHardwareAuthenticationProvider.constructed().size());
+
+        assertEquals(1, argumentsIotHubSasTokenHardwareAuthenticationProvider.size());
+        assertEquals(expectedHostname, argumentsIotHubSasTokenHardwareAuthenticationProvider.get(0).get(0));
+        assertEquals(null, argumentsIotHubSasTokenHardwareAuthenticationProvider.get(0).get(1));
+        assertEquals(expectedDeviceId, argumentsIotHubSasTokenHardwareAuthenticationProvider.get(0).get(2));
+        assertEquals(expectedModuleId, argumentsIotHubSasTokenHardwareAuthenticationProvider.get(0).get(3));
+        assertEquals(mockSecurityProviderTpm, argumentsIotHubSasTokenHardwareAuthenticationProvider.get(0).get(4));
+
+        verify(mockIotHubConnectionString, atLeastOnce()).getHostName();
+        verify(mockIotHubConnectionString, atLeastOnce()).getDeviceId();
+        verify(mockIotHubConnectionString, atLeastOnce()).getModuleId();
     }
 
     @Test
     public void securityClientConstructorWithSASSuccess() throws SecurityProviderException, IOException
     {
         //arrange
-        new Expectations()
-        {
-            {
-                mockIotHubConnectionString.getHostName();
-                result = expectedHostname;
-
-                mockIotHubConnectionString.getDeviceId();
-                result = expectedDeviceId;
-
-                mockIotHubConnectionString.getModuleId();
-                result = expectedModuleId;
-            }
-        };
+        when(mockIotHubConnectionString.getHostName()).thenReturn(expectedHostname);
+        when(mockIotHubConnectionString.getDeviceId()).thenReturn(expectedDeviceId);
+        when(mockIotHubConnectionString.getModuleId()).thenReturn(expectedModuleId);
 
         //act
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, mockSecurityProviderSymKey, IotHubClientProtocol.AMQPS);
 
         //assert
-        new Verifications()
-        {
-            {
-                new IotHubSasTokenSoftwareAuthenticationProvider(expectedHostname, null, expectedDeviceId, expectedModuleId, new String(mockSecurityProviderSymKey.getSymmetricKey(), StandardCharsets.UTF_8), null);
-                times = 1;
-            }
-        };
+        assertEquals(1, constructedIotHubSasTokenSoftwareAuthenticationProvider.constructed().size());
+
+        assertEquals(1, argumentsIotHubSasTokenSoftwareAuthenticationProvider.size());
+        assertEquals(expectedHostname, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(0));
+        assertEquals(null, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(1));
+        assertEquals(expectedDeviceId, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(2));
+        assertEquals(expectedModuleId, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(3));
+        assertEquals(new String(mockSecurityProviderSymKey.getSymmetricKey(), StandardCharsets.UTF_8), argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(4));
+        assertEquals(null, argumentsIotHubSasTokenSoftwareAuthenticationProvider.get(0).get(5));
+
+        verify(mockIotHubConnectionString, atLeastOnce()).getHostName();
+        verify(mockIotHubConnectionString, atLeastOnce()).getDeviceId();
+        verify(mockIotHubConnectionString, atLeastOnce()).getModuleId();
     }
 
     //Tests_SRS_DEVICECLIENTCONFIG_34_084: [If the provided security provider is neither a SecurityProviderX509 instance nor a SecurityProviderTpm instance, this function shall throw an UnsupportedOperationException.]
@@ -875,16 +829,8 @@ public class ClientConfigurationTest
     public void securityProviderConstructorThrowsForUnknownSecurityProviderImplementation() throws SecurityProviderException, IOException
     {
         //arrange
-        new NonStrictExpectations()
-        {
-            {
-                mockIotHubConnectionString.getHostName();
-                result = expectedHostname;
-
-                mockIotHubConnectionString.getDeviceId();
-                result = expectedDeviceId;
-            }
-        };
+        when(mockIotHubConnectionString.getHostName()).thenReturn(expectedHostname);
+        when(mockIotHubConnectionString.getDeviceId()).thenReturn(expectedDeviceId);
 
         //act
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, mockSecurityProvider, IotHubClientProtocol.AMQPS);
@@ -898,7 +844,7 @@ public class ClientConfigurationTest
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
 
         //assert
-        assertEquals(Deencapsulation.getField(config, "retryPolicy").getClass(), ExponentialBackoffWithJitter.class);
+        assertEquals(TestReflection.getField(config, "retryPolicy").getClass(), ExponentialBackoffWithJitter.class);
     }
 
     //Tests_SRS_DEVICECLIENTCONFIG_28_002: [This function shall throw IllegalArgumentException retryPolicy is null.]
@@ -923,7 +869,7 @@ public class ClientConfigurationTest
         config.setRetryPolicy(mockRetryPolicy);
 
         //assert
-        assertEquals(Deencapsulation.getField(config, "retryPolicy"), mockRetryPolicy);
+        assertEquals(TestReflection.getField(config, "retryPolicy"), mockRetryPolicy);
     }
 
     //Tests_SRS_DEVICECLIENTCONFIG_28_004: [This function shall return the saved RetryPolicy object.]
@@ -932,7 +878,7 @@ public class ClientConfigurationTest
     {
         //arrange
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
-        Deencapsulation.setField(config, "retryPolicy", mockRetryPolicy);
+        TestReflection.setField(config, "retryPolicy", mockRetryPolicy);
 
         //act
         RetryPolicy actual = config.getRetryPolicy();
@@ -949,7 +895,7 @@ public class ClientConfigurationTest
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
 
         //act
-        Deencapsulation.invoke(config, "setOperationTimeout", new Class[] {long.class}, -1);
+        TestReflection.invoke(config, "setOperationTimeout", new Class[] {long.class}, -1);
     }
 
     //Tests_SRS_DEVICECLIENTCONFIG_34_030: [If the provided timeout is 0 or negative, this function shall throw an IllegalArgumentException.]
@@ -960,9 +906,8 @@ public class ClientConfigurationTest
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
 
         //act
-        Deencapsulation.invoke(config, "setOperationTimeout", new Class[] {long.class}, 0);
+        TestReflection.invoke(config, "setOperationTimeout", new Class[] {long.class}, 0);
     }
-
 
     //Tests_SRS_DEVICECLIENTCONFIG_34_031: [This function shall save the provided operation timeout.]
     @Test
@@ -973,10 +918,10 @@ public class ClientConfigurationTest
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
 
         //act
-        Deencapsulation.invoke(config, "setOperationTimeout", new Class[] {long.class}, expectedOperationTimeout);
+        TestReflection.invoke(config, "setOperationTimeout", new Class[] {long.class}, expectedOperationTimeout);
 
         //assert
-        long actualTimeout = Deencapsulation.getField(config, "operationTimeout");
+        long actualTimeout = TestReflection.getField(config, "operationTimeout");
         assertEquals(expectedOperationTimeout, actualTimeout);
     }
 
@@ -987,7 +932,7 @@ public class ClientConfigurationTest
         //arrange
         final long expectedOperationTimeout = 1234;
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
-        Deencapsulation.setField(config, "operationTimeout", expectedOperationTimeout);
+        TestReflection.setField(config, "operationTimeout", expectedOperationTimeout);
 
         //act
         long actual = config.getOperationTimeout();
@@ -1002,7 +947,7 @@ public class ClientConfigurationTest
     {
         //arrange
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
-        Deencapsulation.setField(config, "productInfo", mockedProductInfo);
+        TestReflection.setField(config, "productInfo", mockedProductInfo);
 
         //act
         ProductInfo actualProductInfo = config.getProductInfo();
@@ -1019,14 +964,10 @@ public class ClientConfigurationTest
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
 
         //assert
-        assertNotNull(Deencapsulation.getField(config, "productInfo"));
-        new Verifications()
-        {
-            {
-                new ProductInfo();
-                times = 1;
-            }
-        };
+        assertNotNull(TestReflection.getField(config, "productInfo"));
+        assertEquals(1, constructedProductInfo.constructed().size());
+
+        assertEquals(1, argumentsProductInfo.size());
     }
 
     //Tests_SRS_DEVICECLIENTCONFIG_34_043: [This function shall save a new default product info.]
@@ -1037,14 +978,10 @@ public class ClientConfigurationTest
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, mockSecurityProviderTpm, IotHubClientProtocol.AMQPS);
 
         //assert
-        assertNotNull(Deencapsulation.getField(config, "productInfo"));
-        new Verifications()
-        {
-            {
-                new ProductInfo();
-                times = 1;
-            }
-        };
+        assertNotNull(TestReflection.getField(config, "productInfo"));
+        assertEquals(1, constructedProductInfo.constructed().size());
+
+        assertEquals(1, argumentsProductInfo.size());
     }
 
     //Tests_SRS_DEVICECLIENTCONFIG_34_044: [The function shall map the provided inputName to the callback and context in the saved inputChannelMessageCallbacks map.]
@@ -1060,7 +997,7 @@ public class ClientConfigurationTest
         config.setMessageCallback(inputName, mockedMessageCallback, context);
 
         //assert
-        Map<String, Pair<MessageCallback, Object>> actualMap = Deencapsulation.getField(config, "inputChannelMessageCallbacks");
+        Map<String, Pair<MessageCallback, Object>> actualMap = TestReflection.getField(config, "inputChannelMessageCallbacks");
         assertNotNull(actualMap);
         assertTrue(actualMap.containsKey(inputName));
         assertEquals(actualMap.get(inputName).getKey(), mockedMessageCallback);
@@ -1082,14 +1019,15 @@ public class ClientConfigurationTest
         config.setMessageCallback(inputName, null, null);
 
         //assert
-        Map<String, Pair<MessageCallback, Object>> actualMap = Deencapsulation.getField(config, "inputChannelMessageCallbacks");
+        Map<String, Pair<MessageCallback, Object>> actualMap = TestReflection.getField(config, "inputChannelMessageCallbacks");
         assertNotNull(actualMap);
         assertFalse(actualMap.containsKey(inputName));
     }
 
     @Test
-    public void setProxySettingsSets(@Mocked final ProxySettings mockedProxySettings)
+    public void setProxySettingsSets()
     {
+        ProxySettings mockedProxySettings = mock(ProxySettings.class);
         //arrange
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
 
@@ -1097,16 +1035,17 @@ public class ClientConfigurationTest
         config.setProxySettings(mockedProxySettings);
 
         //assert
-        ProxySettings savedProxySettings = Deencapsulation.getField(config, "proxySettings");
+        ProxySettings savedProxySettings = TestReflection.getField(config, "proxySettings");
         assertEquals(mockedProxySettings, savedProxySettings);
     }
 
     @Test
-    public void getProxyHostnameGets(@Mocked final ProxySettings mockedProxySettings)
+    public void getProxyHostnameGets()
     {
+        ProxySettings mockedProxySettings = mock(ProxySettings.class);
         //arrange
         ClientConfiguration config = new ClientConfiguration(mockIotHubConnectionString, IotHubClientProtocol.AMQPS);
-        Deencapsulation.setField(config, "proxySettings", mockedProxySettings);
+        TestReflection.setField(config, "proxySettings", mockedProxySettings);
 
         //act
         ProxySettings actualProxySettings = config.getProxySettings();

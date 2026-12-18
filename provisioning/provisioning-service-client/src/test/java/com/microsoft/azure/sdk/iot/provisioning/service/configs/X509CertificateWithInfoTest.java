@@ -5,9 +5,13 @@ package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 
 import com.microsoft.azure.sdk.iot.provisioning.service.configs.X509CertificateInfo;
 import com.microsoft.azure.sdk.iot.provisioning.service.configs.X509CertificateWithInfo;
-import mockit.Deencapsulation;
-import mockit.Mocked;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 
 import static org.junit.Assert.*;
 
@@ -34,40 +38,40 @@ public class X509CertificateWithInfoTest
 
     /* SRS_X509_CERTIFICATE_WITH_INFO_21_001: [The constructor shall throw IllegalArgumentException if the provided certificate is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnCertificateNull()
+    public void constructorThrowsOnCertificateNull() throws Exception
     {
         // arrange
         // act
-        Deencapsulation.newInstance(X509CertificateWithInfo.class, new Class[] {String.class},(String)null);
+        TestReflection.newInstance(X509CertificateWithInfo.class, new Class[] {String.class},(String)null);
         // assert
     }
 
     /* SRS_X509_CERTIFICATE_WITH_INFO_21_001: [The constructor shall throw IllegalArgumentException if the provided certificate is null or empty.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnCertificateEmpty()
+    public void constructorThrowsOnCertificateEmpty() throws Exception
     {
         // arrange
         // act
-        Deencapsulation.newInstance(X509CertificateWithInfo.class, new Class[] {String.class},"");
+        TestReflection.newInstance(X509CertificateWithInfo.class, new Class[] {String.class},"");
         // assert
     }
 
     /* SRS_X509_CERTIFICATE_WITH_INFO_21_002: [The constructor shall store the provided certificate and set info as null.] */
     @Test
-    public void constructorStoresCertificate()
+    public void constructorStoresCertificate() throws Exception
     {
         // arrange
         // act
-        X509CertificateWithInfo x509CertificateWithInfo = Deencapsulation.newInstance(X509CertificateWithInfo.class, new Class[] {String.class}, PUBLIC_CERTIFICATE_STRING);
+        X509CertificateWithInfo x509CertificateWithInfo = TestReflection.newInstance(X509CertificateWithInfo.class, new Class[] {String.class}, PUBLIC_CERTIFICATE_STRING);
 
         // assert
-        assertEquals(PUBLIC_CERTIFICATE_STRING, Deencapsulation.getField(x509CertificateWithInfo, "certificate"));
-        assertNull(Deencapsulation.getField(x509CertificateWithInfo, "info"));
+        assertEquals(PUBLIC_CERTIFICATE_STRING, TestReflection.getField(x509CertificateWithInfo, "certificate"));
+        assertNull(TestReflection.getField(x509CertificateWithInfo, "info"));
     }
 
     /* SRS_X509_CERTIFICATE_WITH_INFO_21_003: [The constructor shall throw IllegalArgumentException if the provided x509CertificateWithInfo is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorCopyThrowsOnNull()
+    public void constructorCopyThrowsOnNull() throws Exception
     {
         // arrange
         // act
@@ -77,66 +81,72 @@ public class X509CertificateWithInfoTest
 
     /* SRS_X509_CERTIFICATE_WITH_INFO_21_004: [The constructor shall copy the certificate form the provided x509CertificateWithInfo.] */
     @Test
-    public void constructorCopyCertificate()
+    public void constructorCopyCertificate() throws Exception
     {
         // arrange
-        X509CertificateWithInfo x509CertificateWithInfo = Deencapsulation.newInstance(X509CertificateWithInfo.class, new Class[] {String.class}, PUBLIC_CERTIFICATE_STRING);
+        X509CertificateWithInfo x509CertificateWithInfo = TestReflection.newInstance(X509CertificateWithInfo.class, new Class[] {String.class}, PUBLIC_CERTIFICATE_STRING);
 
         // act
         X509CertificateWithInfo x509CertificateWithInfoCopy = new X509CertificateWithInfo(x509CertificateWithInfo);
 
         // assert
-        assertEquals(PUBLIC_CERTIFICATE_STRING, Deencapsulation.getField(x509CertificateWithInfoCopy, "certificate"));
-        assertNull(Deencapsulation.getField(x509CertificateWithInfoCopy, "info"));
+        assertEquals(PUBLIC_CERTIFICATE_STRING, TestReflection.getField(x509CertificateWithInfoCopy, "certificate"));
+        assertNull(TestReflection.getField(x509CertificateWithInfoCopy, "info"));
     }
 
     /* SRS_X509_CERTIFICATE_WITH_INFO_21_004: [The constructor shall copy the certificate form the provided x509CertificateWithInfo.] */
     /* SRS_X509_CERTIFICATE_WITH_INFO_21_005: [If the provide x509CertificateWithInfo contains `info`, the constructor shall create a new instance of the X509CertificateInfo with the provided `info`.] */
     @Test
-    public void constructorCopyCertificateAndInfo(
-            @Mocked final X509CertificateInfo mockedX509CertificateInfo)
-            throws IllegalArgumentException
+    public void constructorCopyCertificateAndInfo() throws Exception
     {
+        final X509CertificateInfo mockedX509CertificateInfo = TestReflection.newInstance(X509CertificateInfo.class);
+        TestReflection.setField(mockedX509CertificateInfo, "notBeforeUtcString", "2017-11-14T12:34:18Z");
+        TestReflection.setField(mockedX509CertificateInfo, "notAfterUtcString", "2017-11-20T12:34:18Z");
+
         // arrange
-        X509CertificateWithInfo x509CertificateWithInfo = Deencapsulation.newInstance(X509CertificateWithInfo.class, new Class[] {String.class}, PUBLIC_CERTIFICATE_STRING);
-        Deencapsulation.setField(x509CertificateWithInfo, "info", mockedX509CertificateInfo);
+        X509CertificateWithInfo x509CertificateWithInfo = TestReflection.newInstance(X509CertificateWithInfo.class, new Class[] {String.class}, PUBLIC_CERTIFICATE_STRING);
+        TestReflection.setField(x509CertificateWithInfo, "info", mockedX509CertificateInfo);
 
         // act
         X509CertificateWithInfo x509CertificateWithInfoCopy = new X509CertificateWithInfo(x509CertificateWithInfo);
 
         // assert
-        assertEquals(PUBLIC_CERTIFICATE_STRING, Deencapsulation.getField(x509CertificateWithInfoCopy, "certificate"));
-        assertNotNull(Deencapsulation.getField(x509CertificateWithInfoCopy, "info"));
+        assertEquals(PUBLIC_CERTIFICATE_STRING, TestReflection.getField(x509CertificateWithInfoCopy, "certificate"));
+        assertNotNull(TestReflection.getField(x509CertificateWithInfoCopy, "info"));
     }
 
     /* SRS_X509_CERTIFICATE_WITH_INFO_21_005: [If the provide x509CertificateWithInfo contains `info`, the constructor shall create a new instance of the X509CertificateInfo with the provided `info`.] */
     @Test
-    public void constructorCopyInfo(
-            @Mocked final X509CertificateInfo mockedX509CertificateInfo)
-            throws IllegalArgumentException
+    public void constructorCopyInfo() throws Exception
     {
+        final X509CertificateInfo mockedX509CertificateInfo = TestReflection.newInstance(X509CertificateInfo.class);
+        TestReflection.setField(mockedX509CertificateInfo, "notBeforeUtcString", "2017-11-14T12:34:18Z");
+        TestReflection.setField(mockedX509CertificateInfo, "notAfterUtcString", "2017-11-20T12:34:18Z");
+
         // arrange
-        X509CertificateWithInfo x509CertificateWithInfo = Deencapsulation.newInstance(X509CertificateWithInfo.class);
-        Deencapsulation.setField(x509CertificateWithInfo, "info", mockedX509CertificateInfo);
+        X509CertificateWithInfo x509CertificateWithInfo = TestReflection.newInstance(X509CertificateWithInfo.class);
+        TestReflection.setField(x509CertificateWithInfo, "info", mockedX509CertificateInfo);
 
         // act
         X509CertificateWithInfo x509CertificateWithInfoCopy = new X509CertificateWithInfo(x509CertificateWithInfo);
 
         // assert
-        assertNull(Deencapsulation.getField(x509CertificateWithInfoCopy, "certificate"));
-        assertNotNull(Deencapsulation.getField(x509CertificateWithInfoCopy, "info"));
+        assertNull(TestReflection.getField(x509CertificateWithInfoCopy, "certificate"));
+        assertNotNull(TestReflection.getField(x509CertificateWithInfoCopy, "info"));
     }
 
     /* SRS_X509_CERTIFICATE_WITH_INFO_21_006: [The getCertificate shall return the stored certificate.] */
     /* SRS_X509_CERTIFICATE_WITH_INFO_21_007: [The getInfo shall return the stored info.] */
     @Test
-    public void gettersSucceed(
-            @Mocked final X509CertificateInfo mockedX509CertificateInfo)
-            throws IllegalArgumentException
+    public void gettersSucceed() throws Exception
     {
+        final X509CertificateInfo mockedX509CertificateInfo = TestReflection.newInstance(X509CertificateInfo.class);
+        TestReflection.setField(mockedX509CertificateInfo, "notBeforeUtcString", "2017-11-14T12:34:18Z");
+        TestReflection.setField(mockedX509CertificateInfo, "notAfterUtcString", "2017-11-20T12:34:18Z");
+
         // arrange
-        X509CertificateWithInfo x509CertificateWithInfo = Deencapsulation.newInstance(X509CertificateWithInfo.class, new Class[] {String.class}, PUBLIC_CERTIFICATE_STRING);
-        Deencapsulation.setField(x509CertificateWithInfo, "info", mockedX509CertificateInfo);
+        X509CertificateWithInfo x509CertificateWithInfo = TestReflection.newInstance(X509CertificateWithInfo.class, new Class[] {String.class}, PUBLIC_CERTIFICATE_STRING);
+        TestReflection.setField(x509CertificateWithInfo, "info", mockedX509CertificateInfo);
 
         // act
         X509CertificateWithInfo x509CertificateWithInfoCopy = new X509CertificateWithInfo(x509CertificateWithInfo);
@@ -148,11 +158,11 @@ public class X509CertificateWithInfoTest
 
     /* SRS_X509_CERTIFICATE_WITH_INFO_21_008: [The X509CertificateWithInfo shall provide an empty constructor to make GSON happy.] */
     @Test
-    public void emptyConstructorSucceed()
+    public void emptyConstructorSucceed() throws Exception
     {
         // arrange
         // act
-        X509CertificateWithInfo x509CertificateWithInfo = Deencapsulation.newInstance(X509CertificateWithInfo.class);
+        X509CertificateWithInfo x509CertificateWithInfo = TestReflection.newInstance(X509CertificateWithInfo.class);
 
         // assert
         assertNotNull(x509CertificateWithInfo);

@@ -5,14 +5,13 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.internal.contract.amqp;
 
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp.SaslHandler;
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.exceptions.ProvisioningDeviceClientException;
 import com.microsoft.azure.sdk.iot.provisioning.device.internal.exceptions.ProvisioningDeviceSecurityException;
-import mockit.Deencapsulation;
-import mockit.integration.junit4.JMockit;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-
 import static org.junit.Assert.assertEquals;
 
 /**
@@ -20,7 +19,6 @@ import static org.junit.Assert.assertEquals;
  * Method: 100%
  * Lines: 93%
  */
-@RunWith(JMockit.class)
 public class AmqpsProvisioningSymmetricKeySaslHandlerTest
 {
     private static final String idScope = "5";
@@ -29,15 +27,15 @@ public class AmqpsProvisioningSymmetricKeySaslHandlerTest
 
     // Tests_SRS_AMQPSPROVISIONINGSYMMETRICKEYSASLHANDLER_34_001: [This constructor shall save the provided idScope, registrationId, and sas token.]
     @Test
-    public void constructorSavesArgumentValues()
+    public void constructorSavesArgumentValues() throws Exception
     {
         //act
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
 
         //assert
-        String actualIdScope = Deencapsulation.getField(handler, "idScope");
-        String actualRegistrationId = Deencapsulation.getField(handler, "registrationId");
-        String actualSasToken = Deencapsulation.getField(handler, "sasToken");
+        String actualIdScope = TestReflection.getField(handler, "idScope");
+        String actualRegistrationId = TestReflection.getField(handler, "registrationId");
+        String actualSasToken = TestReflection.getField(handler, "sasToken");
 
         assertEquals(idScope, actualIdScope);
         assertEquals(registrationId, actualRegistrationId);
@@ -46,58 +44,58 @@ public class AmqpsProvisioningSymmetricKeySaslHandlerTest
 
     // Tests_SRS_AMQPSPROVISIONINGSASLHANDLER_34_002: [If any of the arguments are null or empty, this function shall throw an IllegalArgumentException.]
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsForNullIdScope()
+    public void constructorThrowsForNullIdScope() throws Exception
     {
         //act
-        Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, null, registrationId, sasToken);
+        TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, null, registrationId, sasToken);
     }
 
     // Tests_SRS_AMQPSPROVISIONINGSASLHANDLER_34_002: [If any of the arguments are null or empty, this function shall throw an IllegalArgumentException.]
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsForEmptyIdScope()
+    public void constructorThrowsForEmptyIdScope() throws Exception
     {
         //act
-        Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, "", registrationId, sasToken);
+        TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, "", registrationId, sasToken);
     }
 
     // Tests_SRS_AMQPSPROVISIONINGSASLHANDLER_34_002: [If any of the arguments are null or empty, this function shall throw an IllegalArgumentException.]
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsForNullRegistrationId()
+    public void constructorThrowsForNullRegistrationId() throws Exception
     {
         //act
-        Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, null, sasToken);
+        TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, null, sasToken);
     }
 
     // Tests_SRS_AMQPSPROVISIONINGSASLHANDLER_34_002: [If any of the arguments are null or empty, this function shall throw an IllegalArgumentException.]
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsForEmptyRegistrationId()
+    public void constructorThrowsForEmptyRegistrationId() throws Exception
     {
         //act
-        Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, "", sasToken);
+        TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, "", sasToken);
     }
 
     // Tests_SRS_AMQPSPROVISIONINGSASLHANDLER_34_002: [If any of the arguments are null or empty, this function shall throw an IllegalArgumentException.]
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsForNullSasToken()
+    public void constructorThrowsForNullSasToken() throws Exception
     {
         //act
-        Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, null);
+        TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, null);
     }
 
     // Tests_SRS_AMQPSPROVISIONINGSASLHANDLER_34_002: [If any of the arguments are null or empty, this function shall throw an IllegalArgumentException.]
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsForEmptySasToken()
+    public void constructorThrowsForEmptySasToken() throws Exception
     {
         //act
-        Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, "");
+        TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, "");
     }
 
     // Tests_SRS_AMQPSPROVISIONINGSYMMETRICKEYSASLHANDLER_34_004: [If the provided mechanisms array does not contain "PLAIN" then this function shall throw a ProvisioningDeviceSecurityException.]
     @Test (expected = ProvisioningDeviceSecurityException.class)
-    public void choseSaslMechanismThrowsIfPlainNotPresent() throws ProvisioningDeviceSecurityException
+    public void choseSaslMechanismThrowsIfPlainNotPresent() throws Exception
     {
         //arrange
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
 
         //act
         handler.chooseSaslMechanism(new String[]{"NotPLAIN"});
@@ -105,25 +103,25 @@ public class AmqpsProvisioningSymmetricKeySaslHandlerTest
 
     // Tests_SRS_AMQPSPROVISIONINGSASLHANDLER_34_005: [This function shall return "PLAIN".]
     @Test
-    public void choseSaslMechanismReturnsPLAINIfPresent() throws ProvisioningDeviceSecurityException
+    public void choseSaslMechanismReturnsPLAINIfPresent() throws Exception
     {
         //arrange
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
 
         //act
         String chosenMechanism = handler.chooseSaslMechanism(new String[]{"NotTPM", "PLAIN"});
 
         //assert
-        String expectedMechanism = Deencapsulation.getField(handler, "PLAIN_MECHANISM");
+        String expectedMechanism = TestReflection.getField(handler, "PLAIN_MECHANISM");
         assertEquals(expectedMechanism, chosenMechanism);
     }
 
     // Tests_SRS_AMQPSPROVISIONINGSYMMETRICKEYSASLHANDLER_34_007: [This function shall return an empty byte array.]
     @Test
-    public void buildInitSuccess() throws ProvisioningDeviceSecurityException
+    public void buildInitSuccess() throws Exception
     {
         //arrange
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
         handler.chooseSaslMechanism(new String[]{"TPM", "PLAIN"});
 
         //act
@@ -135,10 +133,10 @@ public class AmqpsProvisioningSymmetricKeySaslHandlerTest
 
     // Tests_SRS_AMQPSPROVISIONINGSYMMETRICKEYSASLHANDLER_34_009: [This function shall return an empty byte array.]
     @Test
-    public void challengeResponseSuccess() throws ProvisioningDeviceClientException
+    public void challengeResponseSuccess() throws Exception
     {
         //arrange
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
         handler.chooseSaslMechanism(new String[]{"TPM", "PLAIN"});
 
         //act
@@ -150,10 +148,10 @@ public class AmqpsProvisioningSymmetricKeySaslHandlerTest
 
     // Tests_SRS_AMQPSPROVISIONINGSYMMETRICKEYSASLHANDLER_34_022: [If the sasl outcome is not OK, this function shall throw a ProvisioningDeviceSecurityException.]
     @Test (expected = ProvisioningDeviceSecurityException.class)
-    public void handleOutcomeAuthThrowsProvisioningDeviceSecurityException() throws ProvisioningDeviceClientException
+    public void handleOutcomeAuthThrowsProvisioningDeviceSecurityException() throws Exception
     {
         //arrange
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
 
         //act
         handler.handleOutcome(SaslHandler.SaslOutcome.AUTH);
@@ -161,10 +159,10 @@ public class AmqpsProvisioningSymmetricKeySaslHandlerTest
 
     // Tests_SRS_AMQPSPROVISIONINGSYMMETRICKEYSASLHANDLER_34_022: [If the sasl outcome is not OK, this function shall throw a ProvisioningDeviceSecurityException.]
     @Test (expected = ProvisioningDeviceSecurityException.class)
-    public void handleOutcomeSysTempThrowsProvisioningDeviceSecurityException() throws ProvisioningDeviceClientException
+    public void handleOutcomeSysTempThrowsProvisioningDeviceSecurityException() throws Exception
     {
         //arrange
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
 
         //act
         handler.handleOutcome(SaslHandler.SaslOutcome.SYS_TEMP);
@@ -172,10 +170,10 @@ public class AmqpsProvisioningSymmetricKeySaslHandlerTest
 
     // Tests_SRS_AMQPSPROVISIONINGSYMMETRICKEYSASLHANDLER_34_022: [If the sasl outcome is not OK, this function shall throw a ProvisioningDeviceSecurityException.]
     @Test (expected = ProvisioningDeviceSecurityException.class)
-    public void handleOutcomeSysThrowsProvisioningDeviceSecurityException() throws ProvisioningDeviceClientException
+    public void handleOutcomeSysThrowsProvisioningDeviceSecurityException() throws Exception
     {
         //arrange
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
 
         //act
         handler.handleOutcome(SaslHandler.SaslOutcome.SYS);
@@ -183,10 +181,10 @@ public class AmqpsProvisioningSymmetricKeySaslHandlerTest
 
     // Tests_SRS_AMQPSPROVISIONINGSYMMETRICKEYSASLHANDLER_34_022: [If the sasl outcome is not OK, this function shall throw a ProvisioningDeviceSecurityException.]
     @Test (expected = ProvisioningDeviceSecurityException.class)
-    public void handleOutcomeSysPermThrowsProvisioningDeviceSecurityException() throws ProvisioningDeviceClientException
+    public void handleOutcomeSysPermThrowsProvisioningDeviceSecurityException() throws Exception
     {
         //arrange
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
 
         //act
         handler.handleOutcome(SaslHandler.SaslOutcome.SYS_PERM);
@@ -194,25 +192,25 @@ public class AmqpsProvisioningSymmetricKeySaslHandlerTest
 
     // Tests_SRS_AMQPSPROVISIONINGSYMMETRICKEYSASLHANDLER_34_008: [This function shall save the provided sas token.]
     @Test
-    public void setSasTokenSets()
+    public void setSasTokenSets() throws Exception
     {
         //arrange
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
 
         //act
         handler.setSasToken(sasToken);
 
         //assert
-        String actualSasToken = Deencapsulation.getField(handler, "sasToken");
+        String actualSasToken = TestReflection.getField(handler, "sasToken");
         assertEquals(sasToken, actualSasToken);
     }
 
     // Tests_SRS_AMQPSPROVISIONINGSYMMETRICKEYSASLHANDLER_34_023: [This function shall return <idScope>/registrations/<registrationId>.]
     @Test
-    public void plainUsernameSuccess()
+    public void plainUsernameSuccess() throws Exception
     {
         //arrange
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
         String expectedUsername = idScope + "/registrations/" + registrationId;
 
         //act
@@ -224,10 +222,10 @@ public class AmqpsProvisioningSymmetricKeySaslHandlerTest
 
     // Tests_SRS_AMQPSPROVISIONINGSYMMETRICKEYSASLHANDLER_34_023: [This function shall return the saved sas token.]
     @Test
-    public void plainPasswordSuccess()
+    public void plainPasswordSuccess() throws Exception
     {
         //arrange
-        AmqpsProvisioningSymmetricKeySaslHandler handler = Deencapsulation.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
+        AmqpsProvisioningSymmetricKeySaslHandler handler = TestReflection.newInstance(AmqpsProvisioningSymmetricKeySaslHandler.class, new Class[]{String.class, String.class, String.class}, idScope, registrationId, sasToken);
 
         //act
         String actualPassword = handler.getPlainPassword();

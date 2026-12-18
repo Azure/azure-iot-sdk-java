@@ -5,8 +5,9 @@
 
 package com.microsoft.azure.sdk.iot.provisioning.device.transport.amqp;
 
-import mockit.Expectations;
-import mockit.Mocked;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
+
 import org.apache.qpid.proton.amqp.transport.ErrorCondition;
 import org.apache.qpid.proton.engine.Event;
 import org.junit.Assert;
@@ -14,31 +15,35 @@ import org.junit.Test;
 
 public class ProtonJExceptionParserTest
 {
-    @Mocked
+
+
+    @org.junit.Before
+    public void initializeMocks() throws Exception
+    {
+        mockEvent = mock(Event.class, RETURNS_DEEP_STUBS);
+        mockErrorCondition = mock(ErrorCondition.class, RETURNS_DEEP_STUBS);
+        when(mockErrorCondition.getCondition()).thenReturn(org.apache.qpid.proton.amqp.Symbol.valueOf(expectedErrorCondition));
+        for (org.apache.qpid.proton.engine.Endpoint endpoint : new org.apache.qpid.proton.engine.Endpoint[]
+            {mockEvent.getSender(), mockEvent.getReceiver(), mockEvent.getConnection(),
+                mockEvent.getTransport(), mockEvent.getSession(), mockEvent.getLink()})
+        {
+            doReturn(null).when(endpoint).getCondition();
+            doReturn(null).when(endpoint).getRemoteCondition();
+        }
+    }
+
     Event mockEvent;
 
-    @Mocked
     ErrorCondition mockErrorCondition;
 
     private final String expectedErrorDescription = "an error occurred";
     private final String expectedErrorCondition = "amqp:foo";
 
     @Test
-    public void errorFromTransport()
+    public void errorFromTransport() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getTransport().getCondition();
-                result = mockErrorCondition;
-
-                mockErrorCondition.getDescription();
-                result = expectedErrorDescription;
-
-                mockErrorCondition.getCondition().toString();
-                result = expectedErrorCondition;
-            }
-        };
+        when(mockEvent.getTransport().getCondition()).thenReturn(mockErrorCondition);
+        doReturn(expectedErrorDescription).when(mockErrorCondition).getDescription();
 
         ProtonJExceptionParser exceptionParser = new ProtonJExceptionParser(mockEvent);
 
@@ -47,21 +52,10 @@ public class ProtonJExceptionParserTest
     }
 
     @Test
-    public void errorFromSender()
+    public void errorFromSender() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getSender().getCondition();
-                result = mockErrorCondition;
-
-                mockErrorCondition.getDescription();
-                result = expectedErrorDescription;
-
-                mockErrorCondition.getCondition().toString();
-                result = expectedErrorCondition;
-            }
-        };
+        when(mockEvent.getSender().getCondition()).thenReturn(mockErrorCondition);
+        doReturn(expectedErrorDescription).when(mockErrorCondition).getDescription();
 
         ProtonJExceptionParser exceptionParser = new ProtonJExceptionParser(mockEvent);
 
@@ -70,21 +64,10 @@ public class ProtonJExceptionParserTest
     }
 
     @Test
-    public void errorFromReceiver()
+    public void errorFromReceiver() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getReceiver().getCondition();
-                result = mockErrorCondition;
-
-                mockErrorCondition.getDescription();
-                result = expectedErrorDescription;
-
-                mockErrorCondition.getCondition().toString();
-                result = expectedErrorCondition;
-            }
-        };
+        when(mockEvent.getReceiver().getCondition()).thenReturn(mockErrorCondition);
+        doReturn(expectedErrorDescription).when(mockErrorCondition).getDescription();
 
         ProtonJExceptionParser exceptionParser = new ProtonJExceptionParser(mockEvent);
 
@@ -93,21 +76,10 @@ public class ProtonJExceptionParserTest
     }
 
     @Test
-    public void errorFromConnection()
+    public void errorFromConnection() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getConnection().getCondition();
-                result = mockErrorCondition;
-
-                mockErrorCondition.getDescription();
-                result = expectedErrorDescription;
-
-                mockErrorCondition.getCondition().toString();
-                result = expectedErrorCondition;
-            }
-        };
+        when(mockEvent.getConnection().getCondition()).thenReturn(mockErrorCondition);
+        doReturn(expectedErrorDescription).when(mockErrorCondition).getDescription();
 
         ProtonJExceptionParser exceptionParser = new ProtonJExceptionParser(mockEvent);
 
@@ -116,21 +88,10 @@ public class ProtonJExceptionParserTest
     }
 
     @Test
-    public void errorFromSession()
+    public void errorFromSession() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getSession().getCondition();
-                result = mockErrorCondition;
-
-                mockErrorCondition.getDescription();
-                result = expectedErrorDescription;
-
-                mockErrorCondition.getCondition().toString();
-                result = expectedErrorCondition;
-            }
-        };
+        when(mockEvent.getSession().getCondition()).thenReturn(mockErrorCondition);
+        doReturn(expectedErrorDescription).when(mockErrorCondition).getDescription();
 
         ProtonJExceptionParser exceptionParser = new ProtonJExceptionParser(mockEvent);
 
@@ -139,21 +100,10 @@ public class ProtonJExceptionParserTest
     }
 
     @Test
-    public void errorFromLink()
+    public void errorFromLink() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getLink().getCondition();
-                result = mockErrorCondition;
-
-                mockErrorCondition.getDescription();
-                result = expectedErrorDescription;
-
-                mockErrorCondition.getCondition().toString();
-                result = expectedErrorCondition;
-            }
-        };
+        when(mockEvent.getLink().getCondition()).thenReturn(mockErrorCondition);
+        doReturn(expectedErrorDescription).when(mockErrorCondition).getDescription();
 
         ProtonJExceptionParser exceptionParser = new ProtonJExceptionParser(mockEvent);
 
@@ -162,30 +112,14 @@ public class ProtonJExceptionParserTest
     }
 
     @Test
-    public void noError()
+    public void noError() throws Exception
     {
-        new Expectations()
-        {
-            {
-                mockEvent.getLink();
-                result = null;
-
-                mockEvent.getSession();
-                result = null;
-
-                mockEvent.getSender();
-                result = null;
-
-                mockEvent.getReceiver();
-                result = null;
-
-                mockEvent.getConnection();
-                result = null;
-
-                mockEvent.getTransport();
-                result = null;
-            }
-        };
+        doReturn(null).when(mockEvent).getLink();
+        doReturn(null).when(mockEvent).getSession();
+        doReturn(null).when(mockEvent).getSender();
+        doReturn(null).when(mockEvent).getReceiver();
+        doReturn(null).when(mockEvent).getConnection();
+        doReturn(null).when(mockEvent).getTransport();
 
         ProtonJExceptionParser exceptionParser = new ProtonJExceptionParser(mockEvent);
 
@@ -194,22 +128,11 @@ public class ProtonJExceptionParserTest
     }
 
     @Test
-    public void errorWithNoDescription()
+    public void errorWithNoDescription() throws Exception
     {
         //errors without descriptions should set the description to a non-null value for logging purposes
-        new Expectations()
-        {
-            {
-                mockEvent.getTransport().getCondition();
-                result = mockErrorCondition;
-
-                mockErrorCondition.getDescription();
-                result = expectedErrorDescription;
-
-                mockErrorCondition.getCondition().toString();
-                result = null;
-            }
-        };
+        when(mockEvent.getTransport().getCondition()).thenReturn(mockErrorCondition);
+        doReturn(null).when(mockErrorCondition).getDescription();
 
         ProtonJExceptionParser exceptionParser = new ProtonJExceptionParser(mockEvent);
 

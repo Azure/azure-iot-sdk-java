@@ -5,11 +5,9 @@ package com.microsoft.azure.sdk.iot.device.transport.https;
 
 import com.microsoft.azure.sdk.iot.device.Message;
 import com.microsoft.azure.sdk.iot.device.MessageProperty;
-import mockit.Expectations;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import static org.mockito.Mockito.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -28,29 +26,47 @@ import static org.junit.Assert.*;
 */
 public class HttpsSingleMessageTest
 {
+    private org.mockito.MockedConstruction<MessageProperty> constructedMessageProperty;
+    private final java.util.List<java.util.List<?>> constructedMessagePropertyArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<Message> constructedMessage;
+    private final java.util.List<java.util.List<?>> constructedMessageArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedConstruction<HttpsResponse> constructedHttpsResponse;
+    private final java.util.List<java.util.List<?>> constructedHttpsResponseArguments = new java.util.ArrayList<>();
+    private org.mockito.MockedStatic<MessageProperty> staticMessageProperty;
+    @org.junit.Before
+    public void initializeMockitoScopes()
+    {
+        constructedMessageProperty = mockConstruction(MessageProperty.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockProperty)), (mock, context) -> constructedMessagePropertyArguments.add(context.arguments()));
+        constructedMessage = mockConstruction(Message.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(mockMsg)), (mock, context) -> constructedMessageArguments.add(context.arguments()));
+        constructedHttpsResponse = mockConstruction(HttpsResponse.class, withSettings().defaultAnswer(org.mockito.AdditionalAnswers.delegatesTo(httpsResponse)), (mock, context) -> constructedHttpsResponseArguments.add(context.arguments()));
+        staticMessageProperty = mockStatic(MessageProperty.class);
+    }
+
+    @org.junit.After
+    public void closeMockitoScopes()
+    {
+        if (staticMessageProperty != null) staticMessageProperty.close();
+        if (constructedMessageProperty != null) constructedMessageProperty.close();
+        if (constructedMessage != null) constructedMessage.close();
+        if (constructedHttpsResponse != null) constructedHttpsResponse.close();
+    }
+
+    private HttpsResponse httpsResponse = mock(HttpsResponse.class);
+    private Message mockMsg = mock(Message.class, RETURNS_DEEP_STUBS);
+    private MessageProperty mockProperty = mock(MessageProperty.class);
+
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_001: [The parsed HttpsSingleMessage shall have a copy of the original message body as its body.]
     @Test
-    public void parseHttpsMessageFromMessageCopiesBody(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsMessageFromMessageCopiesBody()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final MessageProperty[] properties = { mockProperty };
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         HttpsSingleMessage httpsMsg =
                 HttpsSingleMessage.parseHttpsMessage(mockMsg);
@@ -64,28 +80,17 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_21_002: [The parsed HttpsSingleMessage shall set the contentType as `binary/octet-stream`.]
     @Test
-    public void parseHttpsMessageFromMessageSetContentType(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsMessageFromMessageSetContentType()
     {
         // arrange
         final byte[] body = { 0x61, 0x62, 0x63 };
         final MessageProperty[] properties = { mockProperty };
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         // act
         HttpsSingleMessage httpsMsg =
@@ -98,64 +103,40 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_003: [The parsed HttpsSingleMessage shall add the prefix 'iothub-app-' to each of the message properties.]
     @Test
-    public void parseHttpsMessageFromMessageSavesPropertiesWithPrefix(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsMessageFromMessageSavesPropertiesWithPrefix()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final MessageProperty[] properties = { mockProperty };
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         HttpsSingleMessage.parseHttpsMessage(mockMsg);
 
         final String expectedPrefix = "iothub-app-";
         final String expectedPropertyName = expectedPrefix + propertyName;
-        new Verifications()
-        {
-            {
-                new MessageProperty(expectedPropertyName,
-                        propertyValue);
-            }
-        };
+        org.junit.Assert.assertFalse(constructedMessageProperty.constructed().isEmpty());
+        org.junit.Assert.assertEquals(expectedPropertyName, constructedMessagePropertyArguments.get(0).get(0));
+        org.junit.Assert.assertEquals(propertyValue, constructedMessagePropertyArguments.get(0).get(1));
     }
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_004: [The parsed HttpsSingleMessage shall have a copy of the original response body as its body.]
     @Test
-    public void parseHttpsMessageFromResponseCopiesBody(
-            @Mocked final HttpsResponse mockResponse,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsMessageFromResponseCopiesBody()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final Map<String, String> headerFields = new HashMap<>();
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
         headerFields.put(propertyName, propertyValue);
-        new NonStrictExpectations()
-        {
-            {
-                mockResponse.getBody();
-                result = body;
-                mockResponse.getHeaderFields();
-                result = headerFields;
-            }
-        };
+        when(httpsResponse.getBody()).thenReturn(body);
+        when(httpsResponse.getHeaderFields()).thenReturn(headerFields);
 
         HttpsSingleMessage httpsMsg =
-                HttpsSingleMessage.parseHttpsMessage(mockResponse);
+                HttpsSingleMessage.parseHttpsMessage(httpsResponse);
         byte[] testBody = httpsMsg.getBody();
 
         assertThat(testBody, is(body));
@@ -166,9 +147,7 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_34_014: [If the message contains a system property, the parsed HttpsSingleMessage shall add the corresponding property with property value]
     @Test
-    public void parseHttpsMessageFromMessageWithMessageId(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsMessageFromMessageWithMessageId()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final MessageProperty[] properties = { mockProperty };
@@ -183,27 +162,14 @@ public class HttpsSingleMessageTest
 
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockMsg.getMessageId();
-                result = messageidValue;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-                mockMsg.getCorrelationId();
-                result = correlationidValue;
-                mockMsg.getUserId();
-                result = useridValue;
-                mockMsg.getTo();
-                result = toValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockMsg.getMessageId()).thenReturn(messageidValue);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
+        when(mockMsg.getCorrelationId()).thenReturn(correlationidValue);
+        when(mockMsg.getUserId()).thenReturn(useridValue);
+        when(mockMsg.getTo()).thenReturn(toValue);
 
         HttpsSingleMessage httpsSingleMessage = HttpsSingleMessage.parseHttpsMessage(mockMsg);
 
@@ -215,28 +181,17 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_21_016: [The parsed HttpsSingleMessage shall have a copy of the original message body as its body.]
     @Test
-    public void parseHttpsJsonMessageFromMessageCopiesBody(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsJsonMessageFromMessageCopiesBody()
     {
         // arrange
         final byte[] body = { 0x61, 0x62, 0x63 };
         final MessageProperty[] properties = { mockProperty };
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         // act
         HttpsSingleMessage httpsMsg =
@@ -253,28 +208,17 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_21_017: [The parsed HttpsSingleMessage shall set the contentType as `application/json;charset=utf-8`.]
     @Test
-    public void parseHttpsJsonMessageFromMessageSetContentType(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsJsonMessageFromMessageSetContentType()
     {
         // arrange
         final byte[] body = { 0x61, 0x62, 0x63 };
         final MessageProperty[] properties = { mockProperty };
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         // act
         HttpsSingleMessage httpsMsg =
@@ -287,28 +231,17 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_21_018: [The parsed HttpsSingleMessage shall add the prefix 'iothub-app-' to each of the message properties.]
     @Test
-    public void parseHttpsJsonMessageFromMessageSavesPropertiesWithPrefix(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsJsonMessageFromMessageSavesPropertiesWithPrefix()
     {
         // arrange
         final byte[] body = { 0x61, 0x62, 0x63 };
         final MessageProperty[] properties = { mockProperty };
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         // act
         HttpsSingleMessage.parseHttpsJsonMessage(mockMsg);
@@ -316,20 +249,14 @@ public class HttpsSingleMessageTest
         // assert
         final String expectedPrefix = "iothub-app-";
         final String expectedPropertyName = expectedPrefix + propertyName;
-        new Verifications()
-        {
-            {
-                new MessageProperty(expectedPropertyName,
-                        propertyValue);
-            }
-        };
+        org.junit.Assert.assertFalse(constructedMessageProperty.constructed().isEmpty());
+        org.junit.Assert.assertEquals(expectedPropertyName, constructedMessagePropertyArguments.get(0).get(0));
+        org.junit.Assert.assertEquals(propertyValue, constructedMessagePropertyArguments.get(0).get(1));
     }
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_34_019: [If the message contains a system property, the parsed HttpsSingleMessage shall add the corresponding property with property value.]
     @Test
-    public void parseHttpsJsonMessageFromMessageWithMessageId(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsJsonMessageFromMessageWithMessageId()
     {
         // arrange
         final byte[] body = { 0x61, 0x62, 0x63 };
@@ -348,31 +275,16 @@ public class HttpsSingleMessageTest
         final String contentTypeValue = "test_contenttype-value";
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockMsg.getMessageId();
-                result = messageidValue;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-                mockMsg.getCorrelationId();
-                result = correlationidValue;
-                mockMsg.getUserId();
-                result = useridValue;
-                mockMsg.getTo();
-                result = toValue;
-                mockMsg.getContentType();
-                result = contentTypeValue;
-                mockMsg.getContentEncoding();
-                result = contentEncodingValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockMsg.getMessageId()).thenReturn(messageidValue);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
+        when(mockMsg.getCorrelationId()).thenReturn(correlationidValue);
+        when(mockMsg.getUserId()).thenReturn(useridValue);
+        when(mockMsg.getTo()).thenReturn(toValue);
+        when(mockMsg.getContentType()).thenReturn(contentTypeValue);
+        when(mockMsg.getContentEncoding()).thenReturn(contentEncodingValue);
 
         // act
         HttpsSingleMessage httpsSingleMessage = HttpsSingleMessage.parseHttpsJsonMessage(mockMsg);
@@ -388,27 +300,18 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_005: [The parsed HttpsSingleMessage shall not be Base64-encoded.]
     @Test
-    public void parseHttpsMessageFromResponseDoesNotBase64EncodeBody(
-            @Mocked final HttpsResponse mockResponse,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsMessageFromResponseDoesNotBase64EncodeBody()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final Map<String, String> headerFields = new HashMap<>();
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
         headerFields.put(propertyName, propertyValue);
-        new NonStrictExpectations()
-        {
-            {
-                mockResponse.getBody();
-                result = body;
-                mockResponse.getHeaderFields();
-                result = headerFields;
-            }
-        };
+        when(httpsResponse.getBody()).thenReturn(body);
+        when(httpsResponse.getHeaderFields()).thenReturn(headerFields);
 
         HttpsSingleMessage httpsMsg =
-                HttpsSingleMessage.parseHttpsMessage(mockResponse);
+                HttpsSingleMessage.parseHttpsMessage(httpsResponse);
         boolean testBase64Encoded = httpsMsg.isBase64Encoded();
 
         boolean expectedBase64Encoded = false;
@@ -417,27 +320,18 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_006: [The parsed HttpsSingleMessage shall include all valid HTTPS application-defined properties in the response header as message properties.]
     @Test
-    public void parseHttpsMessageFromResponseDoesNotIncludeNonAppProperties(
-            @Mocked final HttpsResponse mockResponse,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsMessageFromResponseDoesNotIncludeNonAppProperties()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final Map<String, String> headerFields = new HashMap<>();
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
         headerFields.put(propertyName, propertyValue);
-        new NonStrictExpectations()
-        {
-            {
-                mockResponse.getBody();
-                result = body;
-                mockResponse.getHeaderFields();
-                result = headerFields;
-            }
-        };
+        when(httpsResponse.getBody()).thenReturn(body);
+        when(httpsResponse.getHeaderFields()).thenReturn(headerFields);
 
         HttpsSingleMessage httpsMsg =
-                HttpsSingleMessage.parseHttpsMessage(mockResponse);
+                HttpsSingleMessage.parseHttpsMessage(httpsResponse);
         MessageProperty[] testProperties = httpsMsg.getProperties();
 
         MessageProperty[] expectedProperties = {};
@@ -446,146 +340,81 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_006: [The parsed HttpsSingleMessage shall include all valid HTTPS application-defined properties in the response header as message properties.]
     @Test
-    public void parseHttpsMessageFromResponseIncludesAppProperties(
-            @Mocked final HttpsResponse mockResponse,
-            @Mocked final MessageProperty mockProperty)
+    public void parseHttpsMessageFromResponseIncludesAppProperties()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final Map<String, String> headerFields = new HashMap<>();
         final String propertyName = "iothub-app-test-property-name";
         final String propertyValue = "test-property-value";
         headerFields.put(propertyName, propertyValue);
-        new NonStrictExpectations()
-        {
-            {
-                mockResponse.getBody();
-                result = body;
-                mockResponse.getHeaderFields();
-                result = headerFields;
-                MessageProperty.isValidAppProperty(
-                        propertyName, propertyValue);
-                result = true;
-            }
-        };
+        when(httpsResponse.getBody()).thenReturn(body);
+        when(httpsResponse.getHeaderFields()).thenReturn(headerFields);
+        staticMessageProperty.when(() -> MessageProperty.isValidAppProperty(propertyName, propertyValue)).thenReturn(true);
 
-        HttpsSingleMessage.parseHttpsMessage(mockResponse);
+        HttpsSingleMessage.parseHttpsMessage(httpsResponse);
 
-        new Verifications()
-        {
-            {
-                new MessageProperty(propertyName, propertyValue);
-            }
-        };
+        org.junit.Assert.assertFalse(constructedMessageProperty.constructed().isEmpty());
+        org.junit.Assert.assertEquals(propertyName, constructedMessagePropertyArguments.get(0).get(0));
+        org.junit.Assert.assertEquals(propertyValue, constructedMessagePropertyArguments.get(0).get(1));
     }
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_007: [The function shall return an IoT Hub message with a copy of the message body as its body.]
     @Test
-    public void toMessageCopiesBody(@Mocked final HttpsResponse mockResponse,
-            @Mocked final MessageProperty mockProperty,
-            @Mocked final Message mockMsg)
+    public void toMessageCopiesBody()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final Map<String, String> headerFields = new HashMap<>();
         final String propertyName = "iothub-app-test-property-name";
         final String propertyValue = "test-property-value";
         headerFields.put(propertyName, propertyValue);
-        new Expectations()
-        {
-            {
-                mockResponse.getBody();
-                result = body;
-                mockResponse.getHeaderFields();
-                result = headerFields;
-                MessageProperty.isValidAppProperty(
-                        propertyName, propertyValue);
-                result = true;
-                new MessageProperty(propertyName, propertyValue);
-                result = mockProperty;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-                new Message(body);
-                result = mockMsg;
-            }
-        };
+        when(httpsResponse.getBody()).thenReturn(body);
+        when(httpsResponse.getHeaderFields()).thenReturn(headerFields);
+        staticMessageProperty.when(() -> MessageProperty.isValidAppProperty(propertyName, propertyValue)).thenReturn(true);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         HttpsSingleMessage httpsMsg =
-                HttpsSingleMessage.parseHttpsMessage(mockResponse);
+                HttpsSingleMessage.parseHttpsMessage(httpsResponse);
         httpsMsg.toMessage();
 
+        assertArrayEquals(body, (byte[]) constructedMessageArguments.get(0).get(0));
     }
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_008: [The function shall return an IoT Hub message with application-defined properties that have the prefix 'iothub-app' removed.]
     @Test
-    public void toMessageRemovesPrefixFromProperties(
-            @Mocked final HttpsResponse mockResponse,
-            @Mocked final MessageProperty mockProperty,
-            @Mocked final Message mockMsg)
+    public void toMessageRemovesPrefixFromProperties()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final Map<String, String> headerFields = new HashMap<>();
         final String propertyName = "iothub-app-test-property-name";
         final String propertyValue = "test-property-value";
         headerFields.put(propertyName, propertyValue);
-        new NonStrictExpectations()
-        {
-            {
-                mockResponse.getBody();
-                result = body;
-                mockResponse.getHeaderFields();
-                result = headerFields;
-                MessageProperty.isValidAppProperty(
-                        propertyName, propertyValue);
-                result = true;
-                new MessageProperty(propertyName, propertyValue);
-                result = mockProperty;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-                new Message(body);
-                result = mockMsg;
-            }
-        };
+        when(httpsResponse.getBody()).thenReturn(body);
+        when(httpsResponse.getHeaderFields()).thenReturn(headerFields);
+        staticMessageProperty.when(() -> MessageProperty.isValidAppProperty(propertyName, propertyValue)).thenReturn(true);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         HttpsSingleMessage httpsMsg =
-                HttpsSingleMessage.parseHttpsMessage(mockResponse);
+                HttpsSingleMessage.parseHttpsMessage(httpsResponse);
         httpsMsg.toMessage();
 
         final String expectedPropertyName = "test-property-name";
-        new Verifications()
-        {
-            {
-                mockMsg.setProperty(expectedPropertyName,
-                        propertyValue);
-            }
-        };
+        verify(mockMsg, atLeastOnce()).setProperty(expectedPropertyName, propertyValue);
     }
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_009: [The function shall return a copy of the message body.]
     @Test
-    public void getBodyReturnsCopyOfBody(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void getBodyReturnsCopyOfBody()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final MessageProperty[] properties = { mockProperty };
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         HttpsSingleMessage httpsMsg =
                 HttpsSingleMessage.parseHttpsMessage(mockMsg);
@@ -600,27 +429,16 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_010: [The function shall return the message body as a string encoded using charset UTF-8.]
     @Test
-    public void getBodyAsStringsReturnsUtf8Body(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void getBodyAsStringsReturnsUtf8Body()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final MessageProperty[] properties = { mockProperty };
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         HttpsSingleMessage httpsMsg =
                 HttpsSingleMessage.parseHttpsMessage(mockMsg);
@@ -632,28 +450,17 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_011: [The function shall return the message content-type as 'binary/octet-stream'.]
     @Test
-    public void getContentTypeReturnsCorrectContentType(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void getContentTypeReturnsCorrectContentType()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final boolean base64Encoded = false;
         final MessageProperty[] properties = { mockProperty };
         final String propertyName = "test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         HttpsSingleMessage httpsMsg =
                 HttpsSingleMessage.parseHttpsMessage(mockMsg);
@@ -665,49 +472,39 @@ public class HttpsSingleMessageTest
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_11_013: [The function shall return a copy of the message properties.]
     @Test
-    public void getPropertiesReturnsCopyOfProperties(
-            @Mocked final Message mockMsg,
-            @Mocked final MessageProperty mockProperty)
+    public void getPropertiesReturnsCopyOfProperties()
     {
         final byte[] body = { 0x61, 0x62, 0x63 };
         final MessageProperty[] properties = { mockProperty };
         final String propertyName = "test-property-name";
         final String httpsPropertyName = "iothub-app-test-property-name";
         final String propertyValue = "test-property-value";
-        new NonStrictExpectations()
-        {
-            {
-                mockMsg.getBytes();
-                result = body;
-                mockMsg.getProperties();
-                result = properties;
-                mockProperty.getName();
-                result = propertyName;
-                result = httpsPropertyName;
-                mockProperty.getValue();
-                result = propertyValue;
-            }
-        };
+        when(mockMsg.getBytes()).thenReturn(body);
+        when(mockMsg.getProperties()).thenReturn(properties);
+        when(mockProperty.getName()).thenReturn(propertyName, httpsPropertyName);
+        when(mockProperty.getValue()).thenReturn(propertyValue);
 
         HttpsSingleMessage httpsMsg = HttpsSingleMessage.parseHttpsMessage(mockMsg);
         MessageProperty[] testProperties = httpsMsg.getProperties();
 
         assertThat(testProperties.length, is(properties.length));
-        new Verifications()
-        {
-            {
-                new MessageProperty(httpsPropertyName, propertyValue);
-                times = 2;
-            }
-        };
+        org.junit.Assert.assertEquals(2, constructedMessageProperty.constructed().size());
+        org.junit.Assert.assertEquals(httpsPropertyName, constructedMessagePropertyArguments.get(0).get(0));
+        org.junit.Assert.assertEquals(propertyValue, constructedMessagePropertyArguments.get(0).get(1));
     }
 
     // Tests_SRS_HTTPSSINGLEMESSAGE_34_020: [The function shall return an IoT Hub message with all system properties set accordingly.]
     // Tests_SRS_HTTPSSINGLEMESSAGE_34_021: [The parsed HttpsSingleMessage shall include all valid HTTPS system-defined properties in the response header as message properties.]
     // Tests_SRS_HTTPSSINGLEMESSAGE_34_015: [The function shall return a copy of the message's system properties.]
     @Test
-    public void parseHttpsMessageHandlesPropertiesCorrectlyAndToMessageExposesCorrectSystemProperties(@Mocked final HttpsResponse httpsResponse)
+    public void parseHttpsMessageHandlesPropertiesCorrectlyAndToMessageExposesCorrectSystemProperties()
     {
+        constructedMessageProperty.close();
+        constructedMessageProperty = null;
+        staticMessageProperty.close();
+        staticMessageProperty = null;
+        constructedMessage.close();
+        constructedMessage = null;
         // arrange
         String correlationIdKey = HTTPS_SYSTEM_PROPERTY_PREFIX + "correlationid";
         String userIdKey = HTTPS_SYSTEM_PROPERTY_PREFIX + "userid";
@@ -727,16 +524,8 @@ public class HttpsSingleMessageTest
         headerFields.put(toKey, to);
         headerFields.put(HTTPS_APP_PROPERTY_PREFIX + appPropertyKey, appProperty);
 
-        new NonStrictExpectations()
-        {
-            {
-                httpsResponse.getBody();
-                result = "body".getBytes(StandardCharsets.UTF_8);
-
-                httpsResponse.getHeaderFields();
-                result = headerFields;
-            }
-        };
+        when(httpsResponse.getBody()).thenReturn("body".getBytes(StandardCharsets.UTF_8));
+        when(httpsResponse.getHeaderFields()).thenReturn(headerFields);
 
         // act (parseHttpMessage)
         final HttpsSingleMessage actualHttpMessage = HttpsSingleMessage.parseHttpsMessage(httpsResponse);

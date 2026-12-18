@@ -7,12 +7,19 @@ import com.microsoft.azure.sdk.iot.device.auth.IotHubAuthenticationProvider;
 import com.microsoft.azure.sdk.iot.device.auth.IotHubSasTokenAuthenticationProvider;
 import com.microsoft.azure.sdk.iot.device.exceptions.IotHubClientException;
 import com.microsoft.azure.sdk.iot.provisioning.security.SecurityProvider;
-import mockit.Deencapsulation;
-import mockit.Expectations;
-import mockit.Mocked;
-import mockit.NonStrictExpectations;
-import mockit.Verifications;
 import org.junit.Test;
+import java.util.Collections;
+import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.Before;
+import org.junit.After;
+import org.mockito.MockedConstruction;
+import org.mockito.exceptions.base.MockitoException;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -28,32 +35,46 @@ import static org.junit.Assert.assertNull;
  */
 public class DeviceClientTest
 {
-    @Mocked
-    ClientConfiguration mockConfig;
+    private MockedConstruction<IotHubConnectionString> constructedIotHubConnectionString;
+    private final List<List<?>> argumentsIotHubConnectionString = new ArrayList<>();
+    private MockedConstruction<ClientConfiguration> constructedClientConfiguration;
+    private final List<List<?>> argumentsClientConfiguration = new ArrayList<>();
+    private MockedConstruction<DeviceIO> constructedDeviceIO;
+    private final List<List<?>> argumentsDeviceIO = new ArrayList<>();
 
-    @Mocked
-    IotHubConnectionString mockIotHubConnectionString;
+    @Before
+    public void setUpMockito() throws Exception
+    {
+        constructedIotHubConnectionString = mockConstruction(IotHubConnectionString.class, withSettings().defaultAnswer(delegatesTo(mockIotHubConnectionString)), (mock, context) -> argumentsIotHubConnectionString.add(context.arguments()));
+        constructedClientConfiguration = mockConstruction(ClientConfiguration.class, withSettings().defaultAnswer(delegatesTo(mockConfig)), (mock, context) -> argumentsClientConfiguration.add(context.arguments()));
+        constructedDeviceIO = mockConstruction(DeviceIO.class, withSettings().defaultAnswer(delegatesTo(mockDeviceIO)), (mock, context) -> argumentsDeviceIO.add(context.arguments()));
+    }
 
-    @Mocked
-    DeviceIO mockDeviceIO;
+    @After
+    public void tearDownMockito()
+    {
+        constructedDeviceIO.closeOnDemand();
+        constructedClientConfiguration.closeOnDemand();
+        constructedIotHubConnectionString.closeOnDemand();
+    }
 
-    @Mocked
-    FileUpload mockFileUpload;
+    ClientConfiguration mockConfig = mock(ClientConfiguration.class);
 
-    @Mocked
-    IotHubAuthenticationProvider mockIotHubAuthenticationProvider;
+    IotHubConnectionString mockIotHubConnectionString = mock(IotHubConnectionString.class);
 
-    @Mocked
-    IotHubSasTokenAuthenticationProvider mockIotHubSasTokenAuthenticationProvider;
+    DeviceIO mockDeviceIO = mock(DeviceIO.class);
 
-    @Mocked
-    SecurityProvider mockSecurityProvider;
+    FileUpload mockFileUpload = mock(FileUpload.class);
 
-    @Mocked
-    IotHubConnectionStatusChangeCallback mockedIotHubConnectionStatusChangeCallback;
+    IotHubAuthenticationProvider mockIotHubAuthenticationProvider = mock(IotHubAuthenticationProvider.class);
 
-    @Mocked
-    ProductInfo mockedProductInfo;
+    IotHubSasTokenAuthenticationProvider mockIotHubSasTokenAuthenticationProvider = mock(IotHubSasTokenAuthenticationProvider.class);
+
+    SecurityProvider mockSecurityProvider = mock(SecurityProvider.class);
+
+    IotHubConnectionStatusChangeCallback mockedIotHubConnectionStatusChangeCallback = mock(IotHubConnectionStatusChangeCallback.class);
+
+    ProductInfo mockedProductInfo = mock(ProductInfo.class);
 
     private static final long SEND_PERIOD_MILLIS = 10L;
     private static final long RECEIVE_PERIOD_MILLIS_AMQPS = 10L;
@@ -66,29 +87,22 @@ public class DeviceClientTest
                 "HostName=iothub.device.com;deviceId=testdevice;x509=true";
         final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS_WS;
 
-        new Expectations()
-        {
-            {
-                new IotHubConnectionString(connString);
-                result = mockIotHubConnectionString;
-            }
-        };
-
         ClientOptions options = ClientOptions.builder().build();
 
         // act
         final DeviceClient client = new DeviceClient(connString, protocol, options);
 
         // assert
-        new Verifications()
-        {
-            {
-                DeviceClientType deviceClientType = Deencapsulation.getField(client, "deviceClientType");
-                assertEquals(SINGLE_CLIENT, deviceClientType);
+        DeviceClientType deviceClientType = TestReflection.getField(client, "deviceClientType");
+        assertEquals(SINGLE_CLIENT, deviceClientType);
+        assertEquals(1, constructedClientConfiguration.constructed().size());
 
-                new ClientConfiguration(mockIotHubConnectionString, protocol, options);
-            }
-        };
+        assertEquals(1, argumentsClientConfiguration.size());
+        assertEquals(1, argumentsIotHubConnectionString.size());
+        assertEquals(connString, argumentsIotHubConnectionString.get(0).get(0));
+        assertEquals(constructedIotHubConnectionString.constructed().get(0), argumentsClientConfiguration.get(0).get(0));
+        assertEquals(protocol, argumentsClientConfiguration.get(0).get(1));
+        assertEquals(options, argumentsClientConfiguration.get(0).get(2));
     }
 
     //Tests_SRS_DEVICECLIENT_34_065: [The provided uri and device id will be used to create an iotHubConnectionString that will be saved in config.]
@@ -106,114 +120,80 @@ public class DeviceClientTest
         new DeviceClient(expectedUri, expectedDeviceId, mockSecurityProvider, expectedProtocol, null);
 
         //assert
-        new Verifications()
-        {
-            {
-                //TODO add check for super() call
-            }
-        };
+        assertEquals(Arrays.asList(expectedUri, expectedDeviceId, null, null),
+            argumentsIotHubConnectionString.get(0));
+        assertEquals(Arrays.asList(constructedIotHubConnectionString.constructed().get(0),
+            mockSecurityProvider, expectedProtocol, null), argumentsClientConfiguration.get(0));
+        assertEquals(Collections.singletonList(constructedClientConfiguration.constructed().get(0)),
+            argumentsDeviceIO.get(0));
+
     }
 
     /* Tests_SRS_DEVICECLIENT_21_001: [The constructor shall interpret the connection string as a set of key-value pairs delimited by ';', using the object IotHubConnectionString.] */
     @Test
     public void constructorBadConnectionStringThrows() throws URISyntaxException, IOException
     {
-        // arrange
-        final String connString =
-                "HostName=iothub.device.com;CredentialType=SharedAccessKey;CredentialScope=Device;deviceId=testdevice;SharedAccessKey=adjkl234j52=;";
-        final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-
-        //assert
-        new Expectations()
+        final String connString = "HostName=iothub.device.com;CredentialType=SharedAccessKey;CredentialScope=Device;deviceId=testdevice;SharedAccessKey=adjkl234j52=;";
+        constructedIotHubConnectionString.close();
+        try (MockedConstruction<IotHubConnectionString> failingConnectionString = mockConstruction(
+            IotHubConnectionString.class, (mock, context) -> {
+                assertEquals(Collections.singletonList(connString), context.arguments());
+                throw new IllegalArgumentException();
+            }))
         {
-            {
-                Deencapsulation.newInstance(IotHubConnectionString.class, connString);
-                result = new IllegalArgumentException();
-            }
-        };
-
-        // act
-        try
-        {
-            new DeviceClient(connString, protocol);
+            MockitoException failure = assertThrows(MockitoException.class,
+                () -> new DeviceClient(connString, IotHubClientProtocol.AMQPS));
+            assertTrue(failure.getCause() instanceof IllegalArgumentException);
+            assertEquals(0, constructedClientConfiguration.constructed().size());
+            assertEquals(0, constructedDeviceIO.constructed().size());
         }
-        catch (IllegalArgumentException expected)
-        {
-            // Don't do anything, throw expected.
-        }
-
-        // assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.newInstance(ClientConfiguration.class, new Class[] {IotHubConnectionString.class, IotHubClientProtocol.class}, (IotHubConnectionString) any, (IotHubClientProtocol) any);
-                times = 0;
-                Deencapsulation.newInstance("com.microsoft.azure.sdk.iot.device.DeviceIO",
-                        new Class[] {ClientConfiguration.class},
-                        any);
-                times = 0;
-            }
-        };
     }
 
     /* Tests_SRS_DEVICECLIENT_21_002: [The constructor shall initialize the IoT Hub transport for the protocol specified, creating a instance of the deviceIO.] */
-    @Test (expected = IllegalArgumentException.class)
+    @Test
     public void constructorBadDeviceIOThrows() throws URISyntaxException, IOException
     {
-        // arrange
-        final String connString =
-                "HostName=iothub.device.com;CredentialType=SharedAccessKey;CredentialScope=Device;deviceId=testdevice;SharedAccessKey=adjkl234j52=;";
-        final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-
-        // act
-        new DeviceClient(connString, protocol);
-
-        // assert
-        new Verifications()
+        final String connString = "HostName=iothub.device.com;CredentialType=SharedAccessKey;CredentialScope=Device;deviceId=testdevice;SharedAccessKey=adjkl234j52=;";
+        constructedDeviceIO.close();
+        try (MockedConstruction<DeviceIO> failingDeviceIO = mockConstruction(
+            DeviceIO.class, (mock, context) -> {
+                assertEquals(Collections.singletonList(constructedClientConfiguration.constructed().get(0)), context.arguments());
+                throw new IllegalArgumentException();
+            }))
         {
-            {
-                Deencapsulation.newInstance(IotHubConnectionString.class, connString);
-                times = 1;
-                Deencapsulation.newInstance(ClientConfiguration.class, (IotHubConnectionString)any, ClientConfiguration.AuthType.SAS_TOKEN);
-                times = 1;
-                Deencapsulation.newInstance("com.microsoft.azure.sdk.iot.device.DeviceIO",
-                        new Class[] {ClientConfiguration.class, IotHubClientProtocol.class, long.class, long.class},
-                        (ClientConfiguration)any, protocol, SEND_PERIOD_MILLIS, RECEIVE_PERIOD_MILLIS_AMQPS);
-                times = 1;
-            }
-        };
+            MockitoException failure = assertThrows(MockitoException.class,
+                () -> new DeviceClient(connString, IotHubClientProtocol.AMQPS));
+            assertTrue(failure.getCause() instanceof IllegalArgumentException);
+            assertEquals(1, constructedIotHubConnectionString.constructed().size());
+            assertEquals(1, constructedClientConfiguration.constructed().size());
+        }
     }
 
     /* Tests_SRS_DEVICECLIENT_21_003: [The constructor shall save the connection configuration using the object ClientConfiguration.] */
-    @Test (expected = IllegalArgumentException.class)
+    @Test
     public void constructorBadDeviceClientConfigThrows() throws URISyntaxException, IOException
     {
-        // arrange
-        final String connString =
-                "HostName=iothub.device.com;CredentialType=SharedAccessKey;CredentialScope=Device;deviceId=testdevice;SharedAccessKey=adjkl234j52=;";
-        final IotHubClientProtocol protocol = IotHubClientProtocol.AMQPS;
-
-        // act
-        new DeviceClient(connString, protocol);
-
-        // assert
-        new Verifications()
+        final String connString = "HostName=iothub.device.com;CredentialType=SharedAccessKey;CredentialScope=Device;deviceId=testdevice;SharedAccessKey=adjkl234j52=;";
+        constructedClientConfiguration.close();
+        try (MockedConstruction<ClientConfiguration> failingConfig = mockConstruction(
+            ClientConfiguration.class, (mock, context) -> {
+                assertEquals(Arrays.asList(constructedIotHubConnectionString.constructed().get(0), IotHubClientProtocol.AMQPS, null), context.arguments());
+                throw new IllegalArgumentException();
+            }))
         {
-            {
-                Deencapsulation.newInstance(ClientConfiguration.class, (IotHubConnectionString)any, ClientConfiguration.AuthType.SAS_TOKEN);
-                times = 1;
-                Deencapsulation.newInstance("com.microsoft.azure.sdk.iot.device.DeviceIO",
-                        new Class[] {ClientConfiguration.class, IotHubClientProtocol.class, long.class, long.class},
-                        (ClientConfiguration)any, protocol, SEND_PERIOD_MILLIS, RECEIVE_PERIOD_MILLIS_AMQPS);
-                times = 0;
-            }
-        };
+            MockitoException failure = assertThrows(MockitoException.class,
+                () -> new DeviceClient(connString, IotHubClientProtocol.AMQPS));
+            assertTrue(failure.getCause() instanceof IllegalArgumentException);
+            assertEquals(1, constructedIotHubConnectionString.constructed().size());
+            assertEquals(0, constructedDeviceIO.constructed().size());
+        }
     }
 
     // Tests_SRS_DEVICECLIENT_21_006: [The open shall invoke super.open().]
     @Test
-    public void openOpensDeviceIOSuccess(final @Mocked InternalClient mockedInternalClient) throws IOException, URISyntaxException, IotHubClientException
+    public void openOpensDeviceIOSuccess() throws IOException, URISyntaxException, IotHubClientException
     {
+
         // arrange
         final String connString = "HostName=iothub.device.com;CredentialType=SharedAccessKey;deviceId=testdevice;"
                 + "SharedAccessKey=adjkl234j52=";
@@ -224,19 +204,14 @@ public class DeviceClientTest
         client.open(false);
 
         // assert
-        new Verifications()
-        {
-            {
-                Deencapsulation.invoke(mockedInternalClient, "open", false);
-                times = 1;
-            }
-        };
+        verify(mockDeviceIO).open(false);
     }
 
     //Tests_SRS_DEVICECLIENT_34_040: [If this object is not using a transport client, it shall invoke super.close().]
     @Test
-    public void closeClosesTransportSuccess(final @Mocked InternalClient mockedInternalClient) throws IOException, URISyntaxException
+    public void closeClosesTransportSuccess() throws IOException, URISyntaxException
     {
+
         // arrange
         final String connString = "HostName=iothub.device.com;CredentialType=SharedAccessKey;deviceId=testdevice;"
                 + "SharedAccessKey=adjkl234j52=";
@@ -247,13 +222,7 @@ public class DeviceClientTest
         client.close();
 
         // assert
-        new Verifications()
-        {
-            {
-                mockedInternalClient.close();
-                times = 1;
-            }
-        };
+        verify(mockDeviceIO).close();
     }
 
     // Tests_SRS_DEVICECLIENT_34_075: [If the provided connection string contains a module id field, this function shall throw an UnsupportedOperationException.]
@@ -264,19 +233,10 @@ public class DeviceClientTest
         final String connString = "HostName=iothub.device.com;CredentialType=SharedAccessKey;deviceId=testdevice;"
                 + "SharedAccessKey=adjkl234j52=";
         final IotHubClientProtocol protocol = IotHubClientProtocol.HTTPS;
-        new NonStrictExpectations()
-        {
-            {
-                mockDeviceIO.isOpen();
-                result = true;
-                mockDeviceIO.getProtocol();
-                result = IotHubClientProtocol.HTTPS;
-                mockConfig.getAuthenticationType();
-                result = ClientConfiguration.AuthType.X509_CERTIFICATE;
-                mockConfig.getModuleId();
-                result = "any module id";
-            }
-        };
+        when(mockDeviceIO.isOpen()).thenReturn(true);
+        when(mockDeviceIO.getProtocol()).thenReturn(IotHubClientProtocol.HTTPS);
+        when(mockConfig.getAuthenticationType()).thenReturn(ClientConfiguration.AuthType.X509_CERTIFICATE);
+        when(mockConfig.getModuleId()).thenReturn("any module id");
 
         //act
         new DeviceClient(connString, protocol);
@@ -287,10 +247,10 @@ public class DeviceClientTest
     public void unusedConstructor()
     {
         // act
-        DeviceClient client = Deencapsulation.newInstance(DeviceClient.class);
+        DeviceClient client = TestReflection.newInstance(DeviceClient.class);
 
         // assert
-        assertNull(Deencapsulation.getField(client, "config"));
-        assertNull(Deencapsulation.getField(client, "deviceIO"));
+        assertNull(TestReflection.getField(client, "config"));
+        assertNull(TestReflection.getField(client, "deviceIO"));
     }
 }

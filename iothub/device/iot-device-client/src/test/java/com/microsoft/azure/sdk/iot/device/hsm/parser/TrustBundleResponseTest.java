@@ -5,7 +5,7 @@
 
 package com.microsoft.azure.sdk.iot.device.hsm.parser;
 
-import mockit.Deencapsulation;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 import org.junit.Test;
 
 import static junit.framework.TestCase.assertEquals;
@@ -49,7 +49,7 @@ public class TrustBundleResponseTest
         //act
         TrustBundleResponse response = TrustBundleResponse.fromJson(jsonWithTrustedCertificates);
 
-        String certificates = Deencapsulation.getField(response, "certificates");
+        String certificates = TestReflection.getField(response, "certificates");
 
         //assert
         assertEquals(testCertificates, certificates);

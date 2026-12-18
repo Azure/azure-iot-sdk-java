@@ -5,9 +5,13 @@ package com.microsoft.azure.sdk.iot.provisioning.service.configs;
 
 import com.microsoft.azure.sdk.iot.provisioning.service.configs.*;
 import com.microsoft.azure.sdk.iot.provisioning.service.exceptions.ProvisioningServiceClientException;
-import mockit.Deencapsulation;
-import mockit.Mocked;
 import org.junit.Test;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
+import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 
 import static org.junit.Assert.*;
 
@@ -18,23 +22,20 @@ import static org.junit.Assert.*;
 public class AttestationMechanismTest
 {
 
-    @Mocked
-    private TpmAttestation mockedTpmAttestation;
+    private TpmAttestation mockedTpmAttestation = mock(TpmAttestation.class);
 
-    @Mocked
-    private X509Attestation mockedX509Attestation;
+    private X509Attestation mockedX509Attestation = mock(X509Attestation.class);
 
-    @Mocked
-    private SymmetricKeyAttestation mockedSymmetricKeyAttestation;
+    private SymmetricKeyAttestation mockedSymmetricKeyAttestation = mock(SymmetricKeyAttestation.class);
 
     /* SRS_ATTESTATION_MECHANISM_21_001: [The constructor shall throw IllegalArgumentException if the provided tpm is null.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnNull()
+    public void constructorThrowsOnNull() throws Exception
     {
         // arrange
 
         // act
-        Deencapsulation.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, (Attestation)null);
+        TestReflection.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, (Attestation)null);
 
         // assert
     }
@@ -44,29 +45,29 @@ public class AttestationMechanismTest
     /* SRS_ATTESTATION_MECHANISM_21_004: [If the provided attestation is instance of TpmAttestation, the constructor shall set the x508 as null.] */
     /* SRS_ATTESTATION_MECHANISM_44_014: [If the provided attestation is instance of TpmAttestation, the constructor shall set the symmetricKey as null.] */
     @Test
-    public void constructorTpmSucceed()
+    public void constructorTpmSucceed() throws Exception
     {
         // arrange
 
         // act
-        AttestationMechanism attestationMechanism = Deencapsulation.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedTpmAttestation);
+        AttestationMechanism attestationMechanism = TestReflection.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedTpmAttestation);
 
         // assert
-        assertEquals("TPM", Deencapsulation.getField(attestationMechanism, "type").toString());
-        assertNotNull(Deencapsulation.getField(attestationMechanism, "tpm"));
-        assertNull(Deencapsulation.getField(attestationMechanism, "x509"));
-        assertNull(Deencapsulation.getField(attestationMechanism, "symmetricKey"));
+        assertEquals("TPM", TestReflection.getField(attestationMechanism, "type").toString());
+        assertNotNull(TestReflection.getField(attestationMechanism, "tpm"));
+        assertNull(TestReflection.getField(attestationMechanism, "x509"));
+        assertNull(TestReflection.getField(attestationMechanism, "symmetricKey"));
     }
 
     /* SRS_ATTESTATION_MECHANISM_21_005: [The constructor shall throw IllegalArgumentException if the provided attestation is unknown.] */
     @Test (expected = IllegalArgumentException.class)
-    public void constructorThrowsOnUnknownAttestation()
+    public void constructorThrowsOnUnknownAttestation() throws Exception
     {
         // arrange
         final class UnknownAttestation extends Attestation {}
 
         // act
-        Deencapsulation.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, new UnknownAttestation());
+        TestReflection.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, new UnknownAttestation());
 
         // assert
     }
@@ -76,18 +77,18 @@ public class AttestationMechanismTest
     /* SRS_ATTESTATION_MECHANISM_21_008: [If the provided attestation is instance of X509Attestation, the constructor shall set the tpm as null.] */
     /* SRS_ATTESTATION_MECHANISM_44_015: [If the provided attestation is instance of X509Attestation, the constructor shall set the symmetricKey as null.] */
     @Test
-    public void constructorX509Succeed()
+    public void constructorX509Succeed() throws Exception
     {
         // arrange
 
         // act
-        AttestationMechanism attestationMechanism = Deencapsulation.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedX509Attestation);
+        AttestationMechanism attestationMechanism = TestReflection.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedX509Attestation);
 
         // assert
-        assertEquals("X509", Deencapsulation.getField(attestationMechanism, "type").toString());
-        assertNotNull(Deencapsulation.getField(attestationMechanism, "x509"));
-        assertNull(Deencapsulation.getField(attestationMechanism, "tpm"));
-        assertNull(Deencapsulation.getField(attestationMechanism, "symmetricKey"));
+        assertEquals("X509", TestReflection.getField(attestationMechanism, "type").toString());
+        assertNotNull(TestReflection.getField(attestationMechanism, "x509"));
+        assertNull(TestReflection.getField(attestationMechanism, "tpm"));
+        assertNull(TestReflection.getField(attestationMechanism, "symmetricKey"));
     }
 
     /* SRS_ATTESTATION_MECHANISM_44_016: [If the provided attestation is instance of SymmetricKeyAttestation, the constructor shall store the provided symmetric keys.] */
@@ -95,89 +96,92 @@ public class AttestationMechanismTest
     /* SRS_ATTESTATION_MECHANISM_44_018: [If the provided attestation is instance of SymmetricKeyAttestation, the constructor shall set the x509 as null.] */
     /* SRS_ATTESTATION_MECHANISM_44_019: [If the provided attestation is instance of SymmetricKeyAttestation, the constructor shall set the attestation type as SYMMETRIC_KEY.] */
     @Test
-    public void constructorSymmetricKeySucceed()
+    public void constructorSymmetricKeySucceed() throws Exception
     {
         // arrange
 
         // act
-        AttestationMechanism attestationMechanism = Deencapsulation.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedSymmetricKeyAttestation);
+        AttestationMechanism attestationMechanism = TestReflection.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedSymmetricKeyAttestation);
 
         // assert
-        assertEquals("SYMMETRIC_KEY", Deencapsulation.getField(attestationMechanism, "type").toString());
-        assertNotNull(Deencapsulation.getField(attestationMechanism, "symmetricKey"));
-        assertNull(Deencapsulation.getField(attestationMechanism, "tpm"));
-        assertNull(Deencapsulation.getField(attestationMechanism, "x509"));
+        assertEquals("SYMMETRIC_KEY", TestReflection.getField(attestationMechanism, "type").toString());
+        assertNotNull(TestReflection.getField(attestationMechanism, "symmetricKey"));
+        assertNull(TestReflection.getField(attestationMechanism, "tpm"));
+        assertNull(TestReflection.getField(attestationMechanism, "x509"));
     }
 
     /* SRS_ATTESTATION_MECHANISM_21_009: [The getType shall return a AttestationMechanismType with the stored mechanism type.] */
     @Test
-    public void getTypeSucceed()
+    public void getTypeSucceed() throws Exception
     {
         // arrange
-        AttestationMechanism attestationMechanism = Deencapsulation.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedX509Attestation);
+        AttestationMechanism attestationMechanism = TestReflection.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedX509Attestation);
 
         // act - assert
-        assertEquals("X509", Deencapsulation.invoke(attestationMechanism, "getType").toString());
+        assertEquals("X509", TestReflection.invoke(attestationMechanism, "getType").toString());
     }
 
     /* SRS_ATTESTATION_MECHANISM_21_010: [If the type is `tpm`, the getAttestation shall return the stored TpmAttestation.] */
     @Test
-    public void getAttestationTpmSucceed()
+    public void getAttestationTpmSucceed() throws Exception
     {
         // arrange
-        AttestationMechanism attestationMechanism = Deencapsulation.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedTpmAttestation);
+        AttestationMechanism attestationMechanism = TestReflection.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedTpmAttestation);
 
         // act - assert
-        assertNotNull(Deencapsulation.invoke(attestationMechanism, "getAttestation"));
+        assertNotNull(TestReflection.invoke(attestationMechanism, "getAttestation"));
     }
 
     /* SRS_ATTESTATION_MECHANISM_21_011: [If the type is `x509`, the getAttestation shall return the stored X509Attestation.] */
     @Test
-    public void getAttestationX509Succeed()
+    public void getAttestationX509Succeed() throws Exception
     {
+        when(mockedX509Attestation.getClientCertificates()).thenReturn(
+                TestReflection.newInstance(X509Certificates.class, new Class[]{String.class, String.class}, "certificate", null));
+
         // arrange
-        AttestationMechanism attestationMechanism = Deencapsulation.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedX509Attestation);
+        AttestationMechanism attestationMechanism = TestReflection.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedX509Attestation);
 
         // act - assert
-        assertNotNull(Deencapsulation.invoke(attestationMechanism, "getAttestation"));
+        assertNotNull(TestReflection.invoke(attestationMechanism, "getAttestation"));
     }
 
     /* SRS_ATTESTATION_MECHANISM_44_020: [If the type is `SYMMETRIC_KEY`, the getAttestation shall return the stored SymmetricKeyAttestation.] */
     @Test
-    public void getAttestationSymmetricKeySucceed()
+    public void getAttestationSymmetricKeySucceed() throws Exception
     {
         // arrange
-        AttestationMechanism attestationMechanism = Deencapsulation.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedSymmetricKeyAttestation);
+        AttestationMechanism attestationMechanism = TestReflection.newInstance(AttestationMechanism.class, new Class[] {Attestation.class}, mockedSymmetricKeyAttestation);
 
         // act - assert
-        assertNotNull(Deencapsulation.invoke(attestationMechanism, "getAttestation"));
+        assertNotNull(TestReflection.invoke(attestationMechanism, "getAttestation"));
     }
 
     /* SRS_ATTESTATION_MECHANISM_21_012: [If the type is not `x509` or `tpm`, the getAttestation shall throw ProvisioningServiceClientException.] */
     @Test (expected = ProvisioningServiceClientException.class)
-    public void getAttestationThrowsOnUnknownAttestation()
+    public void getAttestationThrowsOnUnknownAttestation() throws Exception
     {
         // arrange
-        AttestationMechanism attestationMechanism = Deencapsulation.newInstance(AttestationMechanism.class);
+        AttestationMechanism attestationMechanism = TestReflection.newInstance(AttestationMechanism.class);
 
         // act
-        assertEquals(mockedTpmAttestation, Deencapsulation.invoke(attestationMechanism, "getAttestation"));
+        assertEquals(mockedTpmAttestation, TestReflection.invoke(attestationMechanism, "getAttestation"));
     }
 
 
     /* SRS_ATTESTATION_MECHANISM_21_013: [The AttestationMechanism shall that an empty constructor to make GSON happy.] */
     @Test
-    public void constructorSucceed()
+    public void constructorSucceed() throws Exception
     {
         // arrange
 
         // act
-        AttestationMechanism attestationMechanism = Deencapsulation.newInstance(AttestationMechanism.class);
+        AttestationMechanism attestationMechanism = TestReflection.newInstance(AttestationMechanism.class);
 
         // assert
-        assertEquals("NONE", Deencapsulation.getField(attestationMechanism, "type").toString());
-        assertNull(Deencapsulation.getField(attestationMechanism, "x509"));
-        assertNull(Deencapsulation.getField(attestationMechanism, "tpm"));
+        assertEquals("NONE", TestReflection.getField(attestationMechanism, "type").toString());
+        assertNull(TestReflection.getField(attestationMechanism, "x509"));
+        assertNull(TestReflection.getField(attestationMechanism, "tpm"));
     }
 
 }

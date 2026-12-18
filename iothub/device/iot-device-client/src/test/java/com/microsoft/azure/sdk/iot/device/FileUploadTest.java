@@ -4,32 +4,51 @@ import com.microsoft.azure.sdk.iot.device.transport.IotHubTransportMessage;
 import com.microsoft.azure.sdk.iot.device.transport.https.HttpsMethod;
 import com.microsoft.azure.sdk.iot.device.transport.https.HttpsResponse;
 import com.microsoft.azure.sdk.iot.device.transport.https.HttpsTransportManager;
-import mockit.Deencapsulation;
-import mockit.Expectations;
-import mockit.Mocked;
 import org.junit.Test;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.Before;
+import org.junit.After;
+import org.mockito.MockedConstruction;
+import static org.junit.Assert.assertEquals;
+import static org.mockito.Mockito.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import com.microsoft.azure.sdk.iot.test.TestReflection;
 
 import java.io.IOException;
 
 public class FileUploadTest
 {
-    @Mocked
-    HttpsTransportManager mockHttpsTransportManager;
+    private MockedConstruction<IotHubTransportMessage> constructedIotHubTransportMessage;
+    private final List<List<?>> argumentsIotHubTransportMessage = new ArrayList<>();
+    private MockedConstruction<FileUploadSasUriResponse> constructedFileUploadSasUriResponse;
+    private final List<List<?>> argumentsFileUploadSasUriResponse = new ArrayList<>();
 
-    @Mocked
-    FileUploadSasUriRequest mockFileUploadSasUriRequest;
+    @Before
+    public void setUpMockito() throws Exception
+    {
+        constructedIotHubTransportMessage = mockConstruction(IotHubTransportMessage.class, withSettings().defaultAnswer(delegatesTo(mockIotHubTransportMessage)), (mock, context) -> argumentsIotHubTransportMessage.add(context.arguments()));
+        constructedFileUploadSasUriResponse = mockConstruction(FileUploadSasUriResponse.class, withSettings().defaultAnswer(delegatesTo(mockFileUploadSasUriResponse)), (mock, context) -> argumentsFileUploadSasUriResponse.add(context.arguments()));
+    }
 
-    @Mocked
-    IotHubTransportMessage mockIotHubTransportMessage;
+    @After
+    public void tearDownMockito()
+    {
+        constructedFileUploadSasUriResponse.closeOnDemand();
+        constructedIotHubTransportMessage.closeOnDemand();
+    }
 
-    @Mocked
-    HttpsResponse mockResponseMessage;
+    HttpsTransportManager mockHttpsTransportManager = mock(HttpsTransportManager.class);
 
-    @Mocked
-    FileUploadSasUriResponse mockFileUploadSasUriResponse;
+    FileUploadSasUriRequest mockFileUploadSasUriRequest = mock(FileUploadSasUriRequest.class);
 
-    @Mocked
-    FileUploadCompletionNotification mockFileUploadCompletionNotification;
+    IotHubTransportMessage mockIotHubTransportMessage = mock(IotHubTransportMessage.class);
+
+    HttpsResponse mockResponseMessage = mock(HttpsResponse.class);
+
+    FileUploadSasUriResponse mockFileUploadSasUriResponse = mock(FileUploadSasUriResponse.class);
+
+    FileUploadCompletionNotification mockFileUploadCompletionNotification = mock(FileUploadCompletionNotification.class);
 
     @Test
     public void getFileUploadSasUri() throws IOException
@@ -37,34 +56,28 @@ public class FileUploadTest
         final String mockJson = "";
         final String mockResponsePayloadString = "some response payload";
         final byte[] mockResponsePayload = mockResponsePayloadString.getBytes();
-        new Expectations()
-        {
-            {
-                mockFileUploadSasUriRequest.toJson();
-                result = mockJson;
+        when(mockFileUploadSasUriRequest.toJson()).thenReturn(mockJson);
 
-                new IotHubTransportMessage(mockJson);
-                result = mockIotHubTransportMessage;
+        when(mockHttpsTransportManager.getFileUploadSasUri(any(IotHubTransportMessage.class))).thenReturn(mockResponseMessage);
+        when(mockResponseMessage.getBody()).thenReturn(mockResponsePayload);
+        when(mockResponseMessage.getStatus()).thenReturn(200);
 
-                mockIotHubTransportMessage.setIotHubMethod(HttpsMethod.POST);
+        FileUpload fileUpload = TestReflection.newInstance(FileUpload.class, mockHttpsTransportManager);
 
-                mockHttpsTransportManager.getFileUploadSasUri(mockIotHubTransportMessage);
-                result = mockResponseMessage;
+        TestReflection.invoke(fileUpload, "getFileUploadSasUri", mockFileUploadSasUriRequest);
 
-                mockResponseMessage.getBody();
-                result = mockResponsePayload;
+        verify(mockIotHubTransportMessage).setIotHubMethod(HttpsMethod.POST);
 
-                new FileUploadSasUriResponse(mockResponsePayloadString);
-                result = mockFileUploadSasUriResponse;
+        assertEquals(1, argumentsFileUploadSasUriResponse.size());
+        assertEquals(1, argumentsIotHubTransportMessage.size());
+        assertEquals(mockJson, argumentsIotHubTransportMessage.get(0).get(0));
+        assertEquals(mockResponsePayloadString, argumentsFileUploadSasUriResponse.get(0).get(0));
 
-                mockResponseMessage.getStatus();
-                result = 200;
-            }
-        };
-
-        FileUpload fileUpload = Deencapsulation.newInstance(FileUpload.class, mockHttpsTransportManager);
-
-        Deencapsulation.invoke(fileUpload, "getFileUploadSasUri", mockFileUploadSasUriRequest);
+        verify(mockFileUploadSasUriRequest, atLeastOnce()).toJson();
+        verify(mockIotHubTransportMessage, atLeastOnce()).setIotHubMethod(HttpsMethod.POST);
+        verify(mockHttpsTransportManager, atLeastOnce()).getFileUploadSasUri(constructedIotHubTransportMessage.constructed().get(0));
+        verify(mockResponseMessage, atLeastOnce()).getBody();
+        verify(mockResponseMessage, atLeastOnce()).getStatus();
     }
 
     @Test
@@ -73,31 +86,26 @@ public class FileUploadTest
         final String mockJson = "";
         final String mockResponsePayloadString = "some response payload";
         final byte[] mockResponsePayload = mockResponsePayloadString.getBytes();
-        new Expectations()
-        {
-            {
-                mockFileUploadCompletionNotification.toJson();
-                result = mockJson;
+        when(mockFileUploadCompletionNotification.toJson()).thenReturn(mockJson);
 
-                new IotHubTransportMessage(mockJson);
-                result = mockIotHubTransportMessage;
+        when(mockHttpsTransportManager.sendFileUploadNotification(any(IotHubTransportMessage.class))).thenReturn(mockResponseMessage);
+        when(mockResponseMessage.getBody()).thenReturn(mockResponsePayload);
+        when(mockResponseMessage.getStatus()).thenReturn(200);
 
-                mockIotHubTransportMessage.setIotHubMethod(HttpsMethod.POST);
+        FileUpload fileUpload = TestReflection.newInstance(FileUpload.class, mockHttpsTransportManager);
 
-                mockHttpsTransportManager.sendFileUploadNotification(mockIotHubTransportMessage);
-                result = mockResponseMessage;
+        TestReflection.invoke(fileUpload, "sendNotification", mockFileUploadCompletionNotification);
 
-                mockResponseMessage.getBody();
-                result = mockResponsePayload;
+        verify(mockIotHubTransportMessage).setIotHubMethod(HttpsMethod.POST);
 
-                mockResponseMessage.getStatus();
-                result = 200;
-            }
-        };
+        assertEquals(1, argumentsIotHubTransportMessage.size());
+        assertEquals(mockJson, argumentsIotHubTransportMessage.get(0).get(0));
 
-        FileUpload fileUpload = Deencapsulation.newInstance(FileUpload.class, mockHttpsTransportManager);
-
-        Deencapsulation.invoke(fileUpload, "sendNotification", mockFileUploadCompletionNotification);
+        verify(mockFileUploadCompletionNotification, atLeastOnce()).toJson();
+        verify(mockIotHubTransportMessage, atLeastOnce()).setIotHubMethod(HttpsMethod.POST);
+        verify(mockHttpsTransportManager, atLeastOnce()).sendFileUploadNotification(constructedIotHubTransportMessage.constructed().get(0));
+        verify(mockResponseMessage, atLeastOnce()).getBody();
+        verify(mockResponseMessage, atLeastOnce()).getStatus();
     }
 
 }
