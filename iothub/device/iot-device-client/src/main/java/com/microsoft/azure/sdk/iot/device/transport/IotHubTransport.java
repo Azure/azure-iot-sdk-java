@@ -53,6 +53,11 @@ public class IotHubTransport implements IotHubListener
 
     private IotHubTransportConnection iotHubTransportConnection;
 
+    private final Object mqttOpenLock = new Object();
+    private boolean mqttOpening;
+    private String mqttLostConnectionId;
+    private TransportException mqttOpenLoss;
+
     // Messages waiting to be sent to the IoT Hub.
     private final Queue<IotHubTransportPacket> waitingPacketsQueue = new ConcurrentLinkedQueue<>();
 
@@ -379,6 +384,19 @@ public class IotHubTransport implements IotHubListener
     @Override
     public void onConnectionLost(TransportException e, String connectionId)
     {
+        if (isMqtt())
+        {
+            synchronized (this.mqttOpenLock)
+            {
+                if (this.mqttOpening && connectionId.equals(this.iotHubTransportConnection.getConnectionId()))
+                {
+                    this.mqttLostConnectionId = connectionId;
+                    this.mqttOpenLoss = e;
+                    return;
+                }
+            }
+        }
+
         if (!connectionId.equals(this.iotHubTransportConnection.getConnectionId()))
         {
             //This connection status update is for a connection that is no longer tracked at this level, so it can be ignored.
@@ -401,6 +419,12 @@ public class IotHubTransport implements IotHubListener
     @Override
     public void onConnectionEstablished(String connectionId)
     {
+        // MQTT publishes success once, when open() returns and any concurrent loss is known.
+        if (isMqtt())
+        {
+            return;
+        }
+
         if (connectionId.equals(this.iotHubTransportConnection.getConnectionId()))
         {
             log.debug("The connection to the IoT Hub has been established");
@@ -1412,8 +1436,65 @@ public class IotHubTransport implements IotHubListener
         }
 
         this.iotHubTransportConnection.setListener(this);
+        if (isMqtt())
+        {
+            openMqttConnection();
+            return;
+        }
+
         this.iotHubTransportConnection.open();
         this.updateStatus(IotHubConnectionStatus.CONNECTED, IotHubConnectionStatusChangeReason.CONNECTION_OK, null);
+    }
+
+    private boolean isMqtt()
+    {
+        return this.protocol == IotHubClientProtocol.MQTT || this.protocol == IotHubClientProtocol.MQTT_WS;
+    }
+
+    private void openMqttConnection() throws TransportException
+    {
+        synchronized (this.mqttOpenLock)
+        {
+            this.mqttOpening = true;
+        }
+
+        TransportException loss;
+        String connectionId;
+        try
+        {
+            this.iotHubTransportConnection.open();
+            connectionId = this.iotHubTransportConnection.getConnectionId();
+            synchronized (this.mqttOpenLock)
+            {
+                loss = connectionId != null && connectionId.equals(this.mqttLostConnectionId) ? this.mqttOpenLoss : null;
+            }
+
+            if (loss != null)
+            {
+                this.iotHubTransportConnection.close();
+                throw loss;
+            }
+
+            // Do not hold the lock while notifying application callbacks.
+            this.updateStatus(IotHubConnectionStatus.CONNECTED, IotHubConnectionStatusChangeReason.CONNECTION_OK, null);
+        }
+        finally
+        {
+            synchronized (this.mqttOpenLock)
+            {
+                connectionId = this.mqttLostConnectionId;
+                loss = this.mqttOpenLoss;
+                this.mqttLostConnectionId = null;
+                this.mqttOpenLoss = null;
+                this.mqttOpening = false;
+            }
+        }
+
+        // A loss arriving while CONNECTED was being published still belongs to this connection.
+        if (loss != null)
+        {
+            onConnectionLost(loss, connectionId);
+        }
     }
 
     // For reconnecting multiplexed devices only. Since this triggers asynchronous functions in the AMQP layer, there
