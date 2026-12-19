@@ -47,6 +47,7 @@ public class AmqpsConnection extends ErrorLoggingBaseHandlerWithCleanup
     private Boolean isOpen;
 
     private final String hostName;
+    private final int port;
     private final String fullHostAddress;
 
     private Connection connection;
@@ -111,7 +112,8 @@ public class AmqpsConnection extends ErrorLoggingBaseHandlerWithCleanup
 
         this.sslContext = sslContext;
         this.isOpen = false;
-        this.fullHostAddress = String.format("%s:%d", hostName, this.useWebSockets ? AMQP_WEB_SOCKET_PORT : AMQP_PORT );
+        this.port = this.useWebSockets ? AMQP_WEB_SOCKET_PORT : AMQP_PORT;
+        this.fullHostAddress = String.format("%s:%d", hostName, this.port);
         this.hostName = hostName;
 
         add(new Handshaker());
@@ -282,6 +284,11 @@ public class AmqpsConnection extends ErrorLoggingBaseHandlerWithCleanup
             }
             this.isOpen = false;
         }
+        else if (this.executorService != null)
+        {
+            // The connection never opened; let the worker thread exit once the reactor stops on its own.
+            this.executorService.shutdown();
+        }
     }
 
     /**
@@ -291,7 +298,7 @@ public class AmqpsConnection extends ErrorLoggingBaseHandlerWithCleanup
     @Override
     public void onReactorInit(Event event)
     {
-        event.getReactor().connectionToHost(this.hostName, this.useWebSockets ? AMQP_WEB_SOCKET_PORT : AMQP_PORT, this);
+        event.getReactor().connectionToHost(this.hostName, this.port, this);
     }
 
     @Override
@@ -324,13 +331,12 @@ public class AmqpsConnection extends ErrorLoggingBaseHandlerWithCleanup
     }
 
     /**
-     * Create Proton SslDomain object from Address using the given Ssl mode
-     * @return the created Ssl domain
+     * @return A client TLS domain that verifies the server certificate chain and host name.
      */
     private SslDomain makeDomain()
     {
         SslDomain domain = Proton.sslDomain();
-        domain.setPeerAuthentication(SslDomain.VerifyMode.VERIFY_PEER);
+        domain.setPeerAuthentication(SslDomain.VerifyMode.VERIFY_PEER_NAME);
         domain.init(SslDomain.Mode.CLIENT);
         domain.setSslContext(this.sslContext);
 
@@ -359,7 +365,7 @@ public class AmqpsConnection extends ErrorLoggingBaseHandlerWithCleanup
             }
 
             SslDomain domain = makeDomain();
-            transport.ssl(domain);
+            transport.ssl(domain, Proton.sslPeerDetails(this.hostName, this.port));
         }
     }
 

@@ -161,6 +161,11 @@
                 <version>1.70</version>  <!--e2e tests and samples only-->
             </dependency>
             <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcpkix-jdk15on</artifactId>
+                <version>1.70</version>  <!--tests only-->
+            </dependency>
+            <dependency>
                 <groupId>org.apache.logging.log4j</groupId>
                 <artifactId>log4j-api</artifactId>
                 <version>2.25.4</version>  <!--e2e tests and samples only-->
